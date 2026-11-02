@@ -119,15 +119,25 @@ export function CheckedAnswerSheet({ questions, sections, percentage, checkedOn 
                   <span className="text-[#667085] font-medium truncate">{q.section}{q.topic ? ` · ${q.topic}` : ""}</span>
                 </div>
                 <p className="text-[13px] text-[#182338] font-medium mt-0.5 leading-snug">{q.questionText}</p>
-                <div className="mt-1.5 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-xs">
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
                   <span className="text-[#475467]">
                     Answer:{" "}
                     <strong className={`font-mono ${unanswered ? "text-[#98A2B3]" : "text-[#182338]"}`}>
                       {unanswered ? "not attempted" : q.studentAnswerFormatted}
                     </strong>
                   </span>
+                  {q.answerSource && !unanswered && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                      {q.answerSource === "activity" ? "🎮 Solved via Activity" : "✍️ Selected via Options"}
+                    </span>
+                  )}
+                  {q.hintPenalty && q.hintPenalty > 0 ? (
+                    <span className="inline-flex items-center gap-1 text-[10.5px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md">
+                      💡 Hint (-{fmt(q.hintPenalty)})
+                    </span>
+                  ) : null}
                   {!correct && (
-                    <span className="font-hand text-[20px] leading-none" style={{ color: INK }}>
+                    <span className="font-hand text-[20px] leading-none ml-1" style={{ color: INK }}>
                       {unanswered ? "Answer: " : "Correct: "}
                       {q.correctAnswerFormatted}
                     </span>

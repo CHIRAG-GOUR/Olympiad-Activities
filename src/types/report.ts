@@ -19,6 +19,9 @@ export interface QuestionReportItem {
   timeSpentSeconds: number;
   hintUsed?: boolean;
   hintPenalty?: number;
+  selectedOption?: string | null;
+  answerSource?: "manual" | "activity" | null;
+  activityResult?: unknown | null;
 }
 
 export interface TopicReportItem {

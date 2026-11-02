@@ -18,6 +18,7 @@ import { IMO_INTERACTIVE_G6_QUESTIONS, IMO_INTERACTIVE_G6_EXAM } from "@/data/im
 import { IEO_G6_SETA_QUESTIONS, IEO_G6_SETA_EXAM } from "@/data/ieo_g6_seta";
 import { IEO_INTERACTIVE_G6_QUESTIONS, IEO_INTERACTIVE_G6_EXAM } from "@/data/ieo_interactive_g6";
 import { IGKO_G6_SCITECH_QUESTIONS, IGKO_G6_SCITECH_EXAM, IGKO_SUBJECT } from "@/data/igko_g6_scitech";
+import { IGKO_G6_INDIAWORLD_QUESTIONS, IGKO_G6_INDIAWORLD_EXAM } from "@/data/igko_g6_indiaworld";
 
 /**
  * Seeded content: SOF Olympiad papers for Class 6.
@@ -85,6 +86,7 @@ export const SEED_QUESTIONS: Question[] = stamp([
   ...IMO6B2_QUESTIONS,
   ...IMO6P3_QUESTIONS,
   ...IGKO_G6_SCITECH_QUESTIONS,
+  ...IGKO_G6_INDIAWORLD_QUESTIONS,
 ]);
 export const SEED_EXAMS: Exam[] = stamp([
   IEO_G6_SETA_EXAM,
@@ -99,6 +101,7 @@ export const SEED_EXAMS: Exam[] = stamp([
   IMO6B2_EXAM,
   IMO6P3_EXAM,
   IGKO_G6_SCITECH_EXAM,
+  IGKO_G6_INDIAWORLD_EXAM,
 ]);
 
 export const IEO_SUBJECT: Subject = {

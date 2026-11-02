@@ -23,6 +23,8 @@ export interface ScoreEngineInput {
   attemptId?: string;
   /** Question IDs where hints were unlocked during the exam (costs -1 mark each, max 4). */
   hintsUsed?: string[];
+  answerSources?: Record<string, "manual" | "activity">;
+  activityResults?: Record<string, unknown>;
 }
 
 export interface ScoreEngineResult {
@@ -95,6 +97,9 @@ export function evaluateAndGenerateFullResult(input: ScoreEngineInput): ScoreEng
 
     const outcome = evaluateAnswer(q, payload);
     const timeSpent = timeSpentMap[q.id] || 0;
+    const answerSource = (typeof rawVal === "object" && rawVal && "answerSource" in rawVal ? rawVal.answerSource : input.answerSources?.[q.id]) || (payload !== null ? "manual" : null);
+    const activityResult = (typeof rawVal === "object" && rawVal && "activityResult" in rawVal ? rawVal.activityResult : input.activityResults?.[q.id]) || null;
+    const selectedOpt = typeof payload?.answer === "string" ? payload.answer : (typeof rawVal === "object" && rawVal && "selectedOption" in rawVal ? rawVal.selectedOption : null);
     totalTimeSpentSeconds += timeSpent;
 
     const maxMarks = q.marks || 1;
@@ -184,6 +189,9 @@ export function evaluateAndGenerateFullResult(input: ScoreEngineInput): ScoreEng
       timeSpentSeconds: timeSpent,
       hintUsed: isHintUsed,
       hintPenalty: qHintPenalty,
+      selectedOption: selectedOpt,
+      answerSource,
+      activityResult,
     });
 
     questionReports.push({
@@ -205,6 +213,9 @@ export function evaluateAndGenerateFullResult(input: ScoreEngineInput): ScoreEng
       timeSpentSeconds: timeSpent,
       hintUsed: isHintUsed,
       hintPenalty: qHintPenalty,
+      selectedOption: selectedOpt,
+      answerSource,
+      activityResult,
     });
   });
 

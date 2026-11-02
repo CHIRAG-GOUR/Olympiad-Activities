@@ -1,8 +1,10 @@
-import React, { useState } from "react";
+"use client";
+
+import React, { useState, useMemo } from "react";
 import { Question } from "@/types/question";
 import { getQuestionActivity } from "@/components/activities/ActivityRegistry";
 import { ActivityErrorBoundary } from "@/components/activities/ActivityErrorBoundary";
-import { FileText, Layers, Lightbulb } from "lucide-react";
+import { Lightbulb, Gamepad2, FileText } from "lucide-react";
 import { MultipleChoiceQuestion } from "./MultipleChoiceQuestion";
 import { OrderingQuestion } from "./OrderingQuestion";
 import { DragDropQuestion } from "./DragDropQuestion";
@@ -16,10 +18,14 @@ import { SimulationQuestion } from "./SimulationQuestion";
 
 interface QuestionRendererProps {
   question: Question;
+  questionNumber?: number;
+  totalQuestions?: number;
   value?: any;
   /** Serialized microworld state for the bespoke activity, restored when revisiting */
   activityState?: any;
-  onChange: (val: any, activityState?: any) => void;
+  answerSource?: "manual" | "activity" | null;
+  activityResult?: unknown | null;
+  onChange: (val: any, activityState?: any, source?: "manual" | "activity", result?: any) => void;
   readOnly?: boolean;
   showMetadata?: boolean;
   activeView?: "activity" | "standard";
@@ -30,8 +36,12 @@ interface QuestionRendererProps {
 
 export function QuestionRenderer({
   question,
+  questionNumber,
+  totalQuestions,
   value,
   activityState,
+  answerSource,
+  activityResult,
   onChange,
   readOnly = false,
   showMetadata = true,
@@ -48,28 +58,25 @@ export function QuestionRenderer({
     getQuestionActivity(question.id) ||
     getQuestionActivity(question.questionId);
 
-  /**
-   * Activity-only questions are answered through their investigation alone: the plain
-   * options view is never offered, so the answer can only come from the experiment.
-   */
   const activityOnly = Boolean(question.customConfig?.activityOnly) && !!BespokeActivityComponent;
   const requestedView = controlledActiveView !== undefined ? controlledActiveView : internalActiveView;
   const activeView = activityOnly ? "activity" : requestedView;
 
-  const getDifficultyColor = (diff: string) => {
-    switch (diff) {
-      case "EASY":
-        return "bg-emerald-50 text-emerald-800 border-emerald-200/60";
-      case "MEDIUM":
-        return "bg-sky-50 text-sky-800 border-sky-200/60";
-      case "HARD":
-        return "bg-amber-50 text-amber-800 border-amber-200/60";
-      case "ACHIEVER":
-        return "bg-purple-50 text-purple-700 border-purple-200/60";
-      default:
-        return "bg-slate-50 text-slate-700 border-slate-200";
-    }
-  };
+  // Question numbering display
+  const qNum = questionNumber ?? question.customConfig?.questionNumber ?? 1;
+
+  // Resolve current selected option id & text from question.multipleChoiceConfig
+  const options = question.multipleChoiceConfig?.options || [];
+  const selectedOptObj = useMemo(() => {
+    if (value === undefined || value === null || value === "") return null;
+    const vStr = typeof value === "object" && value && "answer" in value
+      ? String(value.answer).trim().toUpperCase()
+      : String(value).trim().toUpperCase();
+    return options.find((opt) => opt.id.trim().toUpperCase() === vStr || opt.text.trim().toUpperCase() === vStr) || null;
+  }, [value, options]);
+
+  const selectedOptionId = selectedOptObj?.id || (typeof value === "string" && ["A", "B", "C", "D"].includes(value.toUpperCase()) ? value.toUpperCase() : null);
+  const selectedOptionText = selectedOptObj?.text || null;
 
   const renderInteractionBody = () => {
     switch (question.questionType) {
@@ -171,6 +178,7 @@ export function QuestionRenderer({
             value={value}
             onChange={onChange}
             readOnly={readOnly}
+            answerSource={answerSource}
           />
         );
 
@@ -182,6 +190,7 @@ export function QuestionRenderer({
               value={value}
               onChange={onChange}
               readOnly={readOnly}
+              answerSource={answerSource}
             />
           );
         }
@@ -194,77 +203,131 @@ export function QuestionRenderer({
   };
 
   return (
-    <div className="space-y-3.5">
-      {/* Optional Top Meta Bar (when showMetadata is enabled) */}
-      {showMetadata && (
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#E1E7EF]">
-          <div className="flex items-center gap-2 flex-wrap">
-            {question.section && (
-              <span className="px-2.5 py-0.5 bg-[#2468B2] text-white font-bold text-[11px] uppercase tracking-wider rounded-md">
-                {question.section}
-              </span>
+    <div className="space-y-4">
+      {/* 1. Header Bar: Question Number, Section, Marks, Method Switcher */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5 pb-2.5 border-b border-[#E1E7EF]">
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="px-2.5 py-1 bg-[#2468B2] text-white font-mono font-black text-xs uppercase tracking-wider rounded-lg shadow-xs">
+            QUESTION {qNum} {totalQuestions ? `/ ${totalQuestions}` : ""}
+          </span>
+          {question.section && (
+            <span className="px-2.5 py-0.5 bg-[#EAF2FC] text-[#1C5190] font-bold text-[11px] uppercase tracking-wide rounded-md border border-[#BBD5F3]">
+              {question.section}
+            </span>
+          )}
+          {question.topic && (
+            <span className="hidden sm:inline-block text-xs font-semibold text-slate-500">
+              • {question.topic}
+            </span>
+          )}
+        </div>
+
+        <div className="flex items-center gap-2 text-xs font-mono font-bold">
+          <span className="px-2.5 py-0.5 bg-emerald-50 text-emerald-800 rounded-md border border-emerald-200">
+            +{question.marks} {question.marks === 1 ? "Mark" : "Marks"}
+          </span>
+          {question.negativeMarks > 0 && (
+            <span className="px-2 py-0.5 bg-rose-50 text-rose-700 rounded-md border border-rose-200">
+              -{question.negativeMarks} Negative
+            </span>
+          )}
+
+          {/* Answering Method Switcher Tabs (when interactive activity exists) */}
+          {BespokeActivityComponent && !activityOnly && (
+            <div className="flex items-center gap-0.5 bg-[#EAF2FC] p-0.5 rounded-lg border border-[#BBD5F3] font-sans ml-1 shadow-2xs">
+              <button
+                type="button"
+                onClick={() => handleToggle("activity")}
+                className={`flex items-center gap-1 px-2.5 py-1 text-[11px] font-extrabold rounded transition-all cursor-pointer ${
+                  activeView === "activity"
+                    ? "bg-[#2468B2] text-white shadow-xs"
+                    : "text-[#1C5190] hover:bg-white/60"
+                }`}
+                title="Solve using the interactive simulation/game and original options"
+              >
+                <Gamepad2 className="w-3 h-3" />
+                <span>Activity &amp; Options</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleToggle("standard")}
+                className={`flex items-center gap-1 px-2.5 py-1 text-[11px] font-extrabold rounded transition-all cursor-pointer ${
+                  activeView === "standard"
+                    ? "bg-slate-700 text-white shadow-xs"
+                    : "text-slate-600 hover:bg-white/60"
+                }`}
+                title="Traditional answering with original options only"
+              >
+                <FileText className="w-3 h-3" />
+                <span>Options Only</span>
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* 2. Exact Question Prompt */}
+      <div className="space-y-2">
+        <h2 className="text-base sm:text-lg lg:text-[19px] font-extrabold text-[#182338] leading-snug tracking-tight">
+          {question.questionText}
+        </h2>
+
+        {/* Optional Question Diagram or Media */}
+        {question.media?.url && (
+          <div className="my-2 p-2 bg-slate-50 border border-slate-200 rounded-xl inline-block max-w-full">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={question.media.url}
+              alt={question.media.caption || "Question Diagram"}
+              className="max-h-64 object-contain rounded-lg"
+            />
+            {question.media.caption && (
+              <p className="text-[11px] text-slate-500 font-medium text-center mt-1">
+                {question.media.caption}
+              </p>
             )}
-            <span
-              className={`px-2.5 py-0.5 font-extrabold text-[11px] uppercase tracking-wide rounded-md border ${getDifficultyColor(
-                question.difficulty
-              )}`}
-            >
-              {question.difficulty}
-            </span>
-            <span className="text-[#667085] font-mono font-bold text-xs">
-              #{question.questionId}
-            </span>
+          </div>
+        )}
+      </div>
+
+      {/* 3. Authoritative Recorded Answer Status Banner */}
+      {selectedOptionId && (
+        <div className="bg-emerald-50/90 border-2 border-emerald-300 rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5 shadow-xs">
+          <div className="flex items-center gap-2.5">
+            <div className="w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs">
+              ✓
+            </div>
+            <div className="text-xs sm:text-sm text-slate-900 leading-tight">
+              <span className="font-bold text-slate-600">Your Recorded Answer:</span>{" "}
+              <strong className="font-black text-[#1C5190] font-mono text-sm sm:text-base">
+                Option {selectedOptionId}
+              </strong>
+              {selectedOptionText && (
+                <span className="font-semibold text-slate-800"> — {selectedOptionText}</span>
+              )}
+            </div>
           </div>
 
-          <div className="flex items-center gap-3 text-xs font-mono font-bold">
-            <span className="px-2 py-0.5 bg-[#EAF2FC] text-[#1C5190] rounded-md border border-[#E1E7EF]">
-              +{question.marks} {question.marks === 1 ? "Mark" : "Marks"}
-            </span>
-            {question.negativeMarks > 0 && (
-              <span className="px-2 py-0.5 bg-rose-50 text-rose-700 rounded-md border border-rose-200">
-                -{question.negativeMarks} Negative
+          <div className="flex items-center gap-2">
+            {answerSource === "activity" ? (
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-black bg-indigo-100 text-indigo-900 border border-indigo-300 shadow-2xs">
+                <Gamepad2 className="w-3 h-3 text-indigo-700" />
+                <span>Solved via Activity</span>
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-black bg-slate-100 text-slate-800 border border-slate-300 shadow-2xs">
+                <FileText className="w-3 h-3 text-slate-600" />
+                <span>Selected via Options</span>
               </span>
             )}
-
-            {/* Compact view toggle placed near right & negative */}
-            {BespokeActivityComponent && !activityOnly && (
-              <div className="flex items-center gap-0.5 bg-[#F4F7FB] p-0.5 rounded-lg border border-[#E1E7EF] font-sans">
-                <button
-                  type="button"
-                  onClick={() => handleToggle("activity")}
-                  className={`px-2 py-0.5 text-[11px] font-bold rounded transition-all ${
-                    activeView === "activity"
-                      ? "bg-[#2468B2] text-white shadow-subtle"
-                      : "text-[#667085] hover:text-[#182338]"
-                  }`}
-                >
-                  Interactive
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleToggle("standard")}
-                  className={`px-2 py-0.5 text-[11px] font-bold rounded transition-all ${
-                    activeView === "standard"
-                      ? "bg-slate-700 text-white shadow-subtle"
-                      : "text-[#667085] hover:text-[#182338]"
-                  }`}
-                >
-                  Standard
-                </button>
-              </div>
-            )}
+            <span className="text-[10.5px] font-extrabold text-emerald-800 bg-emerald-100/90 border border-emerald-300 px-2 py-0.5 rounded-full">
+              Synced with Palette
+            </span>
           </div>
         </div>
       )}
 
-      {/* Prominent Question Prompt Text */}
-      <div className="space-y-1">
-        <h2 className="text-lg sm:text-xl font-extrabold text-[#182338] leading-snug tracking-tight">
-          {question.questionText}
-        </h2>
-      </div>
-
-      {/* Unlocked Hint Clue Banner */}
+      {/* 4. Unlocked Hint Clue Banner */}
       {hintUnlocked && hintText && (
         <div className="bg-amber-50/95 border-2 border-amber-300 rounded-xl p-3 sm:p-3.5 text-amber-950 flex items-start gap-3 shadow-sm animate-in fade-in slide-in-from-top-1">
           <div className="p-1.5 bg-amber-200/90 rounded-lg text-amber-800 shrink-0 mt-0.5">
@@ -286,10 +349,10 @@ export function QuestionRenderer({
         </div>
       )}
 
-      {/* Interactive Core Body */}
-      <div className="pt-1">
+      {/* 5. Core Interactive Body */}
+      <div className="pt-0.5">
         {BespokeActivityComponent && activeView === "activity" ? (
-          <div className="space-y-3">
+          <div className="space-y-4">
             <ActivityErrorBoundary
               key={`${question.id || question.questionId}:${activityKey}`}
               questionId={question.id || question.questionId}
@@ -306,21 +369,21 @@ export function QuestionRenderer({
                     </button>
                   </div>
                 ) : (
-                <div className="space-y-3">
-                  <div className="p-3.5 bg-amber-50 border-2 border-amber-200 rounded-xl text-xs text-amber-900 flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-bold">
-                      Interactive simulation switched to standard question view for stability.
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => handleToggle("standard")}
-                      className="px-2.5 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded font-bold text-[11px] transition-colors"
-                    >
-                      View Standard Format
-                    </button>
+                  <div className="space-y-3">
+                    <div className="p-3.5 bg-amber-50 border-2 border-amber-200 rounded-xl text-xs text-amber-900 flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-bold">
+                        Interactive simulation switched to standard question view for stability.
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleToggle("standard")}
+                        className="px-2.5 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded font-bold text-[11px] transition-colors"
+                      >
+                        View Standard Format
+                      </button>
+                    </div>
+                    {renderInteractionBody()}
                   </div>
-                  {renderInteractionBody()}
-                </div>
                 )
               }
             >
@@ -334,15 +397,16 @@ export function QuestionRenderer({
               />
             </ActivityErrorBoundary>
 
-            {/* Options of all questions available and clearly visible directly below the activity */}
+            {/* Original Options available directly below the activity */}
             {question.multipleChoiceConfig && (
-              <div className="pt-2 border-t border-slate-200">
+              <div className="pt-1">
                 <MultipleChoiceQuestion
                   question={question}
                   value={value}
                   onChange={onChange}
                   readOnly={readOnly}
                   isBelowActivity={true}
+                  answerSource={answerSource}
                 />
               </div>
             )}

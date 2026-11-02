@@ -60,6 +60,8 @@ export interface AnswerState {
   selectedOption?: string;
   enteredValue?: string;
   activityState?: unknown;
+  answerSource?: "manual" | "activity" | null;
+  activityResult?: unknown | null;
   answeredAt?: string;
   lastModifiedAt?: string;
   isFinal?: boolean;
@@ -93,6 +95,8 @@ export interface ExamSessionState {
   currentQuestionId: string;
   answers: Record<string, AnswerState>;
   activityStates: Record<string, unknown>;
+  answerSources?: Record<string, "manual" | "activity">;
+  activityResults?: Record<string, unknown>;
   completedQuestions: string[];
   visitedQuestions: string[];
   markedForReview: string[];

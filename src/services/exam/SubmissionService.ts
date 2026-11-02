@@ -35,6 +35,8 @@ export interface SubmitInput {
   student: StudentMetadata;
   device: DeviceInfo;
   submissionType: "normal" | "auto_timeout" | "force_submit";
+  answerSources?: Record<string, "manual" | "activity">;
+  activityResults?: Record<string, unknown>;
 }
 
 export interface SubmitOutcome {
@@ -75,6 +77,8 @@ export function submitExam(input: SubmitInput): Promise<SubmitOutcome> {
         exam: input.exam,
         questions: input.questions,
         answers: input.answers,
+        answerSources: input.answerSources || input.session.answerSources,
+        activityResults: input.activityResults || input.session.activityResults,
         timeSpentMap: input.timeSpentMap,
         student: input.student,
         device: input.device,

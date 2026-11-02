@@ -75,10 +75,17 @@ export function usePlay<W>({ initial, derive, activityState, value, onChange, re
       locked: false,
       touched: false,
     }),
-    resolve: (s) => (s.locked ? safeDerive(derive, s.world).optionId : undefined),
+    resolve: (s) => {
+      const d = safeDerive(derive, s.world);
+      return s.locked || d.optionId ? d.optionId : undefined;
+    },
     activityState: restored,
     value,
-    onChange: onChange as (a: string | undefined, s?: PlayState<W>) => void,
+    onChange: (ans, st) => {
+      const d = safeDerive(derive, (st as any)?.world ?? (st as any));
+      const res = d.result ?? (d.value ? { value: d.value } : null);
+      (onChange as any)(ans, st, "activity", res);
+    },
     readOnly,
   });
 

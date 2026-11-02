@@ -105,6 +105,8 @@ export default function ExamSessionClient({ examId }: { examId: string }) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, unknown>>({});
   const [activityStates, setActivityStates] = useState<Record<string, unknown>>({});
+  const [answerSources, setAnswerSources] = useState<Record<string, "manual" | "activity">>({});
+  const [activityResults, setActivityResults] = useState<Record<string, unknown>>({});
   const [visitedIds, setVisitedIds] = useState<Set<string>>(new Set());
   const [markedIds, setMarkedIds] = useState<Set<string>>(new Set());
   const [timeSpentMap, setTimeSpentMap] = useState<Record<string, number>>({});
@@ -159,6 +161,8 @@ export default function ExamSessionClient({ examId }: { examId: string }) {
     currentIndex: 0,
     answers: {} as Record<string, unknown>,
     activityStates: {} as Record<string, unknown>,
+    answerSources: {} as Record<string, "manual" | "activity">,
+    activityResults: {} as Record<string, unknown>,
     visitedIds: new Set<string>(),
     markedIds: new Set<string>(),
     timeSpentMap: {} as Record<string, number>,
@@ -177,6 +181,8 @@ export default function ExamSessionClient({ examId }: { examId: string }) {
     currentIndex,
     answers,
     activityStates,
+    answerSources,
+    activityResults,
     visitedIds,
     markedIds,
     timeSpentMap,
@@ -208,10 +214,20 @@ export default function ExamSessionClient({ examId }: { examId: string }) {
       answers: Object.fromEntries(
         Object.entries(s.answers).map(([qId, ans]) => [
           qId,
-          { questionId: qId, answer: ans, activityState: s.activityStates[qId], lastModifiedAt: now },
+          {
+            questionId: qId,
+            answer: ans,
+            selectedOption: typeof ans === "string" ? ans : undefined,
+            answerSource: s.answerSources[qId] || "manual",
+            activityResult: s.activityResults[qId] ?? null,
+            activityState: s.activityStates[qId],
+            lastModifiedAt: now,
+          },
         ])
       ),
       activityStates: s.activityStates,
+      answerSources: s.answerSources,
+      activityResults: s.activityResults,
       completedQuestions: Object.keys(s.answers),
       visitedQuestions: Array.from(s.visitedIds),
       markedForReview: Array.from(s.markedIds),
@@ -478,6 +494,14 @@ export default function ExamSessionClient({ examId }: { examId: string }) {
     setSchoolName(session.schoolName || "");
     setAnswers(restoredAnswers);
     setActivityStates(session.activityStates || {});
+    const restoredSources: Record<string, "manual" | "activity"> = { ...(session.answerSources || {}) };
+    const restoredResults: Record<string, unknown> = { ...(session.activityResults || {}) };
+    Object.entries(session.answers || {}).forEach(([qId, a]) => {
+      if (a?.answerSource) restoredSources[qId] = a.answerSource;
+      if (a?.activityResult !== undefined) restoredResults[qId] = a.activityResult;
+    });
+    setAnswerSources(restoredSources);
+    setActivityResults(restoredResults);
     setCurrentIndex(idx);
     setVisitedIds(new Set([...(session.visitedQuestions || []), paperQuestions[idx]?.id].filter(Boolean) as string[]));
     setMarkedIds(new Set(session.markedForReview || []));
@@ -552,7 +576,7 @@ export default function ExamSessionClient({ examId }: { examId: string }) {
     if (!running) return;
     const t = setTimeout(() => saveNow(), 500);
     return () => clearTimeout(t);
-  }, [running, answers, activityStates, hintsUsed, currentIndex, visitedIds, markedIds, saveNow]);
+  }, [running, answers, activityStates, answerSources, activityResults, hintsUsed, currentIndex, visitedIds, markedIds, saveNow]);
 
   // Time-on-question changes every second; it is saved with the next change or every 15s.
   useEffect(() => {
@@ -735,6 +759,18 @@ export default function ExamSessionClient({ examId }: { examId: string }) {
       delete next[qId];
       return next;
     });
+    setAnswerSources((prev) => {
+      if (!(qId in prev)) return prev;
+      const next = { ...prev };
+      delete next[qId];
+      return next;
+    });
+    setActivityResults((prev) => {
+      if (!(qId in prev)) return prev;
+      const next = { ...prev };
+      delete next[qId];
+      return next;
+    });
     setMarked(qId, false);
   };
 
@@ -743,33 +779,60 @@ export default function ExamSessionClient({ examId }: { examId: string }) {
    * activity that reports after the candidate has moved on — an animation finishing, a
    * die settling — still writes to its own question, never to the one now on screen.
    */
-  const recordAnswer = useCallback((qId: string, val: unknown, actState?: unknown) => {
-    if (submittingRef.current) return;
-    const reset = val === undefined && actState === undefined;
-    setAnswers((prev) => {
-      if (!isAnswered(val)) {
-        if (!(qId in prev)) return prev;
-        const next = { ...prev };
-        delete next[qId];
-        return next;
-      }
-      return { ...prev, [qId]: val };
-    });
-    setActivityStates((prev) => {
-      if (reset) {
-        if (!(qId in prev)) return prev;
-        const next = { ...prev };
-        delete next[qId];
-        return next;
-      }
-      return actState === undefined ? prev : { ...prev, [qId]: actState };
-    });
-  }, []);
+  const recordAnswer = useCallback(
+    (
+      qId: string,
+      val: unknown,
+      actState?: unknown,
+      source: "manual" | "activity" = "manual",
+      result: unknown = null
+    ) => {
+      if (submittingRef.current) return;
+      const reset = val === undefined && actState === undefined;
+      setAnswers((prev) => {
+        if (!isAnswered(val)) {
+          if (!(qId in prev)) return prev;
+          const next = { ...prev };
+          delete next[qId];
+          return next;
+        }
+        return { ...prev, [qId]: val };
+      });
+      setActivityStates((prev) => {
+        if (reset) {
+          if (!(qId in prev)) return prev;
+          const next = { ...prev };
+          delete next[qId];
+          return next;
+        }
+        return actState === undefined ? prev : { ...prev, [qId]: actState };
+      });
+      setAnswerSources((prev) => {
+        if (!isAnswered(val)) {
+          if (!(qId in prev)) return prev;
+          const next = { ...prev };
+          delete next[qId];
+          return next;
+        }
+        return { ...prev, [qId]: source };
+      });
+      setActivityResults((prev) => {
+        if (!isAnswered(val)) {
+          if (!(qId in prev)) return prev;
+          const next = { ...prev };
+          delete next[qId];
+          return next;
+        }
+        return { ...prev, [qId]: result };
+      });
+    },
+    []
+  );
 
   const currentQuestionId = currentQuestion?.id;
   const handleAnswerChange = useMemo(
-    () => (val: unknown, actState?: unknown) => {
-      if (currentQuestionId) recordAnswer(currentQuestionId, val, actState);
+    () => (val: unknown, actState?: unknown, source?: "manual" | "activity", result?: unknown) => {
+      if (currentQuestionId) recordAnswer(currentQuestionId, val, actState, source, result);
     },
     [currentQuestionId, recordAnswer]
   );
@@ -1406,8 +1469,12 @@ export default function ExamSessionClient({ examId }: { examId: string }) {
                   <QuestionRenderer
                     key={currentQuestion.id}
                     question={currentQuestion}
+                    questionNumber={currentIndex + 1}
+                    totalQuestions={questions.length}
                     value={answers[currentQuestion.id]}
                     activityState={activityStates[currentQuestion.id]}
+                    answerSource={answerSources[currentQuestion.id] || (answers[currentQuestion.id] ? "manual" : null)}
+                    activityResult={activityResults[currentQuestion.id]}
                     onChange={handleAnswerChange}
                     readOnly={submitting}
                     showMetadata={false}

@@ -2,14 +2,15 @@
 
 import React, { useEffect, useMemo } from "react";
 import { Question } from "@/types/question";
-import { Check } from "lucide-react";
+import { Check, Sparkles, CheckCircle2 } from "lucide-react";
 
 interface MultipleChoiceQuestionProps {
   question: Question;
   value?: any;
-  onChange: (val: string) => void;
+  onChange: (val: string, actState?: any, source?: "manual" | "activity", result?: any) => void;
   readOnly?: boolean;
   isBelowActivity?: boolean;
+  answerSource?: "manual" | "activity" | null;
 }
 
 export function MultipleChoiceQuestion({
@@ -18,6 +19,7 @@ export function MultipleChoiceQuestion({
   onChange,
   readOnly = false,
   isBelowActivity = false,
+  answerSource,
 }: MultipleChoiceQuestionProps) {
   const config = question.multipleChoiceConfig;
   const rawOptions = config?.options || [];
@@ -41,7 +43,7 @@ export function MultipleChoiceQuestion({
       const key = e.key.toUpperCase();
       const match = options.find((opt) => opt.id.toUpperCase() === key);
       if (match) {
-        onChange(match.id);
+        onChange(match.id, undefined, "manual", null);
       }
     };
     window.addEventListener("keydown", handleKeyDown);
@@ -51,7 +53,7 @@ export function MultipleChoiceQuestion({
   // Robustly resolve whether value matches an option id or option text
   const matchedOpt = options.find((opt) => {
     if (value === undefined || value === null || value === "") return false;
-    const vStr = String(value).trim().toUpperCase();
+    const vStr = typeof value === "object" && value && "answer" in value ? String(value.answer).trim().toUpperCase() : String(value).trim().toUpperCase();
     return opt.id.trim().toUpperCase() === vStr || opt.text.trim().toUpperCase() === vStr;
   });
   const activeOptionId = matchedOpt?.id || (typeof value === "string" ? value : undefined);
@@ -64,16 +66,24 @@ export function MultipleChoiceQuestion({
       : "grid-cols-1 sm:grid-cols-2";
 
   return (
-    <div className={`space-y-2.5 ${isBelowActivity ? "mt-1" : ""}`}>
-      <div className="flex items-center justify-between text-[11.5px] sm:text-xs text-amber-900 font-extrabold uppercase tracking-wider">
+    <div className={`space-y-2.5 ${isBelowActivity ? "mt-2 pt-2 border-t-2 border-dashed border-slate-200" : ""}`}>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px] sm:text-xs text-amber-900 font-extrabold uppercase tracking-wider">
         <span className="flex items-center gap-1.5">
-          <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse shrink-0" />
-          <span>Select Answer (Click an option or press A, B, C, D):</span>
+          <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse shrink-0" />
+          <span>Select Answer (Click an option card or press A, B, C, D):</span>
         </span>
         {activeOptionId && (
-          <span className="text-[#1C5190] font-mono font-black bg-[#EAF2FC] px-2.5 py-0.5 rounded-lg border border-[#BBD5F3] text-xs shadow-subtle shrink-0">
-            Selected: Option {activeOptionId}
-          </span>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <span className="text-[#1C5190] font-mono font-black bg-[#EAF2FC] px-2.5 py-0.5 rounded-lg border border-[#BBD5F3] text-xs shadow-subtle flex items-center gap-1">
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+              <span>Selected: Option {activeOptionId}</span>
+            </span>
+            {answerSource === "activity" && (
+              <span className="text-indigo-800 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-md text-[10.5px] font-bold">
+                🎮 From Activity
+              </span>
+            )}
+          </div>
         )}
       </div>
 
@@ -89,11 +99,11 @@ export function MultipleChoiceQuestion({
               type="button"
               onClick={() => {
                 if (!readOnly) {
-                  onChange(opt.id);
+                  onChange(opt.id, undefined, "manual", null);
                 }
               }}
               disabled={readOnly}
-              className={`text-left p-3 sm:p-3.5 rounded-xl border-2 transition-all flex items-center gap-3 group cursor-pointer shadow-sm ${
+              className={`text-left p-3.5 sm:p-4 rounded-2xl border-2 transition-all flex items-center gap-3.5 group cursor-pointer shadow-sm relative ${
                 isSelected
                   ? "border-amber-500 bg-[#FEF3C7] shadow-md ring-2 ring-amber-300"
                   : "border-slate-200 bg-white hover:border-amber-400 hover:bg-amber-50/40"
@@ -101,7 +111,7 @@ export function MultipleChoiceQuestion({
             >
               {/* Option Letter Badge (always shows A, B, C, D) */}
               <div
-                className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex-shrink-0 flex items-center justify-center font-mono font-black text-[15px] sm:text-base border-2 transition-all relative ${
+                className={`w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex-shrink-0 flex items-center justify-center font-mono font-black text-base sm:text-lg border-2 transition-all relative ${
                   isSelected
                     ? "bg-[#2468B2] text-white border-[#1C5190] shadow-sm"
                     : "bg-slate-50 text-slate-800 border-slate-200 group-hover:border-amber-400 group-hover:bg-amber-100/50"
@@ -109,8 +119,8 @@ export function MultipleChoiceQuestion({
               >
                 <span>{opt.id}</span>
                 {isSelected && (
-                  <span className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-emerald-500 rounded-full flex items-center justify-center text-white shadow-xs">
-                    <Check className="w-2.5 h-2.5 stroke-[3]" />
+                  <span className="absolute -top-1.5 -right-1.5 w-4.5 h-4.5 bg-emerald-500 rounded-full flex items-center justify-center text-white shadow-xs">
+                    <Check className="w-3 h-3 stroke-[3]" />
                   </span>
                 )}
               </div>
@@ -136,6 +146,12 @@ export function MultipleChoiceQuestion({
                   />
                 )}
               </div>
+
+              {isSelected && (
+                <div className="hidden sm:flex items-center text-[10px] font-black uppercase text-amber-900 bg-amber-200/80 px-2 py-0.5 rounded-md shrink-0">
+                  {answerSource === "activity" ? "Activity" : "Manual"}
+                </div>
+              )}
             </button>
           );
         })}
