@@ -28,12 +28,6 @@ const NAV_BUTTONS = [
     what: "Removes the answer to this question, resets its activity and removes any review flag, so it counts as not answered.",
   },
   {
-    label: "Mark for Review & Next",
-    icon: Bookmark,
-    swatch: "bg-[#8067D9] text-white",
-    what: "Flags this question to look at again and moves on. Any answer already recorded here is kept and still marked.",
-  },
-  {
     label: "Save & Mark for Review",
     icon: Bookmark,
     swatch: "bg-[#D97706] text-white",

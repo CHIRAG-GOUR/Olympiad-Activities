@@ -1513,7 +1513,6 @@ export default function ExamSessionClient({ examId }: { examId: string }) {
         totalQuestions={questions.length}
         onSaveAndNext={handleSaveAndNext}
         onSaveAndMarkForReview={handleSaveAndMarkForReview}
-        onMarkForReviewAndNext={handleMarkForReviewAndNext}
         onClearResponse={handleClearResponse}
         onPrevious={() => goTo(currentIndex - 1)}
         onNext={() => goTo(currentIndex + 1)}
