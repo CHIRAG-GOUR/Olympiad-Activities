@@ -33,6 +33,29 @@ const DEFAULT_UNLOCKED_EXAMS = new Set([
   "IMO-2022-23-G6-SETB",
 ]);
 
+/**
+ * All official published Olympiad examination papers for Class 6:
+ * Mathematics (IMO), English (IEO), and General Knowledge (IGKO).
+ * Aligned to Class 6 and unlocked by default unless explicitly locked by staff.
+ */
+export const ALL_PUBLISHED_EXAM_IDS = new Set([
+  "ieo-2024-25-class-6-set-a",
+  "ieo-class6-master-interactive",
+  "imo-class6-master-interactive",
+  "imo-class6-setA-2026",
+  "imo-2023-24-class-6-set-c",
+  "exam_imo_2018_g6_seta",
+  "exam_imo_2018_g6_seta_classic",
+  "exam_imo_2022_g6_setb",
+  "exam_imo_class6_setb_2022",
+  "IMO-2022-23-G6-SETB",
+  "exam_imo_2024_g6_setb",
+  "exam_imo_g6_setb2",
+  "exam_imo_g6_paper3",
+  "igko-class6-scitech-interactive",
+  "igko-class6-indiaworld-interactive",
+]);
+
 export interface ExamAccessConfig {
   examId: string;
   isLocked: boolean;
@@ -183,13 +206,13 @@ class ExamLockServiceClass {
   isExamLocked(examId: string): boolean {
     if (!examId) return true;
 
-    // 1. Explicit override in lockState
+    // 1. Explicit override in lockState (from staff action or Firestore)
     if (examId in this.lockState) {
       return this.lockState[examId];
     }
 
-    // 2. Default: unlocked for primary dice paper, locked otherwise
-    if (DEFAULT_UNLOCKED_EXAMS.has(examId)) {
+    // 2. Default: all official published Olympiad papers are active & unlocked for candidates
+    if (ALL_PUBLISHED_EXAM_IDS.has(examId) || DEFAULT_UNLOCKED_EXAMS.has(examId)) {
       return false;
     }
 
@@ -426,10 +449,11 @@ class ExamLockServiceClass {
    */
   isExamAccessibleToStudent(examId: string, student: StudentIdentity | undefined): boolean {
     if (!examId) return false;
+    const studentGrade = Number(student?.grade) || 6;
     return canStudentAccess(
       {
         isLocked: this.isExamLocked(examId),
-        visibleClasses: this.getVisibleClasses(examId),
+        visibleClasses: this.getVisibleClasses(examId, studentGrade),
         assignedStudents: this.getAssignedStudentRecords(examId),
         legacyAssignedIds: this.studentState[examId] || [],
         alwaysOpen: DEFAULT_UNLOCKED_EXAMS.has(examId),

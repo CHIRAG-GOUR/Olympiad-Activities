@@ -220,7 +220,13 @@ export function MetricRow({ cards }: { cards: MetricCard[] }) {
 
 /* ── Syllabus / subject cards ─────────────────────────────── */
 
-export function SyllabusGrid({ sections }: { sections: SectionInsight[] }) {
+export function SyllabusGrid({
+  sections,
+  bankHref = "/admin/question-bank",
+}: {
+  sections: SectionInsight[];
+  bankHref?: string;
+}) {
   if (!sections.length) {
     return (
       <Card>
@@ -228,7 +234,7 @@ export function SyllabusGrid({ sections }: { sections: SectionInsight[] }) {
           kind="exams"
           title="No syllabus sections yet"
           description="Sections appear here once questions are added to the bank."
-          action={{ label: "Open question bank", href: "/admin/question-bank" }}
+          action={{ label: "Open question bank", href: bankHref }}
         />
       </Card>
     );
@@ -294,7 +300,15 @@ export function SyllabusGrid({ sections }: { sections: SectionInsight[] }) {
 
 /* ── Examinations ─────────────────────────────────────────── */
 
-export function ExaminationList({ exams }: { exams: ExamInsight[] }) {
+export function ExaminationList({
+  exams,
+  base = "/admin",
+  createHref,
+}: {
+  exams: ExamInsight[];
+  base?: string;
+  createHref?: string;
+}) {
   if (!exams.length) {
     return (
       <Card>
@@ -302,7 +316,7 @@ export function ExaminationList({ exams }: { exams: ExamInsight[] }) {
           kind="exams"
           title="No examinations configured"
           description="Create a paper to open your examination centre."
-          action={{ label: "Create examination", href: "/admin/exams/new" }}
+          action={{ label: "Create examination", href: createHref || `${base}/exams/new` }}
         />
       </Card>
     );
@@ -399,9 +413,14 @@ export function ExaminationList({ exams }: { exams: ExamInsight[] }) {
               ) : (
                 <span className="text-[12.5px] text-[#77839A]">No graded attempts yet</span>
               )}
-              <ActionLink href={examRoute(e.exam.id)} tone="secondary" className="h-11 sm:h-9 text-[12.5px]">
-                Open examination
-              </ActionLink>
+              <div className="flex items-center gap-2">
+                <ActionLink href={`${base}/exams/detail?id=${e.exam.id}`} tone="secondary" className="h-11 sm:h-9 text-[12.5px]">
+                  Manage Paper
+                </ActionLink>
+                <ActionLink href={examRoute(e.exam.id)} tone="primary" icon={Play} className="h-11 sm:h-9 text-[12.5px]">
+                  Preview
+                </ActionLink>
+              </div>
             </div>
           </Card>
         );
@@ -415,9 +434,11 @@ export function ExaminationList({ exams }: { exams: ExamInsight[] }) {
 export function LivePanel({
   sessions,
   totalByExam,
+  monitorHref = "/admin/live-monitor",
 }: {
   sessions: LiveSession[];
   totalByExam: Record<string, number>;
+  monitorHref?: string;
 }) {
   const live = sessions.filter((s) => s.status === "in_progress");
 
@@ -487,7 +508,7 @@ export function LivePanel({
 
       <div className="mt-auto pt-4">
         <Link
-          href="/admin/live-monitor"
+          href={monitorHref}
           className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#2468B2] hover:text-[#1C5190] transition-colors"
         >
           Open live monitor <ArrowRight className="w-3.5 h-3.5" />

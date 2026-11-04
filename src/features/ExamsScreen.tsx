@@ -451,7 +451,7 @@ export default function ExamsScreen() {
             onChange={(e) => setActiveSubjectTab(e.target.value as SubjectTabKey)}
             className="h-9 px-3 text-xs font-bold bg-[#F4F7FB]/60 border border-[#E1E7EF] rounded-xl text-[#182338] focus:outline-none focus:border-[#2468B2] cursor-pointer"
           >
-            <option value="all">All Subjects (Math &amp; English)</option>
+            <option value="all">All Subjects (Mathematics, English, GK)</option>
             <option value="math">Mathematics (IMO)</option>
             <option value="english">English (IEO)</option>
             <option value="gk">General Knowledge (IGKO)</option>

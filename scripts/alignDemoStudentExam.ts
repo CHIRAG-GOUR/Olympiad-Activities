@@ -123,6 +123,8 @@ async function run() {
     "exam_imo_g6_paper3",
     "exam_imo_class6_setb_2022",
     "IMO-2022-23-G6-SETB",
+    "igko-class6-scitech-interactive",
+    "igko-class6-indiaworld-interactive",
   ];
 
   // Align primary dice exam to demo students and unlock it

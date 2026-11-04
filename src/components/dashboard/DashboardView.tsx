@@ -10,7 +10,7 @@ import { UserProfile } from "@/lib/auth/rbac";
 import { useAuth } from "@/context/AuthContext";
 import { ROLE_PREFIX, pathFor } from "@/lib/auth/sections";
 import { visibleAttempts, canSeeSystemAnalytics } from "@/lib/auth/dataAccess";
-import { Card, SectionHeading } from "@/components/ui/primitives";
+import { Card, SectionHeading, ActionLink } from "@/components/ui/primitives";
 import {
   DashboardHero,
   MetricRow,
@@ -50,6 +50,8 @@ import {
   GraduationCap,
   Radio,
   BarChart3,
+  Clock,
+  Play,
 } from "lucide-react";
 
 const KIND_LABEL: Record<string, string> = {
@@ -220,15 +222,20 @@ export default function DashboardView() {
         action={isStaff ? { label: "Activity library", href: `${base}/activities` } : undefined}
       />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {previewQuestions.map((q) => (
-          <ActivityMiniPreview
-            key={q.id}
-            question={q}
-            kind={interactionKindFor(q)}
-            examId={primaryExamId}
-            label={KIND_LABEL[interactionKindFor(q)] || q.section || "Interactive activity"}
-          />
-        ))}
+        {previewQuestions.map((q) => {
+          const matchedExam = exams.find(
+            (e) => e.questionIds?.includes(q.id) || e.questionIds?.includes(q.questionId)
+          );
+          return (
+            <ActivityMiniPreview
+              key={q.id}
+              question={q}
+              kind={interactionKindFor(q)}
+              examId={matchedExam?.id || primaryExamId}
+              label={KIND_LABEL[interactionKindFor(q)] || q.section || "Interactive activity"}
+            />
+          );
+        })}
       </div>
     </section>
   );
@@ -244,15 +251,16 @@ export default function DashboardView() {
 
     const studentGrade = Number(user?.grade) || 6;
     const studentId = user?.id || (user as any)?.studentId || "";
-    const nextExam =
-      exams.find((e) =>
-        ExamLockService.isExamAccessibleToStudent(e.id, {
-          id: studentId,
-          email: user?.email,
-          name: user?.name,
-          grade: studentGrade,
-        })
-      ) || null;
+    const studentIdentity = {
+      id: studentId,
+      email: user?.email,
+      name: user?.name,
+      grade: studentGrade,
+    };
+    const accessibleExams = exams.filter((e) =>
+      ExamLockService.isExamAccessibleToStudent(e.id, studentIdentity)
+    );
+    const nextExam = accessibleExams[0] || null;
     // `attempts` is already narrowed to this candidate by the data-access layer.
     const myAttempts = attempts;
     const satNextExam = Boolean(nextExam && myAttempts.some((a) => a.examId === nextExam.id));
@@ -282,7 +290,7 @@ export default function DashboardView() {
       {
         label: "Questions",
         value: studentTotalQ,
-        hint: `4 official syllabus sections`,
+        hint: nextExam?.sections?.length ? `${nextExam.sections.length} official syllabus sections` : "Official syllabus sections",
         tone: "#8067D9",
         toneSoft: "#F0EDFC",
         icon: Layers,
@@ -316,7 +324,7 @@ export default function DashboardView() {
           roleLine="My Olympiad"
           blurb="Official Olympiad examination portal. Access your assigned question paper, track your progress, and view verified score reports."
           facts={[
-            { value: studentTotalQ, label: "Activities waiting", tone: "#2468B2" },
+            { value: accessibleExams.length, label: "Available papers", tone: "#2468B2" },
             { value: studentTotalQ, label: "Questions in your paper", tone: "#8067D9" },
             { value: myAttempts.length, label: "Papers completed", tone: "#55B987" },
           ]}
@@ -361,6 +369,73 @@ export default function DashboardView() {
               description="Your paper will appear here as soon as it is published."
             />
           </Card>
+        )}
+
+        {/* Assigned Olympiad Papers for Candidate */}
+        {accessibleExams.length > 0 && (
+          <section className="space-y-3">
+            <SectionHeading
+              icon={FileCheck2}
+              title="Your Assigned Olympiad Papers"
+              description={`Official Class ${studentGrade} examination papers aligned to your candidate profile.`}
+              action={{ label: "View all papers", href: pathFor("exams", "STUDENT") }}
+            />
+            <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+              {accessibleExams.map((ex) => {
+                const hasAttempt = myAttempts.some((a) => a.examId === ex.id);
+                const isResuming = resumable?.examId === ex.id;
+                const qCount = ex.questionIds?.length || ex.totalQuestions || 50;
+                const subId = (ex.subjectId || "").toLowerCase();
+                const code = (ex.code || "").toLowerCase();
+                const isGk = subId.includes("igko") || code.startsWith("igko") || (ex.subjectName || "").toLowerCase().includes("general knowledge");
+                const isEng = subId.includes("eng") || (ex.subjectName || "").toLowerCase().includes("english") || code.includes("ieo");
+                const badge = isGk
+                  ? { label: "General Knowledge (IGKO)", cls: "bg-teal-50 text-teal-800 border-teal-200" }
+                  : isEng
+                  ? { label: "English (IEO)", cls: "bg-purple-50 text-purple-800 border-purple-200" }
+                  : { label: "Mathematics (IMO)", cls: "bg-blue-50 text-[#1C5190] border-blue-200" };
+
+                return (
+                  <Card key={ex.id} interactive className="p-4 sm:p-5 flex flex-col justify-between gap-3 group">
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className={`text-[10.5px] font-bold px-2.5 py-0.5 rounded-full border ${badge.cls}`}>
+                          {badge.label}
+                        </span>
+                        <span className="font-mono text-[11px] font-bold text-slate-500">
+                          Class {ex.grade || studentGrade}
+                        </span>
+                      </div>
+
+                      <h3 className="font-bold text-[14.5px] text-[#182338] leading-snug group-hover:text-[#2468B2] transition-colors line-clamp-2">
+                        {ex.title}
+                      </h3>
+
+                      <p className="text-xs text-[#667085] line-clamp-2 leading-relaxed">
+                        {ex.description || "Official Science Olympiad Foundation paper with interactive answering."}
+                      </p>
+                    </div>
+
+                    <div className="pt-3 border-t border-[#E1E7EF] flex items-center justify-between gap-2">
+                      <span className="text-xs text-[#667085] font-medium flex items-center gap-1.5">
+                        <Clock className="w-3.5 h-3.5 text-slate-400" />
+                        {ex.durationMinutes} min · {qCount} Qs
+                      </span>
+
+                      <ActionLink
+                        href={isResuming ? examRoute(ex.id) : hasAttempt ? `${examRoute(ex.id)}&retake=1` : examRoute(ex.id)}
+                        tone={isResuming ? "primary" : hasAttempt ? "secondary" : "primary"}
+                        icon={Play}
+                        className="h-8 text-xs px-3"
+                      >
+                        {isResuming ? "Resume" : hasAttempt ? "Retake" : "Begin"}
+                      </ActionLink>
+                    </div>
+                  </Card>
+                );
+              })}
+            </div>
+          </section>
         )}
 
         <section>
@@ -461,13 +536,13 @@ export default function DashboardView() {
         ]}
         primary={
           isAdmin
-            ? { label: "Open examination", href: primaryExamId ? examRoute(primaryExamId) : `${base}/exams` }
-            : { label: "Add question", href: `${base}/questions/new` }
+            ? { label: "Manage examinations", href: `${base}/exams` }
+            : { label: "My examinations", href: `${base}/exams` }
         }
         secondary={
           isAdmin
-            ? { label: "Activity library", href: `${base}/activities` }
-            : { label: "My examinations", href: `${base}/exams` }
+            ? { label: "Live candidate monitor", href: `${base}/live-monitor` }
+            : { label: "Question bank", href: `${base}/question-bank` }
         }
       />
 
@@ -480,7 +555,7 @@ export default function DashboardView() {
           description="Every question is designed as an activity, simulation, puzzle or interactive challenge."
           action={{ label: "Question bank", href: `${base}/question-bank` }}
         />
-        <SyllabusGrid sections={sectionInsights} />
+        <SyllabusGrid sections={sectionInsights} bankHref={`${base}/question-bank`} />
       </section>
 
       <div className="grid gap-4 lg:gap-6 lg:grid-cols-12">
@@ -491,7 +566,7 @@ export default function DashboardView() {
             description="Participation and results per paper."
             action={{ label: "All examinations", href: `${base}/exams` }}
           />
-          <ExaminationList exams={examInsights} />
+          <ExaminationList exams={examInsights} base={base} />
         </section>
 
         <section className="lg:col-span-5 xl:col-span-4 min-w-0">
@@ -504,7 +579,7 @@ export default function DashboardView() {
                 : "Refreshed when this page loads."
             }
           />
-          <LivePanel sessions={sessions} totalByExam={questionCountByExam} />
+          <LivePanel sessions={sessions} totalByExam={questionCountByExam} monitorHref={`${base}/live-monitor`} />
         </section>
       </div>
 
