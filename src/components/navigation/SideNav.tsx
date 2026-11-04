@@ -27,6 +27,7 @@ import {
   Settings,
   Shapes,
   Upload,
+  BookOpenCheck,
   type LucideIcon,
 } from "lucide-react";
 
@@ -51,6 +52,7 @@ const SECTION_ICON: Record<SectionId, LucideIcon> = {
   analytics: LineChart,
   imports: Upload,
   settings: Settings,
+  notebook: BookOpenCheck,
 };
 
 const ROLE_STRAPLINE: Record<UserRole, string> = {

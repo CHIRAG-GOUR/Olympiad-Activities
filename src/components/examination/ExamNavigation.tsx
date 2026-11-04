@@ -22,6 +22,7 @@ export function ExamNavigation({
   totalQuestions,
   onSaveAndNext,
   onSaveAndMarkForReview,
+  onMarkForReviewAndNext,
   onClearResponse,
   onPrevious,
   onNext,
@@ -61,8 +62,8 @@ export function ExamNavigation({
           </button>
         </div>
 
-        {/* Center: Clear Response Button */}
-        <div className="flex items-center gap-1.5 sm:gap-2">
+        {/* Center-Left: Clear Response & Mark for Review Buttons */}
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={onClearResponse}
@@ -72,6 +73,18 @@ export function ExamNavigation({
             <RotateCcw className="w-3.5 h-3.5 shrink-0" />
             <span>Clear Response</span>
           </button>
+
+          {onMarkForReviewAndNext && (
+            <button
+              type="button"
+              onClick={onMarkForReviewAndNext}
+              title="Flag this question to revisit and move on without saving an answer."
+              className="min-h-[42px] px-3.5 sm:px-4 bg-[#7C3AED] hover:bg-[#6D28D9] active:bg-[#5B21B6] text-white rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all cursor-pointer whitespace-nowrap"
+            >
+              <Bookmark className="w-3.5 h-3.5 shrink-0" />
+              <span>Mark for Review & Next</span>
+            </button>
+          )}
         </div>
 
         {/* Right: Save & Mark for Review, Save & Next, and Submit Paper */}

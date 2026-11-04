@@ -19,7 +19,7 @@ import { hasBespokeActivity } from "@/components/activities/ActivityRegistry";
 import { StatusPanel } from "@/components/feedback/StatusPanel";
 import { AppLoading } from "@/components/auth/AppLoading";
 import { useExamSyncStatus } from "@/hooks/useExamSyncStatus";
-import { ShieldAlert, ArrowRight, ArrowLeft, BookOpen, RotateCcw, History, Check, Lock, Maximize, EyeOff, Lightbulb } from "lucide-react";
+import { ShieldAlert, ArrowRight, ArrowLeft, BookOpen, RotateCcw, History, Check, Lock, Maximize, EyeOff, Lightbulb, Trophy } from "lucide-react";
 import { getQuestionHint } from "@/lib/exam/hints";
 import { useAuth } from "@/context/AuthContext";
 import { ExamLockService } from "@/services/exam/ExamLockService";
@@ -1012,7 +1012,7 @@ export default function ExamSessionClient({ examId }: { examId: string }) {
             : `${usage} Your teacher can allow more attempts if needed.`
         }
         actions={[
-          ...(phase.attemptId ? [{ label: "View Score Report", href: resultRoute(phase.attemptId), primary: true }] : []),
+          ...(phase.attemptId ? [{ label: "View Score Report", href: resultRoute(phase.attemptId), primary: true, icon: Trophy }] : []),
           ...(canRetake
             ? [
                 {

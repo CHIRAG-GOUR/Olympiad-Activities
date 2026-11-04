@@ -68,6 +68,13 @@ const SUBJECT_BADGE: Record<Exclude<SubjectTabKey, "all">, { label: string; cls:
 };
 type ClassFilterKey = "all" | "6" | "7" | "8";
 
+const PREDEFINED_COHORTS = [
+  { id: "class_6a", name: "Class 6-A", grade: 6, section: "A" },
+  { id: "class_6b", name: "Class 6-B", grade: 6, section: "B" },
+  { id: "weekend_advanced", name: "Weekend Advanced Olympiad Batch", grade: 6 },
+  { id: "olympiad_club_2026", name: "Olympiad Club 2026", grade: 6 },
+];
+
 export default function ExamsScreen() {
   const { user, activeRole } = useAuth();
   const roleBase = ROLE_PREFIX[activeRole];
@@ -94,6 +101,8 @@ export default function ExamsScreen() {
   /** Sittings each assigned student may take; null = unlimited. */
   const [alignMaxAttempts, setAlignMaxAttempts] = useState<number | null>(null);
   const [alignmentSuccess, setAlignmentSuccess] = useState(false);
+  const [selectedCohorts, setSelectedCohorts] = useState<string[]>([]);
+  const [selectedDueDate, setSelectedDueDate] = useState<string>("");
 
   useEffect(() => {
     async function load() {
@@ -157,7 +166,33 @@ export default function ExamsScreen() {
     setStudentFilterSection("all");
     setStudentSearchTerm("");
     setAlignMaxAttempts(ExamLockService.getMaxAttempts(exam.id));
+    setSelectedCohorts(ExamLockService.getAssignedCohorts(exam.id));
+    setSelectedDueDate(ExamLockService.getDueDate(exam.id) || "");
     setAlignmentSuccess(false);
+  };
+
+  const handleToggleCohort = (cohortId: string) => {
+    const cohort = PREDEFINED_COHORTS.find((c) => c.id === cohortId);
+    if (!cohort) return;
+
+    const isAlreadySelected = selectedCohorts.includes(cohortId);
+    const nextCohorts = isAlreadySelected
+      ? selectedCohorts.filter((c) => c !== cohortId)
+      : [...selectedCohorts, cohortId];
+
+    setSelectedCohorts(nextCohorts);
+
+    if (!isAlreadySelected) {
+      const matchingStudents = onboardedStudents.filter((s) => {
+        const studentGrade = Number(s.grade) || 6;
+        if (cohort.grade && studentGrade !== cohort.grade) return false;
+        if (cohort.section && s.section && s.section.toUpperCase() !== cohort.section.toUpperCase()) return false;
+        return true;
+      });
+
+      const matchingIds = matchingStudents.map((s) => s.id);
+      setSelectedStudentIds((prev) => Array.from(new Set([...prev, ...matchingIds])));
+    }
   };
 
   const handleToggleStudentSelection = (studentId: string) => {
@@ -193,7 +228,7 @@ export default function ExamsScreen() {
           grade: Number(s.grade) || Number(aligningExam.grade) || 6,
           ...(s.section ? { section: s.section } : {}),
         }));
-      await ExamLockService.assignStudents(aligningExam.id, chosen, alignMaxAttempts);
+      await ExamLockService.assignStudents(aligningExam.id, chosen, alignMaxAttempts, selectedCohorts, selectedDueDate || null);
       setAlignmentSuccess(true);
       setTimeout(() => {
         setAligningExam(null);
@@ -600,6 +635,11 @@ export default function ExamsScreen() {
                           ) : (
                             <span className="text-[10px] text-slate-500 font-medium">
                               All Visible (Cl {visibleClasses.join(",")})
+                            </span>
+                          )}
+                          {ExamLockService.getDueDate(exam.id) && (
+                            <span className="block text-[10.5px] text-blue-700 font-bold mt-0.5">
+                              📅 Due: {ExamLockService.getDueDate(exam.id)}
                             </span>
                           )}
                           <span className="block text-[10px] text-slate-500 font-medium mt-0.5">

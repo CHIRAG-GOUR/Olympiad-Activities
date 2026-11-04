@@ -22,6 +22,7 @@ export interface StatusAction {
   href?: string;
   primary?: boolean;
   disabled?: boolean;
+  icon?: LucideIcon;
 }
 
 const ICONS: Record<StatusTone, LucideIcon> = {
@@ -34,15 +35,16 @@ const ICONS: Record<StatusTone, LucideIcon> = {
 
 function ActionButton({ action }: { action: StatusAction }) {
   const cls = action.primary
-    ? "bg-[#2468B2] text-white hover:bg-[#1C5190] shadow-sm"
-    : "bg-white text-[#182338] border border-[#D7DFEA] hover:bg-[#EAF2FC] shadow-xs";
+    ? "bg-[#2468B2] text-white hover:bg-[#1C5190] shadow-md shadow-blue-900/15"
+    : "bg-white text-[#182338] border border-[#D7DFEA] hover:bg-[#F4F7FC] hover:border-[#B8C8DF] shadow-2xs";
+  const IconComp = action.icon ?? (action.primary ? CheckCircle2 : ArrowLeft);
   const content = (
     <>
-      {action.primary ? <RotateCcw className="w-4 h-4 shrink-0" /> : <ArrowLeft className="w-4 h-4 shrink-0" />}
-      <span className="whitespace-nowrap">{action.label}</span>
+      <IconComp className="w-4 h-4 shrink-0" />
+      <span className="whitespace-normal sm:whitespace-nowrap leading-snug">{action.label}</span>
     </>
   );
-  const base = `inline-flex items-center justify-center gap-2 min-h-[44px] py-2.5 px-4 sm:px-5 rounded-xl text-xs sm:text-[13px] font-bold transition-all disabled:opacity-60 cursor-pointer text-center ${cls}`;
+  const base = `inline-flex items-center justify-center gap-2 min-h-[46px] py-2.5 px-5 rounded-xl text-xs sm:text-[13.5px] font-bold transition-all disabled:opacity-60 cursor-pointer text-center ${cls}`;
   if (action.href) {
     return (
       <Link href={action.href} className={base}>
@@ -70,7 +72,7 @@ function Body({
 }) {
   const Icon = ICONS[tone];
   return (
-    <div className="w-full max-w-[580px] text-center bg-white/95 backdrop-blur-md border border-slate-200/80 rounded-3xl shadow-[0_1px_0_0_rgba(255,255,255,0.7)_inset,0_20px_50px_-16px_rgba(38,45,90,0.2)] p-6 sm:p-9">
+    <div className="w-full max-w-[620px] text-center bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-3xl shadow-[0_1px_0_0_rgba(255,255,255,0.7)_inset,0_20px_50px_-16px_rgba(38,45,90,0.18)] p-6 sm:p-10">
       <span
         className={`w-14 h-14 mx-auto rounded-2xl grid place-items-center ${
           tone === "notfound"
@@ -87,7 +89,7 @@ function Body({
       <h1 className="mt-5 text-xl sm:text-2xl font-black tracking-[-0.01em] text-[#182338]">{title}</h1>
       <p className="mt-2.5 text-sm sm:text-[14.5px] text-[#667085] leading-relaxed max-w-md mx-auto">{message}</p>
       {actions.length > 0 && (
-        <div className="mt-6 flex flex-col sm:flex-row flex-wrap items-center justify-center gap-2.5 sm:gap-3">
+        <div className="mt-7 flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-center gap-3">
           {actions.map((a) => (
             <ActionButton key={a.label} action={a} />
           ))}

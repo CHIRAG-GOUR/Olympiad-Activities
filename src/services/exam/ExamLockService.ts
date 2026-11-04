@@ -21,6 +21,8 @@ const STORAGE_CLASSES_KEY = "olympiad_exam_classes_v3";
 const STORAGE_STUDENTS_KEY = "olympiad_exam_students_v3";
 const STORAGE_ASSIGNMENTS_KEY = "olympiad_exam_assignments_v1";
 const STORAGE_ATTEMPTS_KEY = "olympiad_exam_max_attempts_v1";
+const STORAGE_COHORTS_KEY = "olympiad_exam_cohorts_v1";
+const STORAGE_DUE_DATES_KEY = "olympiad_exam_due_dates_v1";
 
 /**
  * Default unlocked exams:
@@ -62,6 +64,8 @@ export interface ExamAccessConfig {
   visibleClasses: number[];
   assignedStudentIds?: string[];
   assignedStudents?: AssignedStudent[];
+  assignedCohorts?: string[];
+  dueDate?: string | null;
   /** Sittings allowed per student; absent or null means unlimited. */
   maxAttempts?: number | null;
   updatedAt?: string;
@@ -74,6 +78,8 @@ class ExamLockServiceClass {
   private studentState: Record<string, string[]> = {};
   private assignmentState: Record<string, AssignedStudent[]> = {};
   private attemptState: Record<string, number | null> = {};
+  private cohortState: Record<string, string[]> = {};
+  private dueDateState: Record<string, string | null> = {};
   private initialized = false;
   private snapshotUnsub: Unsubscribe | null = null;
   private readyResolve: (() => void) | null = null;
@@ -112,6 +118,12 @@ class ExamLockServiceClass {
 
       const rawAttempts = localStorage.getItem(STORAGE_ATTEMPTS_KEY);
       if (rawAttempts) this.attemptState = JSON.parse(rawAttempts);
+
+      const rawCohorts = localStorage.getItem(STORAGE_COHORTS_KEY);
+      if (rawCohorts) this.cohortState = JSON.parse(rawCohorts);
+
+      const rawDueDates = localStorage.getItem(STORAGE_DUE_DATES_KEY);
+      if (rawDueDates) this.dueDateState = JSON.parse(rawDueDates);
     } catch {}
 
     if (!isRealFirebaseConfigured || !db || !auth) {
@@ -186,6 +198,8 @@ class ExamLockServiceClass {
       localStorage.setItem(STORAGE_STUDENTS_KEY, JSON.stringify(this.studentState));
       localStorage.setItem(STORAGE_ASSIGNMENTS_KEY, JSON.stringify(this.assignmentState));
       localStorage.setItem(STORAGE_ATTEMPTS_KEY, JSON.stringify(this.attemptState));
+      localStorage.setItem(STORAGE_COHORTS_KEY, JSON.stringify(this.cohortState));
+      localStorage.setItem(STORAGE_DUE_DATES_KEY, JSON.stringify(this.dueDateState));
     } catch {}
   }
 
@@ -373,10 +387,12 @@ class ExamLockServiceClass {
    * optionally the number of sittings each may take. Assigned students see the paper on
    * their dashboard immediately — even while it is locked to everyone else.
    */
-  async assignStudents(
+    async assignStudents(
     examId: string,
     students: AssignedStudent[],
-    maxAttempts?: number | null
+    maxAttempts?: number | null,
+    assignedCohorts?: string[],
+    dueDate?: string | null
   ): Promise<void> {
     const seen = new Set<string>();
     const sanitized: AssignedStudent[] = [];
@@ -392,18 +408,36 @@ class ExamLockServiceClass {
         ...(s.section ? { section: String(s.section).trim().toUpperCase() } : {}),
       });
     }
+    const touched: (keyof Omit<ExamAccessConfig, "examId" | "updatedAt">)[] = [
+      "assignedStudentIds",
+      "assignedStudents",
+    ];
+    if (maxAttempts !== undefined) touched.push("maxAttempts");
+    if (assignedCohorts !== undefined) touched.push("assignedCohorts");
+    if (dueDate !== undefined) touched.push("dueDate");
+
     await this.persist(
       examId,
       () => {
         this.assignmentState[examId] = sanitized;
         this.studentState[examId] = sanitized.map((s) => s.id);
         if (maxAttempts !== undefined) this.attemptState[examId] = normalizeMaxAttempts(maxAttempts);
+        if (assignedCohorts !== undefined) this.cohortState[examId] = assignedCohorts;
+        if (dueDate !== undefined) this.dueDateState[examId] = dueDate;
       },
       "exam_locks.writeStudents",
-      maxAttempts !== undefined
-        ? ["assignedStudentIds", "assignedStudents", "maxAttempts"]
-        : ["assignedStudentIds", "assignedStudents"]
+      touched
     );
+  }
+
+  getAssignedCohorts(examId: string): string[] {
+    if (!examId) return [];
+    return this.cohortState[examId] || [];
+  }
+
+  getDueDate(examId: string): string | null {
+    if (!examId) return null;
+    return this.dueDateState[examId] || null;
   }
 
   /** Legacy id-only assignment. Prefer `assignStudents`, which records each student's class. */

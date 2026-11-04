@@ -20,7 +20,8 @@ export type SectionId =
   | "results"
   | "analytics"
   | "imports"
-  | "settings";
+  | "settings"
+  | "notebook";
 
 export type SectionCategory =
   | "CORE"
@@ -80,6 +81,15 @@ export const SECTIONS: AppSection[] = [
     permission: "exam:view",
     segment: "exams",
     groups: ["SUPER_ADMIN", "TEACHER", "STUDENT"],
+    inNav: true,
+  },
+  {
+    id: "notebook",
+    label: "Mistake Notebook",
+    category: "CORE",
+    permission: "result:viewOwn",
+    segment: "notebook",
+    groups: ["STUDENT"],
     inNav: true,
   },
 
@@ -203,6 +213,7 @@ const SECTION_BY_SEGMENT = new Map<string, AppSection>(SECTIONS.map((s) => [s.se
 const STUDENT_SECTION_OVERRIDES: Partial<Record<SectionId, { label: string; permission: Permission }>> = {
   dashboard: { label: "Dashboard", permission: "exam:view" },
   exams: { label: "My Exams", permission: "exam:view" },
+  notebook: { label: "Mistake Notebook", permission: "result:viewOwn" },
   results: { label: "My Results", permission: "result:viewOwn" },
 };
 
@@ -245,7 +256,7 @@ export interface NavEntry {
  */
 export function navigationFor(role: UserRole): NavEntry[] {
   if (role === "STUDENT") {
-    return (["dashboard", "exams", "results"] as SectionId[])
+    return (["dashboard", "exams", "notebook", "results"] as SectionId[])
       .filter((id) => canOpenSection(id, role))
       .map((id) => {
         const section = SECTION_BY_ID.get(id)!;
