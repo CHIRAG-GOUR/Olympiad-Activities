@@ -8,6 +8,10 @@ function toHttpsError(err) {
   const status = Number(err?.status) || 0;
   const msg = String(err?.message || "");
   if (status === 429) {
+    // Sentinel's per-user daily cap resets at 00:00 UTC, not in a minute.
+    if (/per user/i.test(msg)) {
+      return new HttpsError("resource-exhausted", "You've used all your AI requests for today. They reset at 5:30 AM IST.");
+    }
     return new HttpsError("resource-exhausted", "The AI usage limit was reached. Please try again in a minute.");
   }
   if (status === 403 || status === 401) {

@@ -14,6 +14,8 @@ test("retries only quick transient failures", () => {
 
 test("maps Sentinel and Gemini failures to clear callable errors", () => {
   assert.equal(toHttpsError({ status: 429, message: "daily token limit reached" }).code, "resource-exhausted");
+  assert.match(toHttpsError({ status: 429, message: "daily limit of 50 AI calls per user reached (resets 00:00 UTC)" }).message, /reset at 5:30 AM IST/);
+  assert.match(toHttpsError({ status: 429, message: "rate limit exceeded" }).message, /in a minute/);
   assert.equal(toHttpsError({ status: 403, message: "project is awaiting approval" }).code, "failed-precondition");
   assert.equal(toHttpsError({ status: 400, message: "bad request" }).code, "invalid-argument");
   assert.equal(toHttpsError({ name: "AbortError", message: "This operation was aborted" }).code, "deadline-exceeded");
