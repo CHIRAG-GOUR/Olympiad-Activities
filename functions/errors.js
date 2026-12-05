@@ -1,0 +1,26 @@
+const { HttpsError } = require("firebase-functions/v2/https");
+
+/**
+ * Turns a Gemini / Sentinel failure into an error the app can show to a teacher.
+ * Sentinel's gateway answers in Google's error format, so @google/genai surfaces it as ApiError with .status.
+ */
+function toHttpsError(err) {
+  const status = Number(err?.status) || 0;
+  const msg = String(err?.message || "");
+  if (status === 429) {
+    return new HttpsError("resource-exhausted", "The AI usage limit was reached. Please try again in a minute.");
+  }
+  if (status === 403 || status === 401) {
+    // Project awaiting approval, paused, blocked, or model not allowed in Sentinel.
+    return new HttpsError("failed-precondition", "AI is switched off for this app right now. Please contact the administrator.");
+  }
+  if (status === 400) {
+    return new HttpsError("invalid-argument", "The AI couldn't process this request. Try shortening or rephrasing it.");
+  }
+  if (/timed? ?out|abort/i.test(msg) || err?.name === "AbortError") {
+    return new HttpsError("deadline-exceeded", "The AI took too long to answer. Please try again.");
+  }
+  return new HttpsError("unavailable", "The AI service is unavailable right now. Please try again shortly.");
+}
+
+module.exports = { toHttpsError };
