@@ -1,0 +1,50 @@
+// Must stay the first line: routes every Gemini call through Gemini Sentinel (fails closed, never calls Google directly).
+require("@skillizee/sentinel/register");
+
+const { onCall, HttpsError } = require("firebase-functions/v2/https");
+const { initializeApp } = require("firebase-admin/app");
+const { getFirestore } = require("firebase-admin/firestore");
+const { GoogleGenAI } = require("@google/genai");
+const { withSentinelContext } = require("@skillizee/sentinel");
+
+initializeApp();
+const db = getFirestore("olympiad"); // the Olympiad's own database; (default) belongs to Minty Finance
+// GEMINI_API_KEY is the placeholder "managed-by-sentinel": the real key lives only in Sentinel.
+const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || "managed-by-sentinel" });
+
+// Who may use AI. Add "STUDENT" here when a student-facing AI feature ships.
+const AI_ROLES = new Set(["SUPER_ADMIN", "TEACHER"]);
+const MAX_PROMPT = 8000;
+
+async function roleOf(auth) {
+  if (auth.token.role) return auth.token.role;
+  const snap = await db.doc(`users/${auth.uid}`).get();
+  return snap.exists ? snap.get("role") : null;
+}
+
+/**
+ * One server-side entry point for every AI feature in the Olympiad app.
+ * Client: askAI(prompt) in src/lib/ai.ts.
+ */
+exports.aiGenerate = onCall(
+  { region: "us-central1", timeoutSeconds: 60, memory: "256MiB", maxInstances: 5 },
+  async (req) => {
+    if (!req.auth) throw new HttpsError("unauthenticated", "Sign in to use AI features.");
+    if (!AI_ROLES.has(await roleOf(req.auth))) {
+      throw new HttpsError("permission-denied", "Your account can't use AI features.");
+    }
+    const prompt = typeof req.data?.prompt === "string" ? req.data.prompt.trim() : "";
+    if (!prompt || prompt.length > MAX_PROMPT) {
+      throw new HttpsError("invalid-argument", `Prompt must be 1-${MAX_PROMPT} characters.`);
+    }
+    try {
+      const res = await withSentinelContext({ userId: req.auth.uid }, () =>
+        ai.models.generateContent({ model: "gemini-2.5-flash", contents: prompt }),
+      );
+      return { text: res.text ?? "" };
+    } catch (err) {
+      console.error("aiGenerate failed", err);
+      throw new HttpsError("unavailable", "The AI service is unavailable right now. Try again shortly.");
+    }
+  },
+);

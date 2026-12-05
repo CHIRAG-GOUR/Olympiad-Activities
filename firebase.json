@@ -23,6 +23,13 @@
       }
     ]
   },
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "olympiad-ai",
+      "ignore": ["node_modules", ".git", "*.log", ".env.*.local"]
+    }
+  ],
   "apphosting": {
     "source": "."
   }
