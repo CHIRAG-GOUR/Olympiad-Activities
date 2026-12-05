@@ -10,6 +10,6 @@ import { app } from "@/services/firebase/config";
  */
 export async function askAI(prompt: string): Promise<string> {
   if (!app) throw new Error("Firebase is not configured.");
-  const call = httpsCallable<{ prompt: string }, { text: string }>(getFunctions(app, "us-central1"), "aiGenerate");
+  const call = httpsCallable<{ prompt: string }, { text: string }>(getFunctions(app, "asia-south1"), "aiGenerate");
   return (await call({ prompt })).data.text;
 }

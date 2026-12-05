@@ -23,4 +23,12 @@ function toHttpsError(err) {
   return new HttpsError("unavailable", "The AI service is unavailable right now. Please try again shortly.");
 }
 
-module.exports = { toHttpsError };
+/** Worth one retry: gateway/Google 5xx or a network failure. Never 4xx (limits, blocks, bad input) or timeouts. */
+function isTransient(err) {
+  const status = Number(err?.status) || 0;
+  if (status >= 500) return true;
+  if (status) return false;
+  return /fetch failed|ECONNRESET|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|socket hang up/i.test(String(err?.message || ""));
+}
+
+module.exports = { toHttpsError, isTransient };

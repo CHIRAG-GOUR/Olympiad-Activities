@@ -6,25 +6,56 @@ const { initializeApp } = require("firebase-admin/app");
 const { getFirestore } = require("firebase-admin/firestore");
 const { GoogleGenAI } = require("@google/genai");
 const { withSentinelContext } = require("@skillizee/sentinel");
-const { toHttpsError } = require("./errors");
+const { toHttpsError, isTransient } = require("./errors");
 
 initializeApp();
 const db = getFirestore("olympiad"); // the Olympiad's own database; (default) belongs to Minty Finance
 // GEMINI_API_KEY is the placeholder "managed-by-sentinel": the real key lives only in Sentinel.
-// 45 s timeout so a hung call fails cleanly before the function's 60 s limit.
 const ai = new GoogleGenAI({
   apiKey: process.env.GEMINI_API_KEY || "managed-by-sentinel",
-  httpOptions: { timeout: 45_000 },
+  httpOptions: { timeout: 45_000 }, // per attempt
 });
 
 // Who may use AI. Add "STUDENT" here when a student-facing AI feature ships.
 const AI_ROLES = new Set(["SUPER_ADMIN", "TEACHER"]);
 const MAX_PROMPT = 8000;
+const MODEL = "gemini-2.5-flash";
 
-async function roleOf(auth) {
-  if (auth.token.role) return auth.token.role;
+// Role/status cache per instance, so repeat calls skip the Firestore read.
+// shortcut: a role change or suspension takes up to 60 s to apply here; use custom claims + token revocation if that's too slow.
+const ROLE_TTL_MS = 60_000;
+const roleCache = new Map();
+
+async function accessOf(auth) {
+  const hit = roleCache.get(auth.uid);
+  if (hit && hit.until > Date.now()) return hit;
   const snap = await db.doc(`users/${auth.uid}`).get();
-  return snap.exists ? snap.get("role") : null;
+  // Same order as the app: a custom claim wins, then the user document.
+  const access = {
+    role: auth.token.role || (snap.exists ? snap.get("role") : null),
+    suspended: snap.exists && snap.get("status") === "suspended",
+    until: Date.now() + ROLE_TTL_MS,
+  };
+  if (roleCache.size > 1000) roleCache.clear(); // keeps memory bounded
+  roleCache.set(auth.uid, access);
+  return access;
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function generate(uid, prompt) {
+  const call = () => withSentinelContext({ userId: uid }, () => ai.models.generateContent({ model: MODEL, contents: prompt }));
+  const started = Date.now();
+  try {
+    return await call();
+  } catch (err) {
+    // One retry for a quick transient failure (gateway overloaded, network blip). Never after a slow failure:
+    // 10 s + 1 s + 45 s still ends inside the 60 s function limit and the app's 70 s callable timeout.
+    if (!isTransient(err) || Date.now() - started > 10_000) throw err;
+    console.warn("aiGenerate: transient failure, retrying once", { uid, status: err?.status, error: err?.message });
+    await sleep(1_000);
+    return call();
+  }
 }
 
 /**
@@ -32,30 +63,39 @@ async function roleOf(auth) {
  * Client: askAI(prompt) in src/lib/ai.ts.
  */
 exports.aiGenerate = onCall(
-  { region: "us-central1", timeoutSeconds: 60, memory: "256MiB", maxInstances: 5 },
+  {
+    // Next to the Olympiad database (Mumbai) and its users in India.
+    region: "asia-south1",
+    timeoutSeconds: 60,
+    // The work is waiting on Gemini, so one instance serves many calls at once: up to 5 x 40 = 200 in flight.
+    memory: "512MiB",
+    cpu: 1,
+    concurrency: 40,
+    maxInstances: 5,
+  },
   async (req) => {
     if (!req.auth) throw new HttpsError("unauthenticated", "Sign in to use AI features.");
     const uid = req.auth.uid;
 
-    let role;
-    try {
-      role = await roleOf(req.auth);
-    } catch (err) {
-      console.error("aiGenerate: role lookup failed", { uid, error: err?.message });
-      throw new HttpsError("unavailable", "Couldn't check your account right now. Please try again.");
-    }
-    if (!AI_ROLES.has(role)) throw new HttpsError("permission-denied", "Your account can't use AI features.");
-
+    // Cheap input checks before any database read.
     const prompt = typeof req.data?.prompt === "string" ? req.data.prompt.trim() : "";
     if (!prompt || prompt.length > MAX_PROMPT) {
       throw new HttpsError("invalid-argument", `Prompt must be 1-${MAX_PROMPT} characters.`);
     }
 
+    let access;
+    try {
+      access = await accessOf(req.auth);
+    } catch (err) {
+      console.error("aiGenerate: account lookup failed", { uid, error: err?.message });
+      throw new HttpsError("unavailable", "Couldn't check your account right now. Please try again.");
+    }
+    if (access.suspended) throw new HttpsError("permission-denied", "This account is suspended.");
+    if (!AI_ROLES.has(access.role)) throw new HttpsError("permission-denied", "Your account can't use AI features.");
+
     let res;
     try {
-      res = await withSentinelContext({ userId: uid }, () =>
-        ai.models.generateContent({ model: "gemini-2.5-flash", contents: prompt }),
-      );
+      res = await generate(uid, prompt);
     } catch (err) {
       // Never log the prompt: it can contain student data.
       console.error("aiGenerate: Gemini call failed", { uid, status: err?.status, error: err?.message });

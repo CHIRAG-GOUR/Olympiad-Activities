@@ -1,6 +1,16 @@
 const test = require("node:test");
 const assert = require("node:assert");
-const { toHttpsError } = require("./errors");
+const { toHttpsError, isTransient } = require("./errors");
+
+test("retries only quick transient failures", () => {
+  assert.equal(isTransient({ status: 503, message: "gateway overloaded" }), true);
+  assert.equal(isTransient({ status: 500 }), true);
+  assert.equal(isTransient(new Error("fetch failed")), true);
+  assert.equal(isTransient({ status: 429 }), false);
+  assert.equal(isTransient({ status: 403 }), false);
+  assert.equal(isTransient({ name: "AbortError", message: "This operation was aborted" }), false);
+  assert.equal(isTransient(undefined), false);
+});
 
 test("maps Sentinel and Gemini failures to clear callable errors", () => {
   assert.equal(toHttpsError({ status: 429, message: "daily token limit reached" }).code, "resource-exhausted");
