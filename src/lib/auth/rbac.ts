@@ -175,7 +175,6 @@ export interface UserProfile {
  */
 const MULTI_ROLE_ACCOUNTS = [
   "pa1@skillizee.io",
-  "swati123@gmail.com",
   "aarna@cambridgecourtgroup.com",
 ];
 
@@ -194,7 +193,6 @@ const MULTI_ROLE_ACCOUNTS = [
  */
 const FOUNDING_ADMINS = [
   "pa1@skillizee.io",
-  "swati123@gmail.com",
   "aarna@cambridgecourtgroup.com",
 ];
 

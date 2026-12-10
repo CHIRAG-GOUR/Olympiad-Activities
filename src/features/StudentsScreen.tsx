@@ -5,7 +5,9 @@ import { ROLE_PREFIX } from "@/lib/auth/sections";
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { userRepository, attemptRepository } from "@/repositories";
+import { userRepository, attemptRepository, examRepository } from "@/repositories";
+import { Exam } from "@/types/exam";
+import { ExamLockService } from "@/services/exam/ExamLockService";
 import { UserProfile } from "@/lib/auth/rbac";
 import { ExamAttempt } from "@/types/attempt";
 import {
@@ -15,11 +17,16 @@ import {
   BookOpen,
   CheckCircle2,
   FileText,
+  CheckSquare,
+  Square,
+  Send,
   Clock,
   ArrowRight,
   ShieldCheck,
   Upload,
+  UserPlus,
 } from "lucide-react";
+import { AddStudentModal } from "@/components/dashboard/AddStudentModal";
 import { BulkStudentUpload } from "./BulkStudentUpload";
 import { studentCode } from "@/lib/students/roster";
 
@@ -33,13 +40,24 @@ export default function StudentsScreen() {
   const [searchTerm, setSearchTerm] = useState("");
   const [loading, setLoading] = useState(true);
   const [showBulkUpload, setShowBulkUpload] = useState(false);
+  const [isAddSingleStudentOpen, setIsAddSingleStudentOpen] = useState(false);
   const [classFilter, setClassFilter] = useState("all");
+  const [exams, setExams] = useState<Exam[]>([]);
+  const [selectedStudentIds, setSelectedStudentIds] = useState<Set<string>>(new Set());
+  const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
+  const [targetExamId, setTargetExamId] = useState<string>("");
+  const [assignMaxAttempts, setAssignMaxAttempts] = useState<number | null>(null);
+  const [assignDueDate, setAssignDueDate] = useState<string>("");
+  const [isSubmittingAssign, setIsSubmittingAssign] = useState(false);
+  const [assignSuccessMessage, setAssignSuccessMessage] = useState<string | null>(null);
 
   async function load() {
-    const [uList, attList] = await Promise.allSettled([
+    const [uList, attList, exList] = await Promise.allSettled([
       userRepository.listUsers(),
       attemptRepository.listAttempts(),
+      examRepository.listExams(),
     ]);
+    if (exList.status === "fulfilled") setExams(exList.value);
     if (uList.status === "fulfilled") {
       setStudents(
         uList.value
@@ -77,6 +95,66 @@ export default function StudentsScreen() {
     return matchesClass && matchesSearch;
   });
 
+  const toggleStudent = (id: string) => {
+    setSelectedStudentIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const handleSelectAll = (targetList: UserProfile[]) => {
+    if (selectedStudentIds.size === targetList.length && targetList.length > 0) {
+      setSelectedStudentIds(new Set());
+    } else {
+      setSelectedStudentIds(new Set(targetList.map((s) => s.id)));
+    }
+  };
+
+  const handleOpenAssignModal = (preselectedId?: string) => {
+    if (preselectedId) setSelectedStudentIds(new Set([preselectedId]));
+    if (!targetExamId && exams.length > 0) setTargetExamId(exams[0].id);
+    setIsAssignModalOpen(true);
+    setAssignSuccessMessage(null);
+  };
+
+  const handleConfirmAssignment = async () => {
+    if (!targetExamId || selectedStudentIds.size === 0) return;
+    setIsSubmittingAssign(true);
+    try {
+      const chosen = students
+        .filter((s) => selectedStudentIds.has(s.id))
+        .map((s) => ({
+          id: s.id,
+          email: s.email,
+          name: s.name,
+          grade: Number(s.grade) || 6,
+          ...(s.section ? { section: s.section } : {}),
+        }));
+
+      await ExamLockService.assignStudents(
+        targetExamId,
+        chosen,
+        assignMaxAttempts,
+        [classFilter !== "all" ? `Class ${classFilter}` : "Selected Candidates"],
+        assignDueDate || null
+      );
+
+      const examTitle = exams.find((e) => e.id === targetExamId)?.title || "Examination";
+      setAssignSuccessMessage(`Assigned "${examTitle}" to ${chosen.length} candidates!`);
+      setTimeout(() => {
+        setIsAssignModalOpen(false);
+        setAssignSuccessMessage(null);
+        setSelectedStudentIds(new Set());
+      }, 1500);
+    } catch (err) {
+      console.error("Assignment failed:", err);
+    } finally {
+      setIsSubmittingAssign(false);
+    }
+  };
+
   return (
     <div className="space-y-6 animate-rise-in font-sans text-[#182338]">
       {/* 1. Header (Requirement 8) */}
@@ -104,6 +182,14 @@ export default function StudentsScreen() {
           </Link>
           <button
             type="button"
+            onClick={() => setIsAddSingleStudentOpen(true)}
+            className="h-9 px-3.5 bg-white hover:bg-slate-50 text-[#2468B2] border border-[#2468B2]/30 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-subtle transition-all cursor-pointer"
+          >
+            <UserPlus className="w-3.5 h-3.5" />
+            <span>+ Add Student</span>
+          </button>
+          <button
+            type="button"
             onClick={() => setShowBulkUpload(true)}
             className="h-9 px-3.5 bg-[#2468B2] hover:bg-[#1C5190] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-subtle transition-all cursor-pointer"
           >
@@ -115,6 +201,35 @@ export default function StudentsScreen() {
 
       <div className="space-y-6">
         
+        {/* Multi-Selection Bar */}
+        {selectedStudentIds.size > 0 && (
+          <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4 shadow-subtle flex flex-col sm:flex-row items-center justify-between gap-3 animate-in fade-in slide-in-from-top-2">
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-black text-[#2468B2] px-3 py-1 bg-white rounded-full border border-blue-200">
+                {selectedStudentIds.size} candidates selected
+              </span>
+              <span className="text-xs text-slate-600 font-medium">Ready for batch examination alignment</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => handleOpenAssignModal()}
+                className="h-8 px-4 bg-[#2468B2] hover:bg-[#1C5190] text-white font-bold rounded-xl text-xs flex items-center gap-1.5 shadow-sm transition-all cursor-pointer"
+              >
+                <BookOpen className="w-3.5 h-3.5" />
+                <span>Assign Exam Paper to Selected ({selectedStudentIds.size})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedStudentIds(new Set())}
+                className="h-8 px-3 bg-white hover:bg-slate-100 text-slate-700 font-bold rounded-xl text-xs border border-slate-200 transition-all cursor-pointer"
+              >
+                Clear
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* 2. Search Toolbar */}
         <div className="bg-[#FFFFFF] border border-[#E1E7EF] rounded-2xl p-4 shadow-subtle flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="relative flex-1 w-full min-w-[260px]">
@@ -173,6 +288,20 @@ export default function StudentsScreen() {
               <table className="w-full min-w-[980px] text-left text-xs font-semibold">
                 <thead className="bg-[#F4F7FB] text-[#667085] border-b border-[#E1E7EF] uppercase text-[10px] tracking-wider">
                   <tr>
+                    <th className="py-3 px-3 w-[40px] text-center">
+                      <button
+                        type="button"
+                        onClick={() => handleSelectAll(filtered)}
+                        className="cursor-pointer text-slate-400 hover:text-[#2468B2]"
+                        title="Select All Filtered"
+                      >
+                        {selectedStudentIds.size === filtered.length && filtered.length > 0 ? (
+                          <CheckSquare className="w-4 h-4 text-[#2468B2]" />
+                        ) : (
+                          <Square className="w-4 h-4" />
+                        )}
+                      </button>
+                    </th>
                     <th className="py-3 px-3.5 w-[180px]">Candidate Name</th>
                     <th className="py-3 px-3 w-[140px]">Roll / Student ID</th>
                     <th className="py-3 px-2 w-[70px] text-center">Class</th>
@@ -186,7 +315,20 @@ export default function StudentsScreen() {
                   {filtered.map((s) => {
                     const studentAttempts = attempts.filter((a) => a.student?.studentId === s.id);
                     return (
-                      <tr key={s.id} className="hover:bg-white/70 transition-colors">
+                      <tr key={s.id} className={`transition-colors ${selectedStudentIds.has(s.id) ? "bg-blue-50/50" : "hover:bg-white/70"}`}>
+                        <td className="py-3 px-3 text-center">
+                          <button
+                            type="button"
+                            onClick={() => toggleStudent(s.id)}
+                            className="cursor-pointer text-slate-400 hover:text-[#2468B2]"
+                          >
+                            {selectedStudentIds.has(s.id) ? (
+                              <CheckSquare className="w-4 h-4 text-[#2468B2]" />
+                            ) : (
+                              <Square className="w-4 h-4" />
+                            )}
+                          </button>
+                        </td>
                         <td className="py-3 px-3.5">
                           <div className="font-bold text-xs text-[#182338] truncate max-w-[170px]" title={s.name}>{s.name}</div>
                           <div className="text-[10px] text-[#667085]">Olympiad Scholar</div>
@@ -253,6 +395,125 @@ export default function StudentsScreen() {
         </div>
 
       </div>
+
+            {/* Assignment Modal */}
+      {isAssignModalOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white w-full max-w-lg rounded-3xl shadow-2xl border border-slate-200 p-6 space-y-5 animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-blue-50 text-[#2468B2] flex items-center justify-center font-bold">
+                  <BookOpen className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-black text-slate-900 leading-tight">
+                    Assign Paper to Candidates
+                  </h3>
+                  <p className="text-xs text-slate-500 font-medium mt-0.5">
+                    Assigning to <strong className="text-[#2468B2]">{selectedStudentIds.size}</strong> selected candidates
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setIsAssignModalOpen(false)}
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center font-bold text-sm cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            {assignSuccessMessage && (
+              <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-900 text-xs font-bold flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span>{assignSuccessMessage}</span>
+              </div>
+            )}
+
+            <div className="space-y-4">
+              <div className="space-y-1.5">
+                <label htmlFor="student-screen-assign-exam" className="text-xs font-bold text-slate-700 block">
+                  Select Examination Paper
+                </label>
+                <select
+                  id="student-screen-assign-exam"
+                  value={targetExamId}
+                  onChange={(e) => setTargetExamId(e.target.value)}
+                  className="w-full h-10 px-3 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#2468B2] cursor-pointer"
+                >
+                  {exams.map((ex) => (
+                    <option key={ex.id} value={ex.id}>
+                      {ex.title} (Class {ex.grade || 6}) — {ex.durationMinutes} mins
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <label htmlFor="student-screen-max-attempts" className="text-xs font-bold text-slate-700 block">
+                    Attempts Allowed
+                  </label>
+                  <select
+                    id="student-screen-max-attempts"
+                    value={assignMaxAttempts === null ? "unlimited" : String(assignMaxAttempts)}
+                    onChange={(e) => setAssignMaxAttempts(e.target.value === "unlimited" ? null : Number(e.target.value))}
+                    className="w-full h-10 px-3 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#2468B2] cursor-pointer"
+                  >
+                    <option value="1">1 attempt</option>
+                    <option value="2">2 attempts</option>
+                    <option value="3">3 attempts</option>
+                    <option value="5">5 attempts</option>
+                    <option value="unlimited">Unlimited attempts</option>
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label htmlFor="student-screen-due-date" className="text-xs font-bold text-slate-700 block">
+                    Calendar Due Date (Deadline)
+                  </label>
+                  <input
+                    type="date"
+                    id="student-screen-due-date"
+                    value={assignDueDate}
+                    onChange={(e) => setAssignDueDate(e.target.value)}
+                    className="w-full h-10 px-3 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:border-[#2468B2] cursor-pointer"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="pt-2 flex items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => setIsAssignModalOpen(false)}
+                className="h-10 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-all cursor-pointer"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                disabled={isSubmittingAssign || selectedStudentIds.size === 0}
+                onClick={handleConfirmAssignment}
+                className="h-10 px-5 bg-[#2468B2] hover:bg-[#1C5190] disabled:opacity-50 text-white rounded-xl text-xs font-bold flex items-center gap-2 shadow-sm transition-all cursor-pointer"
+              >
+                <Send className="w-3.5 h-3.5" />
+                <span>{isSubmittingAssign ? "Assigning..." : "Confirm & Assign Paper"}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <AddStudentModal
+        isOpen={isAddSingleStudentOpen}
+        onClose={() => setIsAddSingleStudentOpen(false)}
+        onSuccess={() => void load()}
+        defaultGrade={classFilter !== "all" ? Number(classFilter) || 6 : 6}
+        exams={exams}
+      />
 
       {showBulkUpload && (
         <BulkStudentUpload onClose={() => setShowBulkUpload(false)} onCreated={() => void load()} />

@@ -43,8 +43,8 @@ test("an unlocked paper is open only to its classes", () => {
   assert.equal(canStudentAccess(p, rohan), false);
 });
 
-test("the always-open demo paper is visible to everyone", () => {
-  assert.equal(canStudentAccess(paper({ alwaysOpen: true }), rohan), true);
+test("a locked paper is closed to its whole class unless a student was allowed by name", () => {
+  assert.equal(canStudentAccess(paper({ isLocked: true, visibleClasses: [6] }), priya), false);
 });
 
 test("attempt limits: 1–10, anything else unlimited", () => {

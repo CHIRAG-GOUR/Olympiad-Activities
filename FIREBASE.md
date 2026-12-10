@@ -63,7 +63,7 @@ https://console.firebase.google.com/project/olympiad-dashboard/authentication/pr
 npm run firebase:staff
 ```
 
-Creates the three Super Admin accounts with generated passwords and prints them
+Creates the founding Super Admin accounts with generated passwords and prints them
 once. Accounts that already exist are left alone.
 
 > **Do this in the same sitting as step 1.** The sign-up endpoint is public

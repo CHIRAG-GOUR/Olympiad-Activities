@@ -24,40 +24,6 @@ const STORAGE_ATTEMPTS_KEY = "olympiad_exam_max_attempts_v1";
 const STORAGE_COHORTS_KEY = "olympiad_exam_cohorts_v1";
 const STORAGE_DUE_DATES_KEY = "olympiad_exam_due_dates_v1";
 
-/**
- * Default unlocked exams:
- * The primary mathematics examination featuring the 3D rotating dice manipulative (Q1 DiceLabActivity):
- * - "exam_imo_2022_g6_setb" / "exam_imo_class6_setb_2022" (IMO 2022-23 Class 6 Set B)
- */
-const DEFAULT_UNLOCKED_EXAMS = new Set([
-  "exam_imo_2022_g6_setb",
-  "exam_imo_class6_setb_2022",
-  "IMO-2022-23-G6-SETB",
-]);
-
-/**
- * All official published Olympiad examination papers for Class 6:
- * Mathematics (IMO), English (IEO), and General Knowledge (IGKO).
- * Aligned to Class 6 and unlocked by default unless explicitly locked by staff.
- */
-export const ALL_PUBLISHED_EXAM_IDS = new Set([
-  "ieo-2024-25-class-6-set-a",
-  "ieo-class6-master-interactive",
-  "imo-class6-master-interactive",
-  "imo-class6-setA-2026",
-  "imo-2023-24-class-6-set-c",
-  "exam_imo_2018_g6_seta",
-  "exam_imo_2018_g6_seta_classic",
-  "exam_imo_2022_g6_setb",
-  "exam_imo_class6_setb_2022",
-  "IMO-2022-23-G6-SETB",
-  "exam_imo_2024_g6_setb",
-  "exam_imo_g6_setb2",
-  "exam_imo_g6_paper3",
-  "igko-class6-scitech-interactive",
-  "igko-class6-indiaworld-interactive",
-]);
-
 export interface ExamAccessConfig {
   examId: string;
   isLocked: boolean;
@@ -164,6 +130,8 @@ class ExamLockServiceClass {
               delete this.assignmentState[d.id];
             }
             this.attemptState[d.id] = normalizeMaxAttempts(data?.maxAttempts);
+            if (Array.isArray(data?.assignedCohorts)) this.cohortState[d.id] = data.assignedCohorts.map(String);
+            if ("dueDate" in (data ?? {})) this.dueDateState[d.id] = data.dueDate ?? null;
           });
           this.saveLocal();
           this.markReady();
@@ -214,23 +182,12 @@ class ExamLockServiceClass {
   }
 
   /**
-   * Determine if an exam is currently locked.
-   * Default: Paper 01 is unlocked; all other papers are locked by default until a teacher/admin toggles them.
+   * Whether a paper is closed to its classes. A paper no teacher has opened yet is locked:
+   * students only ever see what a teacher allowed.
    */
   isExamLocked(examId: string): boolean {
     if (!examId) return true;
-
-    // 1. Explicit override in lockState (from staff action or Firestore)
-    if (examId in this.lockState) {
-      return this.lockState[examId];
-    }
-
-    // 2. Default: all official published Olympiad papers are active & unlocked for candidates
-    if (ALL_PUBLISHED_EXAM_IDS.has(examId) || DEFAULT_UNLOCKED_EXAMS.has(examId)) {
-      return false;
-    }
-
-    return true;
+    return this.lockState[examId] ?? true;
   }
 
   /**
@@ -264,6 +221,8 @@ class ExamLockServiceClass {
       assignedStudentIds: this.getAssignedStudents(examId),
       assignedStudents: this.getAssignedStudentRecords(examId),
       maxAttempts: this.getMaxAttempts(examId),
+      assignedCohorts: this.getAssignedCohorts(examId),
+      dueDate: this.getDueDate(examId),
     };
   }
 
@@ -286,6 +245,9 @@ class ExamLockServiceClass {
       assignments: this.assignmentState[examId],
       hadAttempts: examId in this.attemptState,
       attempts: this.attemptState[examId],
+      cohorts: this.cohortState[examId],
+      hadDue: examId in this.dueDateState,
+      due: this.dueDateState[examId],
     };
     apply();
     this.saveLocal();
@@ -310,6 +272,10 @@ class ExamLockServiceClass {
       else delete this.assignmentState[examId];
       if (snapshot.hadAttempts) this.attemptState[examId] = snapshot.attempts;
       else delete this.attemptState[examId];
+      if (snapshot.cohorts) this.cohortState[examId] = snapshot.cohorts;
+      else delete this.cohortState[examId];
+      if (snapshot.hadDue) this.dueDateState[examId] = snapshot.due;
+      else delete this.dueDateState[examId];
       this.saveLocal();
       this.notify();
       logError("FIRESTORE_WRITE_FAILED", { operation, examId }, err);
@@ -478,8 +444,8 @@ class ExamLockServiceClass {
   }
 
   /**
-   * Whether a candidate may see and sit a paper: assigned to them (even while locked), the
-   * always-open demo paper, or unlocked and open to their class.
+   * Whether a candidate may see and sit a paper: allowed to them by name (even while
+   * locked for the class), or unlocked and open to their class.
    */
   isExamAccessibleToStudent(examId: string, student: StudentIdentity | undefined): boolean {
     if (!examId) return false;
@@ -490,7 +456,6 @@ class ExamLockServiceClass {
         visibleClasses: this.getVisibleClasses(examId, studentGrade),
         assignedStudents: this.getAssignedStudentRecords(examId),
         legacyAssignedIds: this.studentState[examId] || [],
-        alwaysOpen: DEFAULT_UNLOCKED_EXAMS.has(examId),
       },
       student
     );

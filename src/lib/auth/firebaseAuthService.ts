@@ -81,11 +81,6 @@ const PRESET_ACCOUNTS: Record<
     role: "SUPER_ADMIN",
     schoolName: "National Olympiad Council",
   },
-  "swati123@gmail.com": {
-    name: "Swati Ma'am",
-    role: "SUPER_ADMIN",
-    schoolName: "National Olympiad Council",
-  },
   "aarna@cambridgecourtgroup.com": {
     name: "Aarna",
     role: "SUPER_ADMIN",

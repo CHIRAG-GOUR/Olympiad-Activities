@@ -31,7 +31,9 @@ import {
   ExternalLink,
   Gamepad2,
   Check,
+  Lightbulb,
 } from "lucide-react";
+import { getQuestionHint } from "@/lib/exam/hints";
 
 const MASTERED_STORAGE_KEY = "olympiad_mastered_mistakes_v1";
 
@@ -78,6 +80,7 @@ export default function MistakeNotebookScreen() {
   const [drillIsCorrect, setDrillIsCorrect] = useState(false);
   const [drillScore, setDrillScore] = useState(0);
   const [drillCompleted, setDrillCompleted] = useState(false);
+  const [drillHintUnlocked, setDrillHintUnlocked] = useState(false);
 
   // Load mastered mistakes from localStorage
   useEffect(() => {
@@ -294,6 +297,7 @@ export default function MistakeNotebookScreen() {
     setDrillIsCorrect(false);
     setDrillScore(0);
     setDrillCompleted(false);
+    setDrillHintUnlocked(false);
     setIsDrillActive(true);
   };
 
@@ -397,6 +401,26 @@ export default function MistakeNotebookScreen() {
           <div className="flex-1 overflow-y-auto p-4 sm:p-8 space-y-6">
             {!drillCompleted ? (
               <>
+                <div className="flex items-center justify-between gap-2 flex-wrap pb-1">
+                  <span className="text-xs font-semibold text-slate-500">
+                    Remedial Practice Mode • Zero mark penalties apply
+                  </span>
+                  {!drillChecked && (
+                    <button
+                      type="button"
+                      onClick={() => setDrillHintUnlocked(!drillHintUnlocked)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all border cursor-pointer ${
+                        drillHintUnlocked
+                          ? "bg-amber-500 text-white border-amber-600 shadow-sm"
+                          : "bg-amber-50 hover:bg-amber-100 text-amber-900 border-amber-300"
+                      }`}
+                    >
+                      <Lightbulb className="w-3.5 h-3.5" />
+                      {drillHintUnlocked ? "Hide Practice Clue" : "💡 Need a Clue? (Free)"}
+                    </button>
+                  )}
+                </div>
+
                 <QuestionRenderer
                   question={currentDrillQuestion}
                   questionNumber={drillIndex + 1}
@@ -407,6 +431,9 @@ export default function MistakeNotebookScreen() {
                   onChange={handleDrillChange}
                   readOnly={drillChecked}
                   showMetadata={true}
+                  hintUnlocked={drillHintUnlocked}
+                  hintText={getQuestionHint(currentDrillQuestion)}
+                  isPractice={true}
                 />
 
                 {/* Instant Feedback Panel */}

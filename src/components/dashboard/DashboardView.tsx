@@ -1,7 +1,8 @@
 "use client";
 
 import { examRoute } from "@/lib/routes";
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
+import { TeacherClassRoster } from "./TeacherClassRoster";
 import { examRepository, questionRepository, attemptRepository, userRepository } from "@/repositories";
 import { Exam } from "@/types/exam";
 import { ExamAttempt } from "@/types/attempt";
@@ -77,42 +78,43 @@ export default function DashboardView() {
   const [, setLockVersion] = useState(0);
   useEffect(() => ExamLockService.subscribe(() => setLockVersion((v) => v + 1)), []);
 
+  const [refreshNonce, setRefreshNonce] = useState(0);
+  const reloadData = useCallback(() => setRefreshNonce((n) => n + 1), []);
+
   useEffect(() => {
     let cancelled = false;
-
     async function load() {
-      // Each source settles on its own: a candidate may not list other users, and that
-      // refusal must not blank their papers and results.
-      const [exList, attList, qList, uList, liveSessions] = await Promise.allSettled([
-        examRepository.listExams(),
-        attemptRepository.listAttempts(),
-        questionRepository.listQuestions(),
-        userRepository.listUsers(),
-        (async () => {
-          try {
-            const { idbClient } = await import("@/services/persistence/indexeddb");
-            return await idbClient.getAll<LiveSession>("sessions");
-          } catch {
-            return [] as LiveSession[];
-          }
-        })(),
-      ]);
-      if (cancelled) return;
-      if (exList.status === "fulfilled") setExams(exList.value);
-      // Narrowed by entitlement before anything renders.
-      if (attList.status === "fulfilled") setAllAttempts(attList.value);
-      if (qList.status === "fulfilled") setQuestions(qList.value);
-      if (uList.status === "fulfilled") setUsers(uList.value);
-      if (liveSessions.status === "fulfilled") setSessions(liveSessions.value);
-      setLoading(false);
+      try {
+        const [exList, attList, qList, uList, liveSessions] = await Promise.allSettled([
+          examRepository.listExams(),
+          attemptRepository.listAttempts(),
+          questionRepository.listQuestions(),
+          userRepository.listUsers(),
+          (async () => {
+            try {
+              const { idbClient } = await import("@/services/persistence/indexeddb");
+              return await idbClient.getAll<LiveSession>("sessions");
+            } catch {
+              return [] as LiveSession[];
+            }
+          })(),
+        ]);
+        if (cancelled) return;
+        if (exList.status === "fulfilled") setExams(exList.value);
+        if (attList.status === "fulfilled") setAllAttempts(attList.value);
+        if (qList.status === "fulfilled") setQuestions(qList.value);
+        if (uList.status === "fulfilled") setUsers(uList.value);
+        if (liveSessions.status === "fulfilled") setSessions(liveSessions.value);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
     }
-
     load();
 
     const interval = setInterval(async () => {
       if (cancelled) return;
       try {
-        const [attList, liveSessions] = await Promise.all([
+        const [attList, liveSessions] = await Promise.allSettled([
           attemptRepository.listAttempts(),
           (async () => {
             try {
@@ -124,8 +126,8 @@ export default function DashboardView() {
           })(),
         ]);
         if (!cancelled) {
-          setAllAttempts(attList);
-          setSessions(liveSessions);
+          if (attList.status === "fulfilled") setAllAttempts(attList.value);
+          if (liveSessions.status === "fulfilled") setSessions(liveSessions.value);
         }
       } catch {}
     }, 10000);
@@ -134,7 +136,7 @@ export default function DashboardView() {
       cancelled = true;
       clearInterval(interval);
     };
-  }, []);
+  }, [refreshNonce]);
 
   /**
    * Authorization boundary: staff receive the cohort, a candidate only their own records.
@@ -175,8 +177,9 @@ export default function DashboardView() {
     () => sectionInsights.reduce((sum, s) => sum + s.activityCount, 0),
     [sectionInsights]
   );
+  const students = useMemo(() => users.filter((u) => u.role === "STUDENT"), [users]);
   const studentCount = useMemo(() => {
-    const registered = users.filter((u) => u.role === "STUDENT").length;
+    const registered = students.length;
     const withAttempts = new Set(attempts.map((a) => a.student?.studentId).filter(Boolean)).size;
     return Math.max(registered, withAttempts);
   }, [users, attempts]);
@@ -547,6 +550,17 @@ export default function DashboardView() {
       />
 
       <MetricRow cards={metrics} />
+
+      {/* Teacher Class Roster & Student Selection By Class */}
+      <section>
+        <TeacherClassRoster
+          students={students}
+          exams={exams}
+          attempts={attempts}
+          base={base}
+          onRefresh={reloadData}
+        />
+      </section>
 
       <section>
         <SectionHeading

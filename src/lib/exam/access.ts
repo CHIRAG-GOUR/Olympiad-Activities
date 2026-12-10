@@ -33,8 +33,6 @@ export interface PaperAccessState {
   assignedStudents: AssignedStudent[];
   /** Ids written before assignments carried a class; may hold emails or display names. */
   legacyAssignedIds: string[];
-  /** Papers open to every candidate regardless of lock (the demo paper). */
-  alwaysOpen?: boolean;
 }
 
 const norm = (s: unknown) => String(s ?? "").trim().toLowerCase();
@@ -57,13 +55,11 @@ export function isAssigned(state: Pick<PaperAccessState, "assignedStudents" | "l
 
 /**
  * Whether a candidate may see and sit a paper:
- *   1. assigned to them by a teacher — even while the paper is locked to everyone else;
- *   2. the always-open demo paper;
- *   3. otherwise only when unlocked and open to the candidate's class.
+ *   1. allowed to them by name by a teacher — even while the paper is locked for the class;
+ *   2. otherwise only when unlocked and open to the candidate's class.
  */
 export function canStudentAccess(state: PaperAccessState, student: StudentIdentity | undefined): boolean {
   if (student && isAssigned(state, student)) return true;
-  if (state.alwaysOpen) return true;
   if (state.isLocked) return false;
   const grade = Number(student?.grade) || 6;
   return state.visibleClasses.includes(grade);

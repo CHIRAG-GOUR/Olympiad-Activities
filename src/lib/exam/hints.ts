@@ -44,7 +44,7 @@ export const CURATED_HINTS: Record<string, string> = {
   q_imo_12: "In a horizontal mirror reflection, the order of letters reverses from left to right, and each individual letter is flipped horizontally.",
 
   "LOG-G6-013": "Substitute the real arithmetic operators according to the given key, then strictly follow the BODMAS order of operations (Division and Multiplication before Addition and Subtraction).",
-  q_imo_13: "Substitute the real arithmetic operators according to the given key, then strictly follow the BODMAS order of operations (Division and Multiplication before Addition and Subtraction).",
+  q_imo_13: "Substitute the real arithmetic operators according to the given key, then strictly follow BODMAS order of operations (Division and Multiplication before Addition and Subtraction).",
 
   "LOG-G6-014": "Count the cubes layer by layer (top layer, middle layer, bottom foundation layer) including the hidden cubes supporting the visible columns.",
   q_imo_14: "Count the cubes layer by layer (top layer, middle layer, bottom foundation layer) including the hidden cubes supporting the visible columns.",
@@ -83,15 +83,113 @@ export const CURATED_HINTS: Record<string, string> = {
 
   "ACH-G6-050": "Look at the pictograph key carefully: multiply the symbol count by the unit value represented by each icon.",
   q_imo_50: "Look at the pictograph key carefully: multiply the symbol count by the unit value represented by each icon.",
+
+  // Science & Technology (IGKO Class 6)
+  igko_g6_st_q01: "Recall which Nobel Prize is specifically presented in Oslo (Norway) according to Alfred Nobel's will, unlike the sciences which are awarded in Stockholm (Sweden).",
+  "IGKO-G6-ST-Q01": "Recall which Nobel Prize is specifically presented in Oslo (Norway) according to Alfred Nobel's will, unlike the sciences which are awarded in Stockholm (Sweden).",
+
+  igko_g6_st_q02: "When gases are superheated to extreme temperatures, atoms ionize into free electrons and positive ions, forming this distinct fourth state of matter.",
+  "IGKO-G6-ST-Q02": "When gases are superheated to extreme temperatures, atoms ionize into free electrons and positive ions, forming this distinct fourth state of matter.",
+
+  igko_g6_st_q03: "Think of ISRO's first lunar mission launched in 2008 whose Moon Impact Probe carried NASA's Moon Mineralogy Mapper and confirmed water molecules.",
+  "IGKO-G6-ST-Q03": "Think of ISRO's first lunar mission launched in 2008 whose Moon Impact Probe carried NASA's Moon Mineralogy Mapper and confirmed water molecules.",
+
+  igko_g6_st_q04: "Consider which downward force pulls masses toward the center of the Earth when it overcomes the upward buoyant force of the fluid.",
+  "IGKO-G6-ST-Q04": "Consider which downward force pulls masses toward the center of the Earth when it overcomes the upward buoyant force of the fluid.",
+
+  igko_g6_st_q05: "This non-invasive diagnostic scan utilizes strong magnetic fields and radiofrequency pulses rather than ionizing radiation.",
+  "IGKO-G6-ST-Q05": "This non-invasive diagnostic scan utilizes strong magnetic fields and radiofrequency pulses rather than ionizing radiation.",
+
+  igko_g6_st_q06: "Identify the Indian physicist who discovered that light scattered through a medium changes wavelength, a phenomenon known as the Raman Effect.",
+  "IGKO-G6-ST-Q06": "Identify the Indian physicist who discovered that light scattered through a medium changes wavelength, a phenomenon known as the Raman Effect.",
+
+  igko_g6_st_q07: "Lactic acid bacteria convert lactose into lactic acid, forming a new substance that cannot be converted back into fresh milk through physical means.",
+  "IGKO-G6-ST-Q07": "Lactic acid bacteria convert lactose into lactic acid, forming a new substance that cannot be converted back into fresh milk through physical means.",
+
+  igko_g6_st_q08: "A double replacement or exchange reaction between chemical compounds is also known from ancient Greek roots as metathesis.",
+  "IGKO-G6-ST-Q08": "A double replacement or exchange reaction between chemical compounds is also known from ancient Greek roots as metathesis.",
+
+  igko_g6_st_q09: "Consider where inside plant cell chloroplasts light-absorbing chlorophyll pigments capture solar photons for photosynthesis.",
+  "IGKO-G6-ST-Q09": "Consider where inside plant cell chloroplasts light-absorbing chlorophyll pigments capture solar photons for photosynthesis.",
+
+  igko_g6_st_q10: "Energy possessed by virtue of motion is kinetic energy, while stored energy by virtue of relative position or height is potential energy.",
+  "IGKO-G6-ST-Q10": "Energy possessed by virtue of motion is kinetic energy, while stored energy by virtue of relative position or height is potential energy.",
+
+  igko_g6_st_q11: "Recall how curved lenses refract rays: a convex lens converges parallel light rays to a focal point, whereas a concave lens diverges them.",
+  "IGKO-G6-ST-Q11": "Recall how curved lenses refract rays: a convex lens converges parallel light rays to a focal point, whereas a concave lens diverges them.",
+
+  igko_g6_st_q12: "Atmospheric pressure decreases with altitude because the column of air above becomes thinner and exerts less gravitational weight.",
+  "IGKO-G6-ST-Q12": "Atmospheric pressure decreases with altitude because the column of air above becomes thinner and exerts less gravitational weight.",
+
+  igko_g6_st_q13: "Identify good vs poor thermal conductors: metals conduct heat rapidly, while silicone, rubber, or oven mitt fabrics act as thermal insulators.",
+  "IGKO-G6-ST-Q13": "Identify good vs poor thermal conductors: metals conduct heat rapidly, while silicone, rubber, or oven mitt fabrics act as thermal insulators.",
+
+  igko_g6_st_q14: "Recall the SI unit of frequency (cycles per second) named after Heinrich Hertz, who proved the physical reality of electromagnetic waves.",
+  "IGKO-G6-ST-Q14": "Recall the SI unit of frequency (cycles per second) named after Heinrich Hertz, who proved the physical reality of electromagnetic waves.",
+
+  igko_g6_st_q15: "An electric motor operates via electromagnetic Lorentz force: an electric current passing through wire coils inside a magnetic field produces rotational torque.",
+  "IGKO-G6-ST-Q15": "An electric motor operates via electromagnetic Lorentz force: an electric current passing through wire coils inside a magnetic field produces rotational torque.",
+
+  // India and the World (IGKO Class 6)
+  igko_g6_iw_q01: "The Belt and Road Initiative focuses on physical connectivity (ports, highways, railways) and trade financing, not military defense pacts.",
+  "IGKO-G6-IW-Q01": "The Belt and Road Initiative focuses on physical connectivity (ports, highways, railways) and trade financing, not military defense pacts.",
+
+  igko_g6_iw_q02: "The five permanent veto-wielding members of the United Nations Security Council are the United States, United Kingdom, France, Russia, and China.",
+  "IGKO-G6-IW-Q02": "The five permanent veto-wielding members of the United Nations Security Council are the United States, United Kingdom, France, Russia, and China.",
+
+  igko_g6_iw_q03: "'Mesopotamia' translates in Greek to 'land between rivers' — specifically the two historical rivers of the Fertile Crescent.",
+  "IGKO-G6-IW-Q03": "'Mesopotamia' translates in Greek to 'land between rivers' — specifically the two historical rivers of the Fertile Crescent.",
+
+  igko_g6_iw_q04: "The 17 UN Sustainable Development Goals center on human welfare, planetary preservation, zero hunger, and clean energy, not military expansion.",
+  "IGKO-G6-IW-Q04": "The 17 UN Sustainable Development Goals center on human welfare, planetary preservation, zero hunger, and clean energy, not military expansion.",
+
+  igko_g6_iw_q05: "Look for plate tectonic boundaries where dense oceanic crust dives beneath lighter continental crust in subduction trenches.",
+  "IGKO-G6-IW-Q05": "Look for plate tectonic boundaries where dense oceanic crust dives beneath lighter continental crust in subduction trenches.",
+
+  igko_g6_iw_q06: "Traveling from the Arabian Sea through the Red Sea directly into the Mediterranean requires navigating through this artificial Egyptian waterway.",
+  "IGKO-G6-IW-Q06": "Traveling from the Arabian Sea through the Red Sea directly into the Mediterranean requires navigating through this artificial Egyptian waterway.",
+
+  igko_g6_iw_q07: "Zero serves as both an absence of quantity and a placeholder digit, making positional base-10 mathematics and high-precision calculations possible.",
+  "IGKO-G6-IW-Q07": "Zero serves as both an absence of quantity and a placeholder digit, making positional base-10 mathematics and high-precision calculations possible.",
+
+  igko_g6_iw_q08: "India's Act East strategy focuses on building maritime cooperation, trade corridors, and geopolitical partnerships across Southeast Asia.",
+  "IGKO-G6-IW-Q08": "India's Act East strategy focuses on building maritime cooperation, trade corridors, and geopolitical partnerships across Southeast Asia.",
+
+  igko_g6_iw_q09: "Before this canal opened in 1869, European ships had to sail around the entirety of the African continent via the Cape of Good Hope.",
+  "IGKO-G6-IW-Q09": "Before this canal opened in 1869, European ships had to sail around the entirety of the African continent via the Cape of Good Hope.",
+
+  igko_g6_iw_q10: "This international financial institution promotes global monetary cooperation, stable exchange rates, and provides financial assistance during balance of payments crises.",
+  "IGKO-G6-IW-Q10": "This international financial institution promotes global monetary cooperation, stable exchange rates, and provides financial assistance during balance of payments crises.",
+
+  igko_g6_iw_q11: "The Peace Palace in this historic city in the Netherlands serves as the seat of the International Court of Justice (ICJ).",
+  "IGKO-G6-IW-Q11": "The Peace Palace in this historic city in the Netherlands serves as the seat of the International Court of Justice (ICJ).",
+
+  igko_g6_iw_q12: "The referendum in 2016 led to the United Kingdom's withdrawal from the European Union (EU) and its single market.",
+  "IGKO-G6-IW-Q12": "The referendum in 2016 led to the United Kingdom's withdrawal from the European Union (EU) and its single market.",
+
+  igko_g6_iw_q13: "Samaveda is revered as the Veda of melodies and sacred chants, forming the ancient melodic root of Indian classical music traditions.",
+  "IGKO-G6-IW-Q13": "Samaveda is revered as the Veda of melodies and sacred chants, forming the ancient melodic root of Indian classical music traditions.",
+
+  igko_g6_iw_q14: "The Chipko Movement in Uttarakhand became an iconic forest conservation movement where villagers hugged trees to protect them from commercial loggers.",
+  "IGKO-G6-IW-Q14": "The Chipko Movement in Uttarakhand became an iconic forest conservation movement where villagers hugged trees to protect them from commercial loggers.",
+
+  igko_g6_iw_q15: "Rabindranath Tagore holds the unique distinction of having penned the national anthems of both India and Bangladesh.",
+  "IGKO-G6-IW-Q15": "Rabindranath Tagore holds the unique distinction of having penned the national anthems of both India and Bangladesh.",
 };
 
 /**
  * Returns a pedagogically constructive hint for any question.
+ * @param question Question object
+ * @param tier Progressive hint level (0 = first clue, 1 = intermediate clue, 2 = deep clue)
  */
-export function getQuestionHint(question: Question): string {
+export function getQuestionHint(question: Question, tier: number = 0): string {
   // 1. Check if the question itself defines explicit hints
-  if (question.hints && question.hints.length > 0 && question.hints[0].trim()) {
-    return question.hints[0].trim();
+  if (question.hints && question.hints.length > 0) {
+    const validHints = question.hints.filter((h) => h && h.trim().length > 0);
+    if (validHints.length > 0) {
+      const idx = Math.min(tier, validHints.length - 1);
+      return validHints[idx].trim();
+    }
   }
 
   // 2. Check curated dictionary by question id or code
@@ -110,9 +208,12 @@ export function getQuestionHint(question: Question): string {
       .replace(/Option\s+[A-D]/gi, "the correct answer")
       .replace(/Matches\s+[A-D]/gi, "matches the correct choice")
       .trim();
-    const firstSentence = sanitized.split(/(?<=[.?!])\s+/)[0];
-    if (firstSentence && firstSentence.length > 15) {
-      return firstSentence;
+    const sentences = sanitized.split(/(?<=[.?!])\s+/);
+    if (sentences.length > 0 && sentences[0].length > 15) {
+      if (tier > 0 && sentences.length > 1 && sentences[1].length > 15) {
+        return sentences[1].trim();
+      }
+      return sentences[0].trim();
     }
   }
 
@@ -122,10 +223,14 @@ export function getQuestionHint(question: Question): string {
 
   // Coding & Series patterns
   if (topic.includes("coding") || text.includes("coded as") || text.includes("in a certain code")) {
-    return "Check the positional shifts of each letter in the alphabet (e.g. +1, +2, reverse alphabetical order, or symbol replacements).";
+    return tier === 0
+      ? "Check the positional shifts of each letter in the alphabet (e.g. +1, +2, reverse alphabetical order, or symbol replacements)."
+      : "Write the alphabet sequence A=1 through Z=26 and check if differences between letters remain constant.";
   }
   if (topic.includes("series") || topic.includes("alphanumeric") || text.includes("next in the series") || text.includes("complete the series") || text.includes("missing term")) {
-    return "Find the step pattern between consecutive terms: check differences between numbers and letter rank shifts.";
+    return tier === 0
+      ? "Find the step pattern between consecutive terms: check differences between numbers and letter rank shifts."
+      : "Calculate differences between consecutive items (e.g. +3, +5, +7 or multiplying by 2).";
   }
 
   // Logical Reasoning patterns
@@ -220,4 +325,30 @@ export function getQuestionHint(question: Question): string {
   }
 
   return "Break down the problem step-by-step and test each possibility against the given question conditions.";
+}
+
+/**
+ * Returns all progressive hints configured or derived for a question.
+ */
+export function getAllQuestionHints(question: Question): string[] {
+  if (question.hints && question.hints.length > 0) {
+    const list = question.hints.filter((h) => h && h.trim().length > 0);
+    if (list.length > 0) return list;
+  }
+  return [getQuestionHint(question, 0)];
+}
+
+/**
+ * Generates an array of pedagogical scaffolding hints for question authors in the editor.
+ */
+export function getSuggestedHintsForQuestion(question: Question): string[] {
+  const primary = getQuestionHint(question, 0);
+  const secondary = getQuestionHint(question, 1);
+  if (secondary && secondary !== primary) {
+    return [primary, secondary];
+  }
+  return [
+    primary,
+    "Examine each multiple choice option systematically and eliminate choices that violate the problem conditions.",
+  ];
 }

@@ -32,6 +32,8 @@ interface QuestionRendererProps {
   onToggleView?: (view: "activity" | "standard") => void;
   hintUnlocked?: boolean;
   hintText?: string;
+  isPractice?: boolean;
+  hintPenaltyLabel?: string;
 }
 
 export function QuestionRenderer({
@@ -49,6 +51,8 @@ export function QuestionRenderer({
   onToggleView,
   hintUnlocked = false,
   hintText,
+  isPractice = false,
+  hintPenaltyLabel,
 }: QuestionRendererProps) {
   const [internalActiveView, setInternalActiveView] = useState<"activity" | "standard">("activity");
   const handleToggle = onToggleView || setInternalActiveView;
@@ -338,8 +342,14 @@ export function QuestionRenderer({
               <span className="text-[11.5px] font-black uppercase tracking-wider text-amber-900">
                 Question Clue / Hint
               </span>
-              <span className="text-[10.5px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-full">
-                -{(question.marks || 1) >= 3 ? "1.5" : "0.5"} Mark{(question.marks || 1) >= 3 ? "s" : ""} Applied
+              <span className={`text-[10.5px] font-bold px-2 py-0.5 rounded-full border ${
+                isPractice
+                  ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                  : "bg-rose-50 text-rose-700 border-rose-200"
+              }`}>
+                {isPractice
+                  ? (hintPenaltyLabel || "Free Practice Clue")
+                  : (hintPenaltyLabel || `-${(question.marks || 1) >= 3 ? "1.5" : "0.5"} Mark${(question.marks || 1) >= 3 ? "s" : ""} Applied`)}
               </span>
             </div>
             <p className="text-sm font-semibold text-slate-800 leading-relaxed">

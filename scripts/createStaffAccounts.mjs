@@ -18,7 +18,6 @@ import { randomInt } from "node:crypto";
 import { resolve } from "node:path";
 
 const STAFF = [
-  { email: "Swati123@gmail.com", name: "Swati Ma'am" },
   { email: "aarna@cambridgecourtgroup.com", name: "Aarna" },
   { email: "pa1@skillizee.io", name: "Chirag Gour" },
 ];
