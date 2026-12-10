@@ -37,11 +37,38 @@ body {
 }
 
 @media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+  html,
   body {
     background-color: #FFFFFF !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
   .print\:hidden {
     display: none !important;
+  }
+  /* Chrome can't split a page inside flex boxes or clipped (overflow) boxes, so a long report
+     printed with them gets cut mid-row or pushed onto a blank page. Print as plain blocks. */
+  .print-doc {
+    display: block !important;
+    min-height: 0 !important;
+  }
+  .print-doc .overflow-hidden,
+  .print-doc .overflow-auto,
+  .print-doc .overflow-x-auto {
+    overflow: visible !important;
+  }
+  .print-doc h1,
+  .print-doc h2,
+  .print-doc h3 {
+    break-after: avoid;
+  }
+  .print-doc tr,
+  .print-doc li {
+    break-inside: avoid;
   }
 }
 

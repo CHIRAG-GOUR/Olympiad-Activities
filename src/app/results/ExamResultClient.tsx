@@ -88,7 +88,11 @@ export default function ExamResultClient({ attemptId }: { attemptId: string }) {
     return () => window.removeEventListener("online", retry);
   }, [uploadPending, scope, attemptId]);
 
-  const handlePrint = () => {
+  /** The browser names the saved PDF after the page title, so give it the student and paper. */
+  const printAs = (fileName: string) => {
+    const before = document.title;
+    document.title = fileName.replace(/[\\/:*?"<>|]+/g, " ").trim();
+    window.addEventListener("afterprint", () => (document.title = before), { once: true });
     window.print();
   };
 
@@ -197,7 +201,7 @@ export default function ExamResultClient({ attemptId }: { attemptId: string }) {
   const focus = attempt?.integrity;
 
   return (
-    <div className="min-h-screen bg-[#F4F7FB] flex flex-col justify-between py-6 px-3 sm:px-6 lg:px-8 font-sans print:bg-white print:p-0 select-none text-[#182338]">
+    <div className="min-h-screen bg-[#F4F7FB] flex flex-col justify-between py-6 px-3 sm:px-6 lg:px-8 font-sans print:bg-white print:p-0 select-none text-[#182338] print-doc">
       <div className="max-w-5xl mx-auto w-full flex flex-wrap items-center justify-between gap-3 text-xs text-[#667085] mb-5 print:hidden">
         <Link
           href={portalHref}
@@ -208,7 +212,7 @@ export default function ExamResultClient({ attemptId }: { attemptId: string }) {
 
         <button
           type="button"
-          onClick={handlePrint}
+          onClick={() => printAs(`${studentName} - ${examTitle} - Report`)}
           className="h-10 px-5 bg-[#2468B2] hover:bg-[#1C5190] text-white rounded-xl flex items-center gap-2 font-bold transition-all shadow-subtle cursor-pointer"
         >
           <Printer className="w-4 h-4" /> Download / Print Report
@@ -223,7 +227,7 @@ export default function ExamResultClient({ attemptId }: { attemptId: string }) {
       )}
 
       <main className="max-w-5xl mx-auto w-full space-y-6">
-        <div className="bg-white border border-[#E1E7EF] rounded-3xl p-6 sm:p-10 shadow-sm relative overflow-hidden print:border-none print:shadow-none">
+        <div className="bg-white border border-[#E1E7EF] rounded-3xl p-6 sm:p-10 shadow-sm relative overflow-hidden print:border-none print:shadow-none print:p-0 break-inside-avoid">
           <div className="border-b border-[#E1E7EF] pb-6 text-center space-y-2">
             <div className="flex items-center justify-center gap-2">
               <span className="w-8 h-8 rounded-xl bg-[#2468B2] text-white flex items-center justify-center font-black text-sm">
