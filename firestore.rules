@@ -1,220 +1,219 @@
 rules_version = '2';
 
 // ==============================================================================
-// Olympiad Digital Examination — Firestore security rules
-// Project: olympiad-dashboard
+// Olympiad Digital Examination — Firestore security rules (database: olympiad)
 // ==============================================================================
-// These rules are the data layer's own copy of the application's RBAC. They must
-// hold on their own: the React UI, hidden buttons and client-side role checks are
-// not security, because anyone can call Firestore directly with the public web
-// config. Nothing here trusts the client beyond its verified auth token.
+// These rules are the real access control: hidden buttons are not security, because
+// anyone can call Firestore with the public web config.
 //
-// Roles are read from a custom claim first and fall back to the user's own
-// document. Claims are preferred because they cost no read and cannot be edited
-// by the user, whereas /users/{uid} is writable by its owner.
+// Who sees what:
+//   Super Admin  everything.
+//   Teacher      (approved only) students of her classes, her own paper settings, and
+//                attempts/reports/sessions on papers she gave (her uid in teacherIds).
+//   Student      signs in with name + class through the studentLogin function, which
+//                issues a token with role STUDENT and classKey. Sees her own records and
+//                the paper settings that open a paper to her class or to her by name.
 // ==============================================================================
 
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function isAuthenticated() {
+    function signedIn() {
       return request.auth != null;
     }
 
-    function userDoc() {
+    function me() {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
 
-    function claimRole() {
-      return request.auth.token.role;
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
     }
 
-    // Founding administrators, by verified sign-in address.
-    //
-    // This exists to solve the bootstrap problem: before anyone holds a role, nobody is
-    // able to grant one. It is not a credential - Firebase Authentication must already
-    // have accepted the sign-in for request.auth.token.email to be populated at all.
-    //
-    // Other administrators hold role SUPER_ADMIN in their /users document, set by an
-    // existing administrator, so their addresses never need to live in this repository.
-    //
-    // ⚠️  These accounts MUST exist in Firebase Authentication. While an address
-    //     here has no account, anyone able to reach the public sign-up endpoint could
-    //     register it and inherit administrator rights. Create them the moment the
-    //     Email/Password provider is enabled.
-    //
-    // Remove this list once the Admin SDK issues `role` custom claims.
+    // Founding administrators, by verified sign-in address. Bootstrap only: every other
+    // administrator holds role SUPER_ADMIN in their /users document, set by an existing
+    // administrator, so their addresses never need to live in this repository.
+    // ⚠️  These accounts MUST exist in Firebase Authentication, or anyone could register
+    //     the address and inherit administrator rights.
     function isFoundingAdmin() {
-      return isAuthenticated() && request.auth.token.email in [
+      return signedIn() && request.auth.token.get('email', '') in [
         'pa1@skillizee.io',
         'aarna@cambridgecourtgroup.com'
       ];
     }
 
     function isSuperAdmin() {
-      return isAuthenticated() && (
-        claimRole() == 'SUPER_ADMIN' ||
+      return signedIn() && (
+        request.auth.token.get('role', '') == 'SUPER_ADMIN' ||
         isFoundingAdmin() ||
-        userDoc().role == 'SUPER_ADMIN'
+        (me().role == 'SUPER_ADMIN' && me().get('status', 'active') == 'active')
       );
     }
 
+    // Approved teachers only: a pending, rejected or suspended teacher has no access.
     function isTeacher() {
-      return isAuthenticated() && (
-        isSuperAdmin() ||
-        claimRole() == 'TEACHER' ||
-        userDoc().role == 'TEACHER'
-      );
+      return signedIn() && request.auth.token.get('role', '') != 'STUDENT' &&
+        me().role == 'TEACHER' && me().get('status', 'active') == 'active';
     }
 
-    // Staff may read cohort-wide records; candidates may only ever read their own.
     function isStaff() {
-      return isTeacher() || isSuperAdmin();
+      return isSuperAdmin() || isTeacher();
     }
 
-    function isOwner(userId) {
-      return isAuthenticated() && request.auth.uid == userId;
+    function isStudent() {
+      return signedIn() && request.auth.token.get('role', '') == 'STUDENT';
+    }
+
+    function teachesAll() {
+      return me().get('allClasses', false) == true;
+    }
+
+    function teachesClass(classKey) {
+      return teachesAll() || classKey in me().get('classes', []);
+    }
+
+    // Teacher of a record's paper: her uid is in its teacherIds.
+    function gaveIt(data) {
+      return isTeacher() && request.auth.uid in data.get('teacherIds', []);
     }
 
     // ------------------------------------------------------------------
-    // Users
+    // Users: staff profiles and class rosters (role STUDENT)
     // ------------------------------------------------------------------
-    // A user may read and amend their own profile, but must not be able to
-    // promote themselves: role and status changes are reserved to an admin.
     match /users/{userId} {
-      allow read: if isStaff() || isOwner(userId);
-      // Self-registration may only create an ordinary account. Without the role check a
-      // new user could write role: 'SUPER_ADMIN' into their own document, and
-      // isSuperAdmin() below trusts that field - a one-request privilege escalation.
-      //
-      // Teachers enrol students in bulk (class lists), so they may create and amend
-      // STUDENT profiles — and only those: a teacher can never create, promote or edit
-      // a teacher or administrator.
+      allow read: if isSuperAdmin() || isOwner(userId) || (
+        isTeacher() && resource.data.role == 'STUDENT' && teachesClass(resource.data.get('classKey', ''))
+      );
+
+      // Anyone may ask to be a teacher, but only as a pending request; an administrator
+      // approves it. Teachers add students to their own classes. Nobody self-registers
+      // as a student: students come from the class roster.
       allow create: if isSuperAdmin() || (
         isOwner(userId) &&
-        request.resource.data.role in ['STUDENT', 'TEACHER']
+        request.resource.data.role == 'TEACHER' &&
+        request.resource.data.status == 'pending' &&
+        request.resource.data.email == request.auth.token.get('email', '')
       ) || (
         isTeacher() &&
-        request.resource.data.role == 'STUDENT'
+        request.resource.data.role == 'STUDENT' &&
+        teachesClass(request.resource.data.classKey)
       );
-      allow delete: if isSuperAdmin();
+
+      // Owners may touch only harmless fields: never role, status, classes or roster name.
       allow update: if isSuperAdmin() || (
         isOwner(userId) &&
-        request.resource.data.role == resource.data.role &&
-        request.resource.data.status == resource.data.status
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastLoginAt', 'updatedAt'])
       ) || (
         isTeacher() &&
-        resource.data.role == 'STUDENT' &&
-        request.resource.data.role == 'STUDENT'
+        resource.data.role == 'STUDENT' && teachesClass(resource.data.get('classKey', '')) &&
+        request.resource.data.role == 'STUDENT' && teachesClass(request.resource.data.get('classKey', ''))
+      );
+
+      allow delete: if isSuperAdmin() || (
+        isTeacher() && resource.data.role == 'STUDENT' && teachesClass(resource.data.get('classKey', ''))
       );
     }
 
-    // ------------------------------------------------------------------
-    // Notifications
-    // ------------------------------------------------------------------
-    // Staff/Admins monitor registration and examination alerts
-    match /notifications/{notificationId} {
-      allow read, update, delete: if isSuperAdmin();
-      allow create: if isAuthenticated();
+    // Class list (e.g. "6A"). Public: the student sign-in page offers it before sign-in.
+    match /classes/{classKey} {
+      allow read: if true;
+      allow write: if isSuperAdmin() || (isTeacher() && teachesAll());
     }
 
     // ------------------------------------------------------------------
-    // Faculty invitations and outbound mail queue
+    // Paper access: one document per teacher per paper, id "<teacherUid>__<examId>"
     // ------------------------------------------------------------------
-    match /faculty_invitations/{invitationId} {
-      allow read, write: if isSuperAdmin();
+    match /exam_access/{accessId} {
+      allow read: if isSuperAdmin() ||
+        (isTeacher() && resource.data.teacherId == request.auth.uid) ||
+        (isStudent() && (
+          request.auth.token.get('classKey', '') in resource.data.openClasses ||
+          request.auth.uid in resource.data.allowedStudentIds
+        ));
+
+      allow create, update: if isStaff() &&
+        accessId == request.auth.uid + '__' + request.resource.data.examId &&
+        request.resource.data.teacherId == request.auth.uid &&
+        request.resource.data.openClasses is list &&
+        request.resource.data.allowedStudentIds is list &&
+        (isSuperAdmin() || teachesAll() ||
+          request.resource.data.openClasses.toSet().difference(me().get('classes', []).toSet()).size() == 0);
+
+      allow delete: if isSuperAdmin() || (isStaff() && resource.data.teacherId == request.auth.uid);
     }
 
-    match /mail/{mailId} {
-      allow read, write: if isSuperAdmin();
-    }
-
-    // ------------------------------------------------------------------
-    // Exams and subjects
-    // ------------------------------------------------------------------
-    // Readable by any signed-in member of the platform — a candidate needs the
-    // paper to sit it — but never to the anonymous public.
-    match /exams/{examId} {
-      allow read: if isAuthenticated();
-      allow write: if isStaff();
-    }
-
+    // Retired global lock list (replaced by exam_access).
     match /exam_locks/{examId} {
-      allow read: if isAuthenticated();
+      allow read: if isSuperAdmin();
+      allow write: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Content: papers, subjects, questions
+    // ------------------------------------------------------------------
+    // Questions carry correctOptionId, so they are never public. Scoring still runs in
+    // the browser, so a signed-in candidate can read the key: moving scoring into a
+    // Cloud Function is the outstanding fix.
+    match /exams/{examId} {
+      allow read: if signedIn();
       allow write: if isStaff();
     }
 
     match /subjects/{subjectId} {
-      allow read: if isAuthenticated();
+      allow read: if signedIn();
       allow write: if isStaff();
     }
 
-    // ------------------------------------------------------------------
-    // Questions
-    // ------------------------------------------------------------------
-    // Question documents carry correctOptionId, so public read would publish the
-    // answer key. Signing in is the floor, not the ceiling: while scoring runs in
-    // the browser, a signed-in candidate can still read the answers. Moving
-    // evaluation into a Cloud Function and stripping the key from client reads is
-    // the outstanding piece of work here.
     match /questions/{questionId} {
-      allow read: if isAuthenticated();
+      allow read: if signedIn();
       allow write: if isStaff();
     }
 
     // ------------------------------------------------------------------
-    // Live exam sessions
+    // Sittings, submitted papers and results
     // ------------------------------------------------------------------
-    // A candidate streams progress for their own session only. Without the
-    // ownership check on create, anyone could overwrite another candidate's
-    // in-progress paper.
-    // Ownership is checked against `ownerUid`, stamped by the client from the signed-in
-    // account. The roll code inside a session (STU-...) identifies the candidate within
-    // the paper but is not something Firestore can verify, so it is not used here.
     match /examSessions/{sessionId} {
-      allow read: if isStaff() || isOwner(resource.data.ownerUid);
-      allow create: if isAuthenticated() && (
-        isStaff() || isOwner(request.resource.data.ownerUid)
-      );
-      // Once a candidate's session is submitted it is closed to them: re-opening it
-      // (status back to in_progress) would hand them a second sitting.
-      allow update: if isStaff() || (
+      allow read: if isSuperAdmin() || isOwner(resource.data.ownerUid) || gaveIt(resource.data);
+      allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid;
+      // A submitted sitting is closed to its candidate: re-opening it would be a free retake.
+      allow update: if isSuperAdmin() || gaveIt(resource.data) || (
         isOwner(resource.data.ownerUid) &&
         request.resource.data.ownerUid == resource.data.ownerUid &&
         resource.data.status != 'submitted'
       );
-      // Staff may discard their own preview sittings; candidates can never delete one.
       allow delete: if isSuperAdmin() || (isStaff() && isOwner(resource.data.ownerUid));
     }
 
-    // ------------------------------------------------------------------
-    // Attempts
-    // ------------------------------------------------------------------
-    // An attempt is a candidate's submitted paper. They may file their own and
-    // read it back; amending a submitted attempt is reserved to an admin.
-    // Attempt ids are deterministic per sitting, so a resubmission of the same paper is
-    // an update - which candidates cannot make - and a submission is filed exactly once.
+    // Attempt ids are fixed per sitting, so a resubmission is an update, which candidates can't make.
     match /attempts/{attemptId} {
-      allow read: if isStaff() || isOwner(resource.data.ownerUid) || (isAuthenticated() && request.auth.uid == resource.data.student.studentId);
-      allow create: if isAuthenticated();
+      allow read: if isSuperAdmin() || isOwner(resource.data.ownerUid) || gaveIt(resource.data);
+      allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid;
       allow update, delete: if isSuperAdmin();
     }
 
-    // ------------------------------------------------------------------
-    // Reports
-    // ------------------------------------------------------------------
-    // A candidate reads their own result and nobody else's, which is what stops
-    // /results/<someone-else-id> working at the data layer rather than only in
-    // the UI.
     match /reports/{reportId} {
-      allow read: if isStaff() || isOwner(resource.data.ownerUid) || (isAuthenticated() && request.auth.uid == resource.data.studentId);
-      allow create: if isAuthenticated();
+      allow read: if isSuperAdmin() || isOwner(resource.data.ownerUid) || gaveIt(resource.data);
+      allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid;
       allow update, delete: if isSuperAdmin();
     }
 
     // ------------------------------------------------------------------
-    // Anything not named above is closed.
+    // Admin-only: alerts, invitations, outbound mail
     // ------------------------------------------------------------------
+    match /notifications/{notificationId} {
+      allow read, update, delete: if isSuperAdmin();
+      allow create: if signedIn();
+    }
+
+    match /faculty_invitations/{invitationId} {
+      allow read, write: if isSuperAdmin();
+    }
+
+    // Written by Cloud Functions (admin SDK) and administrators; sent by the mail extension.
+    match /mail/{mailId} {
+      allow read, write: if isSuperAdmin();
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

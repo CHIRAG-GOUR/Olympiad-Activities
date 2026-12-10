@@ -1,0 +1,172 @@
+/**
+ * Accounts: roster sign-in for students, approval of new teachers, branded password resets.
+ * All mail goes through the Trigger Email extension, which watches `mail` in the olympiad database.
+ */
+const { onCall, HttpsError } = require("firebase-functions/v2/https");
+const { onDocumentCreated, onDocumentUpdated } = require("firebase-functions/v2/firestore");
+const { getAuth } = require("firebase-admin/auth");
+const { FieldValue } = require("firebase-admin/firestore");
+const { layout, button, esc } = require("./emailLayout");
+
+const REGION = "asia-south1";
+const APP_URL = (process.env.APP_URL || "https://the-olympiad-dashboard.web.app").replace(/\/$/, "");
+// Who approves new teachers. Kept in functions/.env (git-ignored), comma separated.
+const approverEmails = () =>
+  String(process.env.APPROVER_EMAILS || "pa1@skillizee.io")
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+
+/** "  aarav   SHARMA " → "aarav sharma". Roster names and typed names are compared in this form. */
+function normName(s) {
+  return String(s ?? "")
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N} ]+/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Grade 6, section "a" → "6A". The one spelling of a class used everywhere. */
+function classKeyOf(grade, section) {
+  const g = Number(grade);
+  if (!Number.isInteger(g) || g < 1 || g > 12) return null;
+  const s = String(section ?? "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  return `${g}${s}`;
+}
+
+/**
+ * Fixed-window limiter per key, per instance.
+ * shortcut: counts reset when an instance recycles and aren't shared between instances; move to Firestore counters if abuse appears.
+ */
+function makeLimiter(max, windowMs) {
+  const hits = new Map();
+  return (key) => {
+    const now = Date.now();
+    const h = hits.get(key);
+    if (!h || h.reset < now) {
+      if (hits.size > 5000) hits.clear();
+      hits.set(key, { n: 1, reset: now + windowMs });
+      return true;
+    }
+    h.n += 1;
+    return h.n <= max;
+  };
+}
+
+const loginLimit = makeLimiter(20, 60_000);
+const resetLimit = makeLimiter(5, 15 * 60_000);
+const ipOf = (req) => String(req.rawRequest?.headers?.["x-forwarded-for"] || req.rawRequest?.ip || "unknown").split(",")[0].trim();
+
+function accountsFunctions(db) {
+  async function queueMail(to, subject, html) {
+    await db.collection("mail").add({ to, message: { subject, html }, createdAt: FieldValue.serverTimestamp() });
+  }
+
+  /** Student types name + class; if the class roster has exactly that student, they get a sign-in token. No password. */
+  const studentLogin = onCall({ region: REGION, maxInstances: 10, concurrency: 80 }, async (req) => {
+    if (!loginLimit(ipOf(req))) throw new HttpsError("resource-exhausted", "Too many tries. Wait a minute and try again.");
+    const name = normName(req.data?.name);
+    const classKey = typeof req.data?.classKey === "string" ? req.data.classKey.trim().toUpperCase() : "";
+    if (name.length < 2 || name.length > 80) throw new HttpsError("invalid-argument", "Type your full name as your teacher wrote it.");
+    if (!/^\d{1,2}[A-Z0-9]{0,3}$/.test(classKey)) throw new HttpsError("invalid-argument", "Choose your class.");
+
+    let snap;
+    try {
+      snap = await db.collection("users").where("role", "==", "STUDENT").where("classKey", "==", classKey).where("nameKey", "==", name).limit(3).get();
+    } catch (err) {
+      console.error("studentLogin: roster lookup failed", { classKey, error: err?.message });
+      throw new HttpsError("unavailable", "Couldn't reach the class list. Please try again.");
+    }
+    const live = snap.docs.filter((d) => !["suspended", "removed"].includes(d.get("status")));
+    if (live.length === 0) throw new HttpsError("not-found", `We couldn't find that name in Class ${classKey}. Check the spelling, or ask your teacher.`);
+    if (live.length > 1) throw new HttpsError("failed-precondition", `Two students in Class ${classKey} have this name. Ask your teacher to tell you apart on the class list.`);
+
+    const uid = live[0].id;
+    try {
+      const token = await getAuth().createCustomToken(uid, { role: "STUDENT", classKey });
+      return { token };
+    } catch (err) {
+      console.error("studentLogin: token failed", { uid, error: err?.message });
+      throw new HttpsError("internal", "Sign-in is unavailable right now. Please tell your teacher.");
+    }
+  });
+
+  /** Branded reset email. Always answers the same way, so it never reveals which addresses have accounts. */
+  const requestPasswordReset = onCall({ region: REGION, maxInstances: 5 }, async (req) => {
+    const email = typeof req.data?.email === "string" ? req.data.email.trim().toLowerCase() : "";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpsError("invalid-argument", "Enter a valid email address.");
+    if (!resetLimit(ipOf(req)) || !resetLimit(email)) throw new HttpsError("resource-exhausted", "Too many requests. Try again in 15 minutes.");
+    const done = { ok: true };
+    let link;
+    try {
+      link = await getAuth().generatePasswordResetLink(email);
+    } catch (err) {
+      if (err?.code === "auth/user-not-found" || err?.code === "auth/email-not-found") return done;
+      console.error("requestPasswordReset: link failed", { error: err?.code || err?.message });
+      throw new HttpsError("unavailable", "Couldn't send the email right now. Please try again.");
+    }
+    const oobCode = new URL(link).searchParams.get("oobCode");
+    const url = `${APP_URL}/reset-password?oobCode=${encodeURIComponent(oobCode)}`;
+    await queueMail(
+      email,
+      "Reset your Olympiad Dashboard password",
+      layout({
+        title: "Reset your password",
+        body: `<p>We got a request to reset the password for <strong>${esc(email)}</strong>.</p>${button(url, "Choose a new password")}<p style="color:#667085;font-size:13px">The link works once and expires in 1 hour. If you didn't ask for this, ignore this email; your password stays the same.</p>`,
+      }),
+    );
+    return done;
+  });
+
+  /** A new teacher signed up: tell the approvers. */
+  const onTeacherSignup = onDocumentCreated({ document: "users/{uid}", database: "olympiad", region: REGION }, async (event) => {
+    const u = event.data?.data();
+    if (!u || u.role !== "TEACHER" || u.status !== "pending") return;
+    const classes = u.allClasses ? "All classes" : (u.classes || []).join(", ") || "None chosen";
+    await queueMail(
+      approverEmails(),
+      `New teacher waiting for approval: ${u.name || u.email}`,
+      layout({
+        title: "A teacher is waiting for approval",
+        body: `<p><strong>${esc(u.name)}</strong> created a teacher account and can't sign in until one of you approves it.</p>
+<table role="presentation" style="width:100%;border-collapse:collapse;margin:16px 0;font-size:14px">
+<tr><td style="padding:6px 0;color:#667085;width:110px">Email</td><td style="padding:6px 0;font-weight:700">${esc(u.email)}</td></tr>
+<tr><td style="padding:6px 0;color:#667085">School</td><td style="padding:6px 0;font-weight:700">${esc(u.schoolName || "—")}</td></tr>
+<tr><td style="padding:6px 0;color:#667085">Classes</td><td style="padding:6px 0;font-weight:700">${esc(classes)}</td></tr></table>
+${button(`${APP_URL}/admin/teachers?tab=approvals`, "Review and approve")}
+<p style="color:#667085;font-size:13px">Only approve people you know. An approved teacher sees the students and results of the classes above.</p>`,
+      }),
+    );
+  });
+
+  /** Approved or declined: tell the teacher. */
+  const onTeacherDecision = onDocumentUpdated({ document: "users/{uid}", database: "olympiad", region: REGION }, async (event) => {
+    const before = event.data?.before.data();
+    const after = event.data?.after.data();
+    if (!before || !after || after.role !== "TEACHER" || before.status !== "pending" || before.status === after.status) return;
+    if (after.status === "active") {
+      await queueMail(
+        after.email,
+        "Your Olympiad Dashboard account is approved",
+        layout({
+          title: `Welcome, ${esc(after.name || "teacher")}`,
+          body: `<p>Your teacher account is approved. Sign in with the email and password you chose.</p>${button(`${APP_URL}/login`, "Sign in to the dashboard")}`,
+        }),
+      );
+    } else if (after.status === "rejected") {
+      await queueMail(
+        after.email,
+        "About your Olympiad Dashboard account",
+        layout({
+          title: "Your request wasn't approved",
+          body: `<p>Your teacher account request wasn't approved. If you think this is a mistake, contact your school's Olympiad coordinator.</p>`,
+        }),
+      );
+    }
+  });
+
+  return { studentLogin, requestPasswordReset, onTeacherSignup, onTeacherDecision };
+}
+
+module.exports = { accountsFunctions, normName, classKeyOf, makeLimiter };

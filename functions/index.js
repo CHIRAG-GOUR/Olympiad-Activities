@@ -112,3 +112,6 @@ exports.aiGenerate = onCall(
     return { text };
   },
 );
+
+// Accounts: student roster sign-in, teacher approval emails, branded password resets.
+Object.assign(exports, require("./accounts").accountsFunctions(db));
