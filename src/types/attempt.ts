@@ -1,3 +1,4 @@
+import type { ActivityResult } from "@/engine/activity-result";
 import { QuestionAnswerPayload, QuestionType } from "./question";
 import { StudentMetadata, DeviceInfo, IntegrityLog } from "./session";
 
@@ -19,6 +20,7 @@ export interface QuestionEvaluationResult {
   selectedOption?: string | null;
   answerSource?: "manual" | "activity" | null;
   activityResult?: unknown | null;
+  activity?: ActivityResult;
 }
 
 export interface SectionScore {

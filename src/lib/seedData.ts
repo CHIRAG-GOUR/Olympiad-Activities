@@ -6,7 +6,6 @@ import {
   IMO_SUBJECT,
   IMO_CLASS6_SETB_QUESTIONS,
   IMO_CLASS6_SETB_2022_EXAM,
-  IMO_CLASS6_SETB_2024_EXAM,
 } from "@/data/sofImoClass6SetB";
 import { IMO6A_QUESTIONS, IMO6A_EXAM } from "@/data/imo6a";
 import { IMO6A_CLASSIC_QUESTIONS, IMO6A_CLASSIC_EXAM } from "@/data/imo6aClassic";
@@ -20,19 +19,24 @@ import { IEO_INTERACTIVE_G6_QUESTIONS, IEO_INTERACTIVE_G6_EXAM } from "@/data/ie
 import { IGKO_G6_SCITECH_QUESTIONS, IGKO_G6_SCITECH_EXAM, IGKO_SUBJECT } from "@/data/igko_g6_scitech";
 import { IGKO_G6_INDIAWORLD_QUESTIONS, IGKO_G6_INDIAWORLD_EXAM } from "@/data/igko_g6_indiaworld";
 
+import { IEO_G6_SETB_P3_QUESTIONS, IEO_G6_SETB_P3_EXAM } from "@/data/ieo_g6_setb_p3";
+import { IMO2425_SETB_QUESTIONS, IMO2425_SETB_EXAM } from "@/data/imo2425_setb";
+
 /**
  * Seeded content: SOF Olympiad papers for Class 6.
- *   • SOF International English Olympiad 2024-25 (Class 6 - Set A) (ieo-2024-25-class-6-set-a)
- *   • SOF International English Olympiad 2024-25 (Class 6 - Master Set) (ieo-class6-master-interactive)
- *   • SOF International Mathematics Olympiad 2025-26 (Class 6 - Master Set) (imo-class6-master-interactive)
- *   • 10th SOF International Mathematics Olympiad (Class 6 - Set A) (imo-class6-setA-2026)
- *   • SOF International Mathematics Olympiad 2023-24 (Class 6 - Set C) (imo-2023-24-class-6-set-c)
- *   • SOF International Mathematics Olympiad 2018-19 (Class 6 - Set A) (exam_imo_2018_g6_seta)
- *   • SOF International Mathematics Olympiad 2018-19 (Class 6 - Set A - Classic) (exam_imo_2018_g6_seta_classic)
- *   • SOF International Mathematics Olympiad 2022-23 (Class 6 - Set B) (exam_imo_2022_g6_setb)
- *   • SOF International Mathematics Olympiad 2024-25 (Class 6 - Set B) (exam_imo_2024_g6_setb)
- *   • SOF 9th International Mathematics Olympiad (Class 6 - Set B) (exam_imo_g6_setb2)
- *   • SOF International Mathematics Olympiad 2019-20 (Class 6 - Set A) (exam_imo_g6_paper3)
+ *   • SOF IEO Class 6 Set B — Paper 3 (ieo-2019-20-class-6-set-b) — 50 language-lab activities.
+ *   • SOF IEO Class 6 Set A (ieo-2024-25-class-6-set-a) — 50 bespoke interactive English activities.
+ *   • IEO Class 6 Interactive Master Edition (ieo-class6-master-interactive) — 50 bespoke 3D quests.
+ *   • Master Interactive Edition Class 6 (imo-class6-master-interactive) — 50 bespoke interactive simulations.
+ *   • 10th SOF IMO Class 6 Set A Level 1 (imo-class6-setA-2026) — 50 bespoke interactive activities.
+ *   • IMO 2023-24 Set C (imo-2023-24-class-6-set-c) — 50 bespoke interactive activities.
+ *   • IMO 2018-19 Set A (Playable Mini-Games) — 50 mini-games (10 in 3D).
+ *   • IMO 2018-19 Set A (Classic Activities) — 50 classic interactive activities.
+ *   • IMO 2022-23 Set B (50 Interactive 3D Mini-Games) — 50 bespoke 3D mini-games.
+ *   • IMO 2024-25 Set B (Interactive Activities) — 50 interactive activities.
+ *   • IMO Set B #2 (Practice Paper) — 50 mini-games (10 in 3D), keyed to Answer Key 2.
+ *   • IMO Class 6 Paper 3 (Set C / Level 1) — 50 interactive mini-games.
+ *   • IGKO Class 6 Science & Technology and India & World — interactive editions.
  */
 
 /** FNV-1a hash of a record's JSON, ignoring its own seedRev. */
@@ -75,6 +79,7 @@ export function preferSeed<T extends { id: string; seedRev?: string }>(stored: T
 }
 
 export const SEED_QUESTIONS: Question[] = stamp([
+  ...IEO_G6_SETB_P3_QUESTIONS,
   ...IEO_G6_SETA_QUESTIONS,
   ...IEO_INTERACTIVE_G6_QUESTIONS,
   ...IMO_INTERACTIVE_G6_QUESTIONS,
@@ -85,10 +90,12 @@ export const SEED_QUESTIONS: Question[] = stamp([
   ...IMO_CLASS6_SETB_QUESTIONS,
   ...IMO6B2_QUESTIONS,
   ...IMO6P3_QUESTIONS,
+  ...IMO2425_SETB_QUESTIONS,
   ...IGKO_G6_SCITECH_QUESTIONS,
   ...IGKO_G6_INDIAWORLD_QUESTIONS,
 ]);
 export const SEED_EXAMS: Exam[] = stamp([
+  IEO_G6_SETB_P3_EXAM,
   IEO_G6_SETA_EXAM,
   IEO_INTERACTIVE_G6_EXAM,
   IMO_INTERACTIVE_G6_EXAM,
@@ -97,7 +104,7 @@ export const SEED_EXAMS: Exam[] = stamp([
   IMO6A_EXAM,
   IMO6A_CLASSIC_EXAM,
   IMO_CLASS6_SETB_2022_EXAM,
-  IMO_CLASS6_SETB_2024_EXAM,
+  IMO2425_SETB_EXAM,
   IMO6B2_EXAM,
   IMO6P3_EXAM,
   IGKO_G6_SCITECH_EXAM,

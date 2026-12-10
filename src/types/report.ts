@@ -1,3 +1,4 @@
+import type { ActivityResult } from "@/engine/activity-result";
 import { QuestionType, QuestionDifficulty } from "./question";
 
 export interface QuestionReportItem {
@@ -22,6 +23,7 @@ export interface QuestionReportItem {
   selectedOption?: string | null;
   answerSource?: "manual" | "activity" | null;
   activityResult?: unknown | null;
+  activity?: ActivityResult;
 }
 
 export interface TopicReportItem {
