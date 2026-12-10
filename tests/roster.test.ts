@@ -1,17 +1,17 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseRoster, parseClass, parseSection, generateStudentPassword, studentCode } from "@/lib/students/roster";
+import { parseRoster, parseClass, parseSection, studentCode } from "@/lib/students/roster";
 
 test("reads the headings people actually use", () => {
   const { entries, problems } = parseRoster([
     { "Student Name": " Aarav  Sharma ", "E-mail": "Aarav@School.org", Std: "Class 6", Div: "a" },
-    { Name: "Diya Patel", Email: "diya@school.org", Grade: "VII", Section: "Sec B", Password: "secret99" },
+    { Name: "Diya Patel", Grade: "VII", Section: "Sec B" },
   ]);
   assert.equal(problems.length, 0);
   assert.deepEqual(entries[0], { row: 2, name: "Aarav Sharma", email: "aarav@school.org", grade: 6, section: "A" });
   assert.equal(entries[1].grade, 7);
   assert.equal(entries[1].section, "B");
-  assert.equal(entries[1].password, "secret99");
+  assert.equal(entries[1].email, undefined);
 });
 
 test("every bad row is reported with its row number", () => {
@@ -20,12 +20,12 @@ test("every bad row is reported with its row number", () => {
     { Name: "", Email: "noname@school.org", Class: 6, Section: "A" },
     { Name: "Bad Email", Email: "not-an-email", Class: 6, Section: "A" },
     { Name: "Bad Class", Email: "c@school.org", Class: 14, Section: "A" },
-    { Name: "Dup", Email: "OK@school.org", Class: 6, Section: "A" },
-    { Name: "Short Pw", Email: "pw@school.org", Class: 6, Section: "A", Password: "123" },
+    { Name: "OK  student.", Class: 6, Section: "a" },
+    { Name: "Ok Student", Class: 6, Section: "B" },
   ]);
-  assert.equal(entries.length, 1);
-  assert.deepEqual(problems.map((p) => p.row), [3, 4, 5, 6, 7]);
-  assert.match(problems[3].message, /same email as row 2/);
+  assert.deepEqual(entries.map((e) => e.row), [2, 7]);
+  assert.deepEqual(problems.map((p) => p.row), [3, 4, 5, 6]);
+  assert.match(problems[3].message, /same name and class as row 2/);
 });
 
 test("blank lines are ignored", () => {
@@ -42,14 +42,6 @@ test("class and section parsing", () => {
   assert.equal(parseSection("6-C"), "C");
   assert.equal(parseSection(""), "");
   assert.equal(parseSection("Section Rose Garden"), null);
-});
-
-test("generated passwords are long enough and avoid look-alike characters", () => {
-  for (let i = 0; i < 200; i++) {
-    const pw = generateStudentPassword();
-    assert.ok(pw.length >= 9);
-    assert.doesNotMatch(pw, /[0O1lI]/);
-  }
 });
 
 test("student IDs carry class and section", () => {

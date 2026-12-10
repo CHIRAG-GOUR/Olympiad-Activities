@@ -1,5 +1,6 @@
 "use client";
 
+import { setViewer } from "@/lib/auth/viewer";
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from "react";
 import {
   UserRole,
@@ -32,7 +33,8 @@ export interface AuthContextType {
   isReady: boolean;
   /** Authorization scope handed to the data-access layer. */
   scope: AccessScope | null;
-  signIn: (email: string, password: string, role: UserRole) => Promise<SignInOutcome>;
+  signIn: (email: string, password: string, role?: UserRole) => Promise<SignInOutcome>;
+  signInStudent: (name: string, classKey: string) => Promise<SignInOutcome>;
   signUp: (request: import("@/lib/auth/authService").SignUpRequest) => Promise<import("@/lib/auth/authService").SignUpOutcome>;
   sendPasswordReset: (email: string) => Promise<{ ok: boolean; message: string }>;
   signOut: () => void;
@@ -57,6 +59,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const cached = authService.getCachedSession?.();
     return cached?.activeRole ?? cached?.profile?.role ?? "STUDENT";
   });
+  // Set during render, not in an effect: child screens start loading data before the
+  // provider's effects run, and their queries must already be scoped to this account.
+  setViewer(account);
+
   const [isReady, setIsReady] = useState(() => {
     return authService.getCachedSession?.() !== null && authService.getCachedSession?.() !== undefined;
   });
@@ -104,7 +110,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signIn = useCallback(
-    async (email: string, password: string, role: UserRole): Promise<SignInOutcome> => {
+    async (email: string, password: string, role?: UserRole): Promise<SignInOutcome> => {
       const outcome = await authService.signIn({ email, password, role });
       if (outcome.ok) {
         setAccount(outcome.profile);
@@ -115,15 +121,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
+  const signInStudent = useCallback(async (name: string, classKey: string): Promise<SignInOutcome> => {
+    const outcome = await authService.signInStudent(name, classKey);
+    if (outcome.ok) {
+      setAccount(outcome.profile);
+      setActiveRole(outcome.activeRole);
+    }
+    return outcome;
+  }, []);
+
+  // A new teacher account waits for approval, so sign-up never starts a session.
   const signUp = useCallback(
-    async (request: import("@/lib/auth/authService").SignUpRequest): Promise<import("@/lib/auth/authService").SignUpOutcome> => {
-      const outcome = await authService.signUp(request);
-      if (outcome.ok) {
-        setAccount(outcome.profile);
-        setActiveRole(outcome.activeRole);
-      }
-      return outcome;
-    },
+    (request: import("@/lib/auth/authService").SignUpRequest) => authService.signUp(request),
     []
   );
 
@@ -181,6 +190,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       isReady,
       scope,
       signIn,
+      signInStudent,
       signUp,
       sendPasswordReset,
       signOut,
@@ -190,7 +200,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       canAny,
       logout: signOut,
     }),
-    [account, activeRole, availableRoles, canSwitch, isReady, scope, signIn, signUp, sendPasswordReset, signOut, switchRole, can, canAll, canAny]
+    [account, activeRole, availableRoles, canSwitch, isReady, scope, signIn, signInStudent, signUp, sendPasswordReset, signOut, switchRole, can, canAll, canAny]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

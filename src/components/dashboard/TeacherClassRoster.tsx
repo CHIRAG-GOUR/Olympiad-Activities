@@ -167,7 +167,7 @@ export function TeacherClassRoster({
           ? `Class ${selectedClass}${selectedSection !== "all" ? `-${selectedSection}` : ""}`
           : "Selected Students";
 
-      await ExamLockService.assignStudents(
+      await ExamLockService.addStudents(
         targetExamId,
         chosenStudents,
         assignMaxAttempts,
@@ -446,9 +446,9 @@ export function TeacherClassRoster({
                       <div className="font-bold text-xs text-slate-900 truncate max-w-[200px]" title={student.name}>
                         {student.name}
                       </div>
-                      <div className="text-[10px] text-slate-500 truncate max-w-[200px]">
-                        {student.email || "student@olympiad.org"}
-                      </div>
+                      {student.email && (
+                        <div className="text-[10px] text-slate-500 truncate max-w-[200px]">{student.email}</div>
+                      )}
                     </td>
 
                     <td className="py-3 px-3">

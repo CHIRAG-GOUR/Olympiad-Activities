@@ -1,4 +1,5 @@
 import { db, isRealFirebaseConfigured } from "./config";
+import { recordScope } from "@/repositories/scope";
 import {
   collection,
   doc,
@@ -244,7 +245,7 @@ export const OlympiadStore = {
     const local = getLocalCollection<ExamSession>("examSessions", SEED_LIVE_SESSIONS);
     if (isRealFirebaseConfigured && db) {
       try {
-        const q = query(collection(db, "examSessions"), orderBy("lastSavedAt", "desc"), limit(100));
+        const q = query(collection(db, "examSessions"), ...recordScope(undefined, "lastSavedAt", 100).constraints);
         const snap = await getDocs(q);
         if (!snap.empty) {
           const remoteSessions: ExamSession[] = snap.docs.map((d) => {

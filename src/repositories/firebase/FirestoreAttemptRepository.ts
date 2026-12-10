@@ -5,6 +5,7 @@ import { collection, doc, getDocs, getDoc, setDoc, query, where, orderBy, limit,
 import { LocalAttemptRepository } from "../local/LocalAttemptRepository";
 import { cached, invalidate, CACHE_TTL } from "../cache";
 import { isPermissionDenied, logError } from "@/lib/logger";
+import { recordScope, stampRecord } from "../scope";
 
 /** Upper bound on a cohort-wide read; staff screens summarise, they do not page through. */
 const COHORT_LIMIT = 1000;
@@ -45,16 +46,15 @@ export class FirestoreAttemptRepository implements IAttemptRepository {
   async listAttempts(filters?: AttemptFilters): Promise<ExamAttempt[]> {
     if (!db) return this.local.listAttempts(filters);
     const firestore = db;
-    let owner = filters?.ownerUid;
+    let owner = recordScope(filters?.ownerUid, "submittedAt").owner;
 
-    const fetchScope = (scopeOwner: string | undefined) =>
-      cached(`attempts:${scopeOwner ?? "*"}`, CACHE_TTL.records, async () => {
-        const constraints: QueryConstraint[] = scopeOwner
-          ? [where("ownerUid", "==", scopeOwner), orderBy("submittedAt", "desc")]
-          : [orderBy("submittedAt", "desc"), limit(COHORT_LIMIT)];
-        const snap = await getDocs(query(collection(firestore, "attempts"), ...constraints));
+    const fetchScope = (scopeOwner: string | undefined) => {
+      const scope = recordScope(scopeOwner, "submittedAt");
+      return cached(`attempts:${scope.key}`, CACHE_TTL.records, async () => {
+        const snap = await getDocs(query(collection(firestore, "attempts"), ...scope.constraints));
         return snap.docs.map((d) => d.data() as ExamAttempt);
       });
+    };
 
     let remote: ExamAttempt[];
     try {
@@ -95,8 +95,7 @@ export class FirestoreAttemptRepository implements IAttemptRepository {
    * Any other failure is thrown so the caller can queue a retry; it is never swallowed.
    */
   async saveAttempt(attempt: ExamAttempt): Promise<void> {
-    const uid = auth?.currentUser?.uid;
-    const record = uid ? { ...attempt, ownerUid: uid } : attempt;
+    const record = stampRecord(attempt);
     await this.local.saveAttempt(record);
     invalidate("attempts:");
     if (!db) return;

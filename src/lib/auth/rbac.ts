@@ -145,7 +145,7 @@ export function getRoleDescription(role: UserRole): string {
 
 /* ── User model (Firebase-ready) ───────────────────────────── */
 
-export type UserStatus = "active" | "suspended" | "invited";
+export type UserStatus = "active" | "pending" | "rejected" | "suspended" | "invited";
 
 export interface UserProfile {
   id: string;
@@ -158,6 +158,12 @@ export interface UserProfile {
   grade?: number | string;
   /** Class section, e.g. "A" for Class 6-A. */
   section?: string;
+  /** Student's class, e.g. "6A". */
+  classKey?: string;
+  /** Teacher's classes, e.g. ["6A", "6B"]. */
+  classes?: string[];
+  /** Teacher who covers every class (the coordinator). */
+  allClasses?: boolean;
   avatarUrl?: string;
   createdAt: string;
   updatedAt?: string;

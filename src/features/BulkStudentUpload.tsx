@@ -1,26 +1,26 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import { Upload, FileSpreadsheet, Download, Printer, CheckCircle2, AlertTriangle, X, Users } from "lucide-react";
+import { Upload, FileSpreadsheet, Download, CheckCircle2, AlertTriangle, X, Users } from "lucide-react";
 import { parseRoster, studentCode, ROSTER_TEMPLATE_ROWS, type ParsedRoster } from "@/lib/students/roster";
 import { provisionStudents, type ProvisionResult } from "@/services/students/StudentProvisioningService";
-import { openLoginCards, type LoginCard } from "@/lib/students/loginCards";
 
 type Step = "choose" | "review" | "creating" | "done";
 
 const portalUrl = () =>
   typeof window !== "undefined" ? `${window.location.origin}/login` : "https://the-olympiad-dashboard.web.app/login";
 
+const classText = (grade: number, section?: string) => `${grade}${section ? `-${section}` : ""}`;
+
 const STATUS_STYLE: Record<ProvisionResult["status"], string> = {
   created: "bg-emerald-100 text-emerald-800",
-  updated: "bg-blue-100 text-blue-800",
   failed: "bg-rose-100 text-rose-800",
   skipped: "bg-amber-100 text-amber-800",
 };
 
 /**
- * Upload a class list (CSV or Excel: name, email, class, section) and create every
- * student's account in one go, then print their login cards.
+ * Upload a class list (CSV or Excel: name, class, section) and add every student to their
+ * class roster. Students then sign in with their name and class; there are no passwords.
  */
 export function BulkStudentUpload({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
   const [step, setStep] = useState<Step>("choose");
@@ -31,7 +31,6 @@ export function BulkStudentUpload({ onClose, onCreated }: { onClose: () => void;
   const [progress, setProgress] = useState(0);
   const [results, setResults] = useState<ProvisionResult[]>([]);
   const [runError, setRunError] = useState<string | null>(null);
-  const [popupBlocked, setPopupBlocked] = useState(false);
   const rawRows = useRef<Record<string, unknown>[]>([]);
 
   const readFile = async (file: File) => {
@@ -58,7 +57,7 @@ export function BulkStudentUpload({ onClose, onCreated }: { onClose: () => void;
     const XLSX = await import("xlsx");
     const wb = XLSX.utils.book_new();
     const ws = XLSX.utils.json_to_sheet(ROSTER_TEMPLATE_ROWS);
-    ws["!cols"] = [{ wch: 24 }, { wch: 30 }, { wch: 7 }, { wch: 9 }];
+    ws["!cols"] = [{ wch: 24 }, { wch: 7 }, { wch: 9 }];
     XLSX.utils.book_append_sheet(wb, ws, "Students");
     XLSX.writeFile(wb, "Student_Upload_Template.xlsx");
   };
@@ -74,46 +73,31 @@ export function BulkStudentUpload({ onClose, onCreated }: { onClose: () => void;
       setResults(out);
       onCreated();
     } catch (err) {
-      setRunError(err instanceof Error ? err.message : "Accounts could not be created.");
+      setRunError(err instanceof Error ? err.message : "The students could not be added.");
     }
     setStep("done");
   };
 
-  const cards: LoginCard[] = results
-    .filter((r) => r.status === "created" && r.password && r.uid)
-    .map((r) => ({
-      name: r.entry.name,
-      email: r.entry.email,
-      password: r.password!,
-      grade: r.entry.grade,
-      section: r.entry.section,
-      studentCode: studentCode({ id: r.uid!, grade: r.entry.grade, section: r.entry.section }),
-      schoolName: r.entry.schoolName,
-    }));
-
-  const downloadCredentials = async () => {
+  const downloadResults = async () => {
     const XLSX = await import("xlsx");
     const wb = XLSX.utils.book_new();
     const ws = XLSX.utils.json_to_sheet(
       results.map((r) => ({
         Name: r.entry.name,
-        Email: r.entry.email,
         Class: r.entry.grade,
         Section: r.entry.section,
         "Student ID": r.uid ? studentCode({ id: r.uid, grade: r.entry.grade, section: r.entry.section }) : "",
-        Password: r.password || (r.status === "updated" ? "(existing password)" : ""),
         Status: r.status,
         Note: r.message || "",
       }))
     );
-    ws["!cols"] = [{ wch: 24 }, { wch: 30 }, { wch: 7 }, { wch: 8 }, { wch: 16 }, { wch: 16 }, { wch: 9 }, { wch: 50 }];
-    XLSX.utils.book_append_sheet(wb, ws, "Accounts");
-    XLSX.writeFile(wb, `Student_Accounts_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    ws["!cols"] = [{ wch: 24 }, { wch: 7 }, { wch: 8 }, { wch: 16 }, { wch: 9 }, { wch: 50 }];
+    XLSX.utils.book_append_sheet(wb, ws, "Students");
+    XLSX.writeFile(wb, `Students_Added_${new Date().toISOString().slice(0, 10)}.xlsx`);
   };
 
   const counts = {
     created: results.filter((r) => r.status === "created").length,
-    updated: results.filter((r) => r.status === "updated").length,
     failed: results.filter((r) => r.status === "failed").length,
     skipped: results.filter((r) => r.status === "skipped").length,
   };
@@ -141,8 +125,8 @@ export function BulkStudentUpload({ onClose, onCreated }: { onClose: () => void;
         {step === "choose" && (
           <div className="space-y-4">
             <p className="text-sm text-slate-600">
-              Upload a <strong>CSV or Excel</strong> file with the columns <strong>Name, Email, Class, Section</strong>. An optional
-              <strong> Password</strong> column is used if present; otherwise a password is generated for each student.
+              Upload a <strong>CSV or Excel</strong> file with the columns <strong>Name, Class, Section</strong>. Students then sign
+              in by typing their name and choosing their class, with no password, so write each name the way the student will type it.
             </p>
             <label className="block border-2 border-dashed border-slate-300 hover:border-[#2468B2] rounded-2xl p-8 text-center cursor-pointer transition-colors">
               <Upload className="w-8 h-8 text-[#2468B2] mx-auto" />
@@ -205,9 +189,7 @@ export function BulkStudentUpload({ onClose, onCreated }: { onClose: () => void;
                   <tr>
                     <th className="py-2 px-3">Row</th>
                     <th className="py-2 px-3">Name</th>
-                    <th className="py-2 px-3">Email</th>
                     <th className="py-2 px-3">Class</th>
-                    <th className="py-2 px-3">Password</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -215,9 +197,7 @@ export function BulkStudentUpload({ onClose, onCreated }: { onClose: () => void;
                     <tr key={e.row}>
                       <td className="py-1.5 px-3 font-mono text-slate-400">{e.row}</td>
                       <td className="py-1.5 px-3 font-bold text-slate-900">{e.name}</td>
-                      <td className="py-1.5 px-3 font-mono">{e.email}</td>
-                      <td className="py-1.5 px-3 font-bold">{e.grade}{e.section ? `-${e.section}` : ""}</td>
-                      <td className="py-1.5 px-3 text-slate-500">{e.password ? "from file" : "generated"}</td>
+                      <td className="py-1.5 px-3 font-bold">{classText(e.grade, e.section)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -233,7 +213,7 @@ export function BulkStudentUpload({ onClose, onCreated }: { onClose: () => void;
                 onClick={create}
                 className="h-10 px-5 rounded-xl bg-[#2468B2] hover:bg-[#1C5190] text-white text-xs font-bold shadow-md cursor-pointer disabled:opacity-50 inline-flex items-center gap-2"
               >
-                <CheckCircle2 className="w-4 h-4" /> Create {roster.entries.length} student account{roster.entries.length === 1 ? "" : "s"}
+                <CheckCircle2 className="w-4 h-4" /> Add {roster.entries.length} student{roster.entries.length === 1 ? "" : "s"}
               </button>
             </div>
           </div>
@@ -242,7 +222,7 @@ export function BulkStudentUpload({ onClose, onCreated }: { onClose: () => void;
         {step === "creating" && roster && (
           <div className="py-8 text-center space-y-3" role="status">
             <p className="text-sm font-bold text-slate-800">
-              Creating accounts… {progress} of {roster.entries.length}
+              Adding students… {progress} of {roster.entries.length}
             </p>
             <div className="h-2.5 rounded-full bg-slate-100 overflow-hidden max-w-md mx-auto">
               <div className="h-full bg-[#2468B2] transition-all" style={{ width: `${(progress / Math.max(1, roster.entries.length)) * 100}%` }} />
@@ -257,15 +237,15 @@ export function BulkStudentUpload({ onClose, onCreated }: { onClose: () => void;
               <p role="alert" className="text-sm font-semibold text-rose-700">{runError}</p>
             ) : (
               <div className="flex flex-wrap gap-2 text-xs font-bold">
-                <span className={`px-2.5 py-1 rounded-lg ${STATUS_STYLE.created}`}>{counts.created} created</span>
-                {counts.updated > 0 && <span className={`px-2.5 py-1 rounded-lg ${STATUS_STYLE.updated}`}>{counts.updated} already registered (updated)</span>}
+                <span className={`px-2.5 py-1 rounded-lg ${STATUS_STYLE.created}`}>{counts.created} added</span>
+                {counts.skipped > 0 && <span className={`px-2.5 py-1 rounded-lg ${STATUS_STYLE.skipped}`}>{counts.skipped} already on the list</span>}
                 {counts.failed > 0 && <span className={`px-2.5 py-1 rounded-lg ${STATUS_STYLE.failed}`}>{counts.failed} failed</span>}
-                {counts.skipped > 0 && <span className={`px-2.5 py-1 rounded-lg ${STATUS_STYLE.skipped}`}>{counts.skipped} not attempted</span>}
               </div>
             )}
-            {cards.length > 0 && (
-              <p className="text-xs font-semibold text-amber-900 bg-amber-50 border border-amber-200 rounded-xl p-2.5">
-                Passwords are shown only now and are not stored. Print the login cards or download the Excel file before closing.
+            {counts.created + counts.skipped > 0 && (
+              <p className="text-xs font-semibold text-blue-900 bg-blue-50 border border-blue-200 rounded-xl p-2.5">
+                Students sign in at <strong className="font-mono">{portalUrl()}</strong> by typing their name and choosing their class.
+                They see only the papers you open to their class or allow them by name.
               </p>
             )}
             <div className="flex-1 min-h-0 overflow-auto rounded-xl border border-slate-200">
@@ -281,11 +261,8 @@ export function BulkStudentUpload({ onClose, onCreated }: { onClose: () => void;
                 <tbody className="divide-y divide-slate-100">
                   {results.map((r) => (
                     <tr key={r.entry.row}>
-                      <td className="py-1.5 px-3">
-                        <span className="font-bold text-slate-900 block">{r.entry.name}</span>
-                        <span className="font-mono text-[10.5px] text-slate-500">{r.entry.email}</span>
-                      </td>
-                      <td className="py-1.5 px-3 font-bold">{r.entry.grade}{r.entry.section ? `-${r.entry.section}` : ""}</td>
+                      <td className="py-1.5 px-3 font-bold text-slate-900">{r.entry.name}</td>
+                      <td className="py-1.5 px-3 font-bold">{classText(r.entry.grade, r.entry.section)}</td>
                       <td className="py-1.5 px-3">
                         <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold capitalize ${STATUS_STYLE[r.status]}`}>{r.status}</span>
                       </td>
@@ -295,24 +272,10 @@ export function BulkStudentUpload({ onClose, onCreated }: { onClose: () => void;
                 </tbody>
               </table>
             </div>
-            {popupBlocked && (
-              <p role="alert" className="text-xs font-semibold text-rose-700">
-                Your browser blocked the cards tab. Allow pop-ups for this site, then try again.
-              </p>
-            )}
             <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
               {results.length > 0 && (
-                <button type="button" onClick={downloadCredentials} className="h-10 px-4 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 inline-flex items-center gap-1.5 cursor-pointer">
-                  <FileSpreadsheet className="w-4 h-4" /> Download accounts (Excel)
-                </button>
-              )}
-              {cards.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setPopupBlocked(!openLoginCards(cards, portalUrl()))}
-                  className="h-10 px-4 rounded-xl bg-[#2468B2] hover:bg-[#1C5190] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Printer className="w-4 h-4" /> Print {cards.length} login card{cards.length === 1 ? "" : "s"}
+                <button type="button" onClick={downloadResults} className="h-10 px-4 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 inline-flex items-center gap-1.5 cursor-pointer">
+                  <FileSpreadsheet className="w-4 h-4" /> Download list (Excel)
                 </button>
               )}
               <button type="button" onClick={onClose} className="h-10 px-4 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 cursor-pointer">

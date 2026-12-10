@@ -1,41 +1,48 @@
 /**
- * Who may sit a paper, and how many times — as pure functions of the paper's lock record.
+ * Who may sit a paper, and how many times — as pure functions of the teachers' settings.
  *
- * ExamLockService holds the live records and calls these; tests call them directly.
+ * Each teacher keeps her own setting per paper (an `exam_access` document): which of her
+ * classes it is open to, which students she allowed by name, and how many sittings.
+ * ExamLockService holds the live settings and calls these; tests call them directly.
  */
 
 /** Highest finite attempt limit a teacher can choose; above this the paper is unlimited. */
 export const MAX_ATTEMPT_CHOICES = 10;
 
-/** A student a paper has been assigned to, recorded with the class they were assigned in. */
+/** A student allowed a paper by name, recorded with their class for display. */
 export interface AssignedStudent {
   id: string;
   email?: string;
   name?: string;
   grade: number;
   section?: string;
+  classKey?: string;
 }
 
-/** Who is asking for a paper. Any one identifier matching an assignment is enough. */
+/** Who is asking for a paper. */
 export interface StudentIdentity {
   id?: string;
   email?: string;
   name?: string;
   grade?: number | string;
+  classKey?: string;
 }
 
-/** What the access decision needs to know about one paper. */
-export interface PaperAccessState {
-  isLocked: boolean;
-  /** Classes the paper is open to while unlocked. */
-  visibleClasses: number[];
-  /** Students assigned with their class (current format). */
-  assignedStudents: AssignedStudent[];
-  /** Ids written before assignments carried a class; may hold emails or display names. */
-  legacyAssignedIds: string[];
+/** One teacher's setting for one paper. */
+export interface PaperGrant {
+  teacherId: string;
+  examId: string;
+  /** Classes it is open to, e.g. ["6A"]. Empty = locked for her classes. */
+  openClasses: string[];
+  /** Students allowed by name, even while it is locked for their class. */
+  allowedStudentIds: string[];
+  allowedStudents?: AssignedStudent[];
+  /** Sittings allowed per student; null = unlimited. 1 = no retakes. */
+  maxAttempts: number | null;
+  dueDate?: string | null;
+  cohorts?: string[];
+  updatedAt?: string;
 }
-
-const norm = (s: unknown) => String(s ?? "").trim().toLowerCase();
 
 /** 1–10, or null for unlimited. Anything else is treated as unlimited. */
 export function normalizeMaxAttempts(value: unknown): number | null {
@@ -45,24 +52,25 @@ export function normalizeMaxAttempts(value: unknown): number | null {
   return Math.min(MAX_ATTEMPT_CHOICES, Math.floor(n));
 }
 
-/** Whether this student is named in the paper's assignment, by uid, email or legacy id. */
-export function isAssigned(state: Pick<PaperAccessState, "assignedStudents" | "legacyAssignedIds">, student: StudentIdentity): boolean {
-  const keys = new Set([norm(student.id), norm(student.email), norm(student.name)].filter(Boolean));
-  if (keys.size === 0) return false;
-  if (state.assignedStudents.some((r) => keys.has(norm(r.id)) || (r.email && keys.has(norm(r.email))))) return true;
-  return state.legacyAssignedIds.some((id) => keys.has(norm(id)));
+/** Whether one teacher's setting lets this student sit the paper. */
+export function grantsAccess(grant: PaperGrant, student: StudentIdentity): boolean {
+  if (student.id && grant.allowedStudentIds.includes(student.id)) return true;
+  return Boolean(student.classKey) && grant.openClasses.includes(student.classKey as string);
+}
+
+/** The settings that let this student sit this paper (one per teacher who gave it). */
+export function grantsFor(grants: PaperGrant[], examId: string, student: StudentIdentity): PaperGrant[] {
+  return grants.filter((g) => g.examId === examId && grantsAccess(g, student));
 }
 
 /**
- * Whether a candidate may see and sit a paper:
- *   1. allowed to them by name by a teacher — even while the paper is locked for the class;
- *   2. otherwise only when unlocked and open to the candidate's class.
+ * Sittings allowed when several teachers gave the same paper: the most generous wins,
+ * because each of them allowed it. No grant means no sitting at all (0).
  */
-export function canStudentAccess(state: PaperAccessState, student: StudentIdentity | undefined): boolean {
-  if (student && isAssigned(state, student)) return true;
-  if (state.isLocked) return false;
-  const grade = Number(student?.grade) || 6;
-  return state.visibleClasses.includes(grade);
+export function attemptLimitFrom(grants: PaperGrant[]): number | null {
+  if (grants.length === 0) return 0;
+  if (grants.some((g) => g.maxAttempts === null)) return null;
+  return Math.max(...grants.map((g) => g.maxAttempts as number));
 }
 
 /** Sittings left, or null when unlimited. */

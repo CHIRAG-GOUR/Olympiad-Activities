@@ -5,6 +5,7 @@ import { collection, doc, getDocs, getDoc, setDoc, query, where, orderBy, limit,
 import { LocalReportRepository } from "../local/LocalReportRepository";
 import { cached, invalidate, CACHE_TTL } from "../cache";
 import { isPermissionDenied, logError } from "@/lib/logger";
+import { recordScope, stampRecord } from "../scope";
 
 const COHORT_LIMIT = 1000;
 
@@ -57,13 +58,11 @@ export class FirestoreReportRepository implements IReportRepository {
   async listReports(filters?: ReportFilters): Promise<ExamReport[]> {
     if (!db) return this.local.listReports(filters);
     const firestore = db;
-    const owner = filters?.ownerUid;
-    const remote = await cached(`reports:${owner ?? "*"}`, CACHE_TTL.records, async () => {
-      const constraints: QueryConstraint[] = owner
-        ? [where("ownerUid", "==", owner), orderBy("submittedAt", "desc")]
-        : [orderBy("submittedAt", "desc"), limit(COHORT_LIMIT)];
+    const scope = recordScope(filters?.ownerUid, "submittedAt");
+    const owner = scope.owner;
+    const remote = await cached(`reports:${scope.key}`, CACHE_TTL.records, async () => {
       try {
-        const snap = await getDocs(query(collection(firestore, "reports"), ...constraints));
+        const snap = await getDocs(query(collection(firestore, "reports"), ...scope.constraints));
         return snap.docs.map((d) => d.data() as ExamReport);
       } catch (e) {
         logError("FIRESTORE_QUERY_FAILED", { operation: "listReports", scope: owner ? "own" : "cohort" }, e);
@@ -77,8 +76,7 @@ export class FirestoreReportRepository implements IReportRepository {
 
   /** Same contract as `saveAttempt`: local first, idempotent, failures thrown. */
   async saveReport(report: ExamReport): Promise<void> {
-    const uid = auth?.currentUser?.uid;
-    const record = uid ? { ...report, ownerUid: uid } : report;
+    const record = stampRecord(report);
     await this.local.saveReport(record);
     invalidate("reports:");
     if (!db) return;

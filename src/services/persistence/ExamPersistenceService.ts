@@ -1,6 +1,7 @@
 "use client";
 
 import { idbClient } from "./indexeddb";
+import { stampRecord } from "@/repositories/scope";
 import type { DeviceInfo, IntegrityLog } from "@/types/session";
 import { db, auth } from "@/services/firebase/config";
 import { doc, setDoc, getDoc } from "firebase/firestore";
@@ -46,13 +47,10 @@ function sanitizePayload<T>(payload: T): T {
 }
 
 /**
- * Stamps the signed-in account onto a cloud document. `ownerUid` is the one field the
- * security rules can check against the caller's token.
+ * Stamps the signed-in account (ownerUid) and the teachers who gave the paper (teacherIds)
+ * onto a cloud document: the fields the security rules check.
  */
-function withOwner<T extends object>(payload: T): T & { ownerUid?: string } {
-  const uid = auth?.currentUser?.uid;
-  return uid ? { ...payload, ownerUid: uid } : payload;
-}
+const withOwner = stampRecord;
 
 export interface AnswerState {
   questionId: string;

@@ -133,7 +133,7 @@ export default function StudentsScreen() {
           ...(s.section ? { section: s.section } : {}),
         }));
 
-      await ExamLockService.assignStudents(
+      await ExamLockService.addStudents(
         targetExamId,
         chosen,
         assignMaxAttempts,
@@ -305,7 +305,6 @@ export default function StudentsScreen() {
                     <th className="py-3 px-3.5 w-[180px]">Candidate Name</th>
                     <th className="py-3 px-3 w-[140px]">Roll / Student ID</th>
                     <th className="py-3 px-2 w-[70px] text-center">Class</th>
-                    <th className="py-3 px-3 min-w-[160px]">Email</th>
                     <th className="py-3 px-2 w-[110px] text-center">Exams Done</th>
                     <th className="py-3 px-2 w-[85px] text-center">Status</th>
                     <th className="py-3 px-3 w-[230px] text-right">Actions</th>
@@ -331,7 +330,6 @@ export default function StudentsScreen() {
                         </td>
                         <td className="py-3 px-3.5">
                           <div className="font-bold text-xs text-[#182338] truncate max-w-[170px]" title={s.name}>{s.name}</div>
-                          <div className="text-[10px] text-[#667085]">Olympiad Scholar</div>
                         </td>
                         <td className="py-3 px-3">
                           <span className="font-mono font-bold text-xs text-[#2468B2] bg-[#EAF2FC] px-2 py-0.5 rounded-md border border-[#E1E7EF] inline-block">
@@ -341,9 +339,6 @@ export default function StudentsScreen() {
                         <td className="py-3 px-2 text-center font-bold">
                           Class {Number(s.grade) || 6}
                           {s.section ? `-${s.section}` : ""}
-                        </td>
-                        <td className="py-3 px-3 text-[#667085] text-xs truncate max-w-[160px]" title={s.email || "student@olympiad.org"}>
-                          {s.email || "student@olympiad.org"}
                         </td>
                         <td className="py-3 px-2 text-center font-mono font-bold text-xs text-[#1C5190]">
                           {studentAttempts.length}

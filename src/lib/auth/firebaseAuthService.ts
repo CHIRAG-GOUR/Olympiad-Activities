@@ -1,26 +1,28 @@
 import {
   signInWithEmailAndPassword,
+  signInWithCustomToken,
   createUserWithEmailAndPassword,
   updateProfile,
-  sendPasswordResetEmail,
   signOut as firebaseSignOut,
   onAuthStateChanged,
   setPersistence,
   browserLocalPersistence,
   type User as FirebaseUser,
 } from "firebase/auth";
-import { doc, getDoc, setDoc } from "firebase/firestore";
-import { auth, db } from "@/services/firebase/config";
+import { doc, getDoc, setDoc, updateDoc } from "firebase/firestore";
+import { getFunctions, httpsCallable } from "firebase/functions";
+import { app, auth, db } from "@/services/firebase/config";
 import { UserProfile, UserRole, availableRolesFor, bootstrapRoleFor } from "./rbac";
 import type { AuthService, SignInRequest, SignInOutcome, SignUpRequest, SignUpOutcome, StoredSession } from "./authService";
 import { NotificationService } from "@/services/notifications/NotificationService";
+import { logWarn } from "@/lib/logger";
 
 /**
  * Firebase Authentication implementation of `AuthService`.
  *
- * Credentials live in Firebase, with persistent browser storage (survives tab/browser closure).
- * A local session cache in localStorage ensures instant, zero-flicker dashboard loading
- * on refresh and navigation.
+ * Staff sign in with email and password. Students sign in with name + class through the
+ * studentLogin Cloud Function, which matches the class roster and returns a sign-in token.
+ * A local session cache gives instant loading on refresh; Firebase stays the authority.
  */
 
 const ACTIVE_ROLE_KEY = "olympiad_active_role_v1";
@@ -28,65 +30,35 @@ const SESSION_CACHE_KEY = "olympiad_cached_session_v1";
 
 const MESSAGES = {
   empty: "Enter your email and password to continue.",
-  "unknown-email": "We do not recognise that email address.",
-  "wrong-password": "That password is not correct.",
-  "role-not-permitted": "This account is not permitted to sign in with that role.",
+  "unknown-email": "We don't recognise that email and password. Check both and try again.",
+  "wrong-password": "We don't recognise that email and password. Check both and try again.",
+  "too-many": "Too many attempts. Wait a few minutes, or reset your password.",
+  "role-not-permitted": "This account can't open that part of the dashboard.",
+  pending: "Your teacher account is waiting for approval. You'll get an email as soon as it's approved.",
+  rejected: "Your teacher account request wasn't approved. Contact your school's Olympiad coordinator.",
+  suspended: "This account is switched off. Contact your school's Olympiad coordinator.",
+  network: "Can't reach the server. Check your internet connection and try again.",
 } as const;
 
-/** Firebase deliberately blurs "no such user" and "wrong password" to resist probing. */
-function mapAuthError(code: string): keyof typeof MESSAGES {
-  switch (code) {
-    case "auth/invalid-email":
-    case "auth/user-not-found":
-      return "unknown-email";
-    case "auth/wrong-password":
-    case "auth/invalid-credential":
-    case "auth/too-many-requests":
-      return "wrong-password";
-    default:
-      return "wrong-password";
-  }
+type FailCode = Extract<SignInOutcome, { ok: false }>["code"];
+
+function mapAuthError(code: string): FailCode {
+  if (code === "auth/too-many-requests") return "too-many";
+  if (code === "auth/network-request-failed") return "network";
+  // Firebase blurs "no such user" and "wrong password" to resist probing, and so do we.
+  return "wrong-password";
 }
 
-const isRole = (v: unknown): v is UserRole =>
-  v === "SUPER_ADMIN" || v === "TEACHER" || v === "STUDENT";
+const isRole = (v: unknown): v is UserRole => v === "SUPER_ADMIN" || v === "TEACHER" || v === "STUDENT";
 
-const PRESET_ACCOUNTS: Record<
-  string,
-  { name: string; role: UserRole; grade?: number; schoolName?: string; defaultPass?: string }
-> = {
-  "demostudent1@olympiad.org": {
-    name: "DemoStudent1",
-    role: "STUDENT",
-    grade: 6,
-    schoolName: "Cambridge Court International School (CCIS)",
-    defaultPass: "student123",
-  },
-  "demostudent2@olympiad.org": {
-    name: "DemoStudent2",
-    role: "STUDENT",
-    grade: 6,
-    schoolName: "Cambridge Court International School (CCIS)",
-    defaultPass: "student123",
-  },
-  "demostudent3@olympiad.org": {
-    name: "DemoStudent3",
-    role: "STUDENT",
-    grade: 6,
-    schoolName: "Cambridge Court International School (CCIS)",
-    defaultPass: "student123",
-  },
-  "pa1@skillizee.io": {
-    name: "Chirag Gour",
-    role: "SUPER_ADMIN",
-    schoolName: "National Olympiad Council",
-  },
-  "aarna@cambridgecourtgroup.com": {
-    name: "Aarna",
-    role: "SUPER_ADMIN",
-    schoolName: "Cambridge Court Group",
-  },
-};
+const callable = <I, O>(name: string) => httpsCallable<I, O>(getFunctions(app ?? undefined, "asia-south1"), name);
+
+/** The server's own message for a failed callable, or a fallback when the network failed. */
+function callableMessage(err: unknown, fallback: string): string {
+  const e = err as { code?: string; message?: string };
+  if (e?.code === "functions/unavailable" || e?.code === "functions/internal" || !e?.message || e.message === "internal") return fallback;
+  return e.message;
+}
 
 export class FirebaseAuthService implements AuthService {
   constructor() {
@@ -117,7 +89,7 @@ export class FirebaseAuthService implements AuthService {
     try {
       localStorage.setItem(SESSION_CACHE_KEY, JSON.stringify(session));
     } catch {
-      // quota or private mode fallback
+      // quota or private mode: the session still works, it just isn't cached
     }
   }
 
@@ -150,60 +122,46 @@ export class FirebaseAuthService implements AuthService {
     }
   }
 
-  /** The signed-in user's profile, preferring the token claim over the user document. */
+  /** The signed-in user's profile: token claim first, then the /users document, then the founding list. */
   private async profileFor(user: FirebaseUser): Promise<UserProfile> {
     let role: UserRole = "STUDENT";
     let claimed = false;
     let documented = false;
-    let name = user.displayName ?? "";
-    let schoolName: string | undefined;
-    let grade: number | string | undefined;
-    let section: string | undefined;
-
+    let classKey: string | undefined;
     try {
       const token = await user.getIdTokenResult();
       if (isRole(token.claims.role)) {
         role = token.claims.role;
         claimed = true;
       }
+      if (typeof token.claims.classKey === "string") classKey = token.claims.classKey;
     } catch {
       // Fall through to the user document.
     }
 
+    let data: Partial<UserProfile> = {};
     if (db) {
       try {
         const snap = await getDoc(doc(db, "users", user.uid));
         if (snap.exists()) {
-          const data = snap.data() as Partial<UserProfile>;
-          // The verified claim wins; the document (which its owner can write) only
-          // supplies a role when no claim has been issued.
+          data = snap.data() as Partial<UserProfile>;
           if (isRole(data.role) && !claimed) {
             role = data.role;
             documented = true;
           }
-          if (data.name) name = data.name;
-          schoolName = data.schoolName;
-          grade = data.grade;
-          section = data.section;
         }
       } catch {
-        // A denied or offline read must not block sign-in; the claim still governs.
-        // Without a claim, keep the role this device last verified for this same account
-        // rather than demoting a teacher or administrator to STUDENT on a network blip.
+        // A denied or offline read must not demote a teacher or admin on a network blip:
+        // keep the role this device last verified for this same account.
         const cached = this.getCachedSession();
         if (!claimed && cached?.profile.id === user.uid) {
           role = cached.profile.role;
           documented = true;
-          name = name || cached.profile.name;
-          schoolName = cached.profile.schoolName;
-          grade = cached.profile.grade;
-          section = cached.profile.section;
+          data = cached.profile;
         }
       }
     }
 
-    // Last resort: a founding administrator signing in before any claim or user
-    // document exists. Only ever *raises* a role that nothing else has assigned.
     if (!claimed && !documented) {
       const bootstrap = bootstrapRoleFor(user.email);
       if (bootstrap) role = bootstrap;
@@ -211,381 +169,239 @@ export class FirebaseAuthService implements AuthService {
 
     return {
       id: user.uid,
-      email: user.email ?? "",
-      name: name || (user.email ?? "").split("@")[0],
+      email: user.email ?? data.email ?? "",
+      name: data.name || user.displayName || (user.email ?? "").split("@")[0] || "Student",
       role,
-      schoolName,
-      grade,
-      ...(section ? { section } : {}),
-      createdAt: user.metadata.creationTime ?? new Date().toISOString(),
+      status: data.status ?? "active",
+      schoolName: data.schoolName,
+      grade: data.grade,
+      ...(data.section ? { section: data.section } : {}),
+      ...(classKey || data.classKey ? { classKey: classKey || data.classKey } : {}),
+      ...(data.classes ? { classes: data.classes } : {}),
+      ...(data.allClasses ? { allClasses: true } : {}),
+      createdAt: data.createdAt || user.metadata.creationTime || new Date().toISOString(),
     };
   }
 
-  /**
-   * Keeps `/users/{uid}` in step with the account, so staff screens can list people
-   * without a separate directory. Never writes the role — that is the claim's job, and
-   * the rules refuse a self-service role change anyway.
-   */
+  /** Records the sign-in. Founding administrators get their /users document on first sign-in. */
   private async touchUserDoc(profile: UserProfile) {
     if (!db) return;
+    const ref = doc(db, "users", profile.id);
     try {
-      const ref = doc(db, "users", profile.id);
       const snap = await getDoc(ref);
-      if (!snap.exists()) {
+      if (snap.exists()) {
+        await updateDoc(ref, { lastLoginAt: new Date().toISOString() });
+      } else if (profile.role === "SUPER_ADMIN") {
         await setDoc(ref, {
           id: profile.id,
           email: profile.email,
           name: profile.name,
           role: profile.role,
-          grade: profile.grade,
-          schoolName: profile.schoolName,
           status: "active",
           createdAt: profile.createdAt,
-          updatedAt: new Date().toISOString(),
+          lastLoginAt: new Date().toISOString(),
         });
       }
-    } catch {
-      // Best effort only.
+    } catch (err) {
+      logWarn("FIRESTORE_WRITE_FAILED", { operation: "users.touch" }, err);
     }
+  }
+
+  /** Signs out and explains, for accounts that exist but may not use the dashboard yet. */
+  private async refuseInactive(profile: UserProfile): Promise<SignInOutcome | null> {
+    const status = profile.status;
+    if (status !== "pending" && status !== "rejected" && status !== "suspended") return null;
+    if (auth) await firebaseSignOut(auth).catch(() => {});
+    this.clearCachedSession();
+    return { ok: false, code: status, message: MESSAGES[status] };
+  }
+
+  private startSession(profile: UserProfile, role: UserRole): StoredSession {
+    this.writeActiveRole(role);
+    const session: StoredSession = { profile, activeRole: role, issuedAt: new Date().toISOString() };
+    this.writeCachedSession(session);
+    return session;
   }
 
   async signIn({ email, password, role }: SignInRequest): Promise<SignInOutcome> {
-    if (!email?.trim() || !password) {
-      return { ok: false, code: "empty", message: MESSAGES.empty };
-    }
-    if (!auth) {
-      return { ok: false, code: "unknown-email", message: "Authentication is not configured." };
-    }
-
-    let user: FirebaseUser | null = null;
-    let normalizedEmail = email.trim().toLowerCase();
-
-    // Short aliases for the demo candidate accounts ("demostudent1", "student1", …).
-    const demo = /^(?:demo)?student([123])(?:@(?:olympiad\.org|skillizee\.io))?$/.exec(normalizedEmail);
-    if (demo) normalizedEmail = `demostudent${demo[1]}@olympiad.org`;
-
-    const preset = PRESET_ACCOUNTS[normalizedEmail];
-    // Only the demo *student* accounts are ever created or signed in automatically. Staff
-    // accounts are real accounts with their own passwords: auto-creating one would let
-    // anyone who knows the address register it — and inherit administrator rights.
-    const demoStudent = preset?.role === "STUDENT" ? preset : undefined;
-    const effectivePass = demoStudent && !password ? demoStudent.defaultPass || "student123" : password;
-
-    try {
-      await setPersistence(auth, browserLocalPersistence);
-      const credential = await signInWithEmailAndPassword(auth, normalizedEmail, effectivePass);
-      user = credential.user;
-    } catch (err: unknown) {
-      const errCode = (err as { code?: string })?.code || "";
-
-      // If user not found in Firebase and this is a preset demo student account, auto-provision in Firebase Auth
-      if (
-        demoStudent &&
-        (errCode === "auth/user-not-found" ||
-          errCode === "auth/invalid-credential" ||
-          errCode === "auth/invalid-login-credentials" ||
-          errCode === "auth/wrong-password")
-      ) {
-        try {
-          const credential = await createUserWithEmailAndPassword(auth, normalizedEmail, demoStudent.defaultPass || "student123");
-          user = credential.user;
-          await updateProfile(user, { displayName: demoStudent.name });
-          if (db) {
-            await setDoc(doc(db, "users", user.uid), {
-              id: user.uid,
-              email: normalizedEmail,
-              name: demoStudent.name,
-              role: demoStudent.role,
-              grade: demoStudent.grade,
-              schoolName: demoStudent.schoolName,
-              status: "active",
-              createdAt: new Date().toISOString(),
-            });
-          }
-        } catch {
-          // If creation also fails, fallback to local preset session below
-        }
-      }
-
-      if (!user) {
-        if (demoStudent) {
-          const mockProfile: UserProfile = {
-            id: `usr_${normalizedEmail.replace(/[^a-zA-Z0-9]/g, "_")}`,
-            email: normalizedEmail,
-            name: demoStudent.name,
-            role: "STUDENT",
-            grade: demoStudent.grade,
-            schoolName: demoStudent.schoolName,
-            status: "active",
-            createdAt: new Date().toISOString(),
-          };
-          // A demo student is always a student, whatever role was asked for.
-          this.writeActiveRole("STUDENT");
-          const session: StoredSession = { profile: mockProfile, activeRole: "STUDENT", issuedAt: new Date().toISOString() };
-          this.writeCachedSession(session);
-          return { ok: true, profile: mockProfile, activeRole: "STUDENT" };
-        }
-
-        const code = mapAuthError(errCode);
-        return { ok: false, code, message: MESSAGES[code] };
-      }
-    }
-
-    const profile = await this.profileFor(user);
-
-    // Authorization, not preference: an account may only open a role it is entitled to.
-    const entitled = availableRolesFor(profile.email, profile.role);
-    if (!entitled.includes(role)) {
-      await firebaseSignOut(auth);
-      this.clearCachedSession();
-      return {
-        ok: false,
-        code: "role-not-permitted",
-        message: MESSAGES["role-not-permitted"],
-      };
-    }
-
-    await this.touchUserDoc(profile);
-    this.writeActiveRole(role);
-
-    const session: StoredSession = { profile, activeRole: role, issuedAt: new Date().toISOString() };
-    this.writeCachedSession(session);
-
-    return { ok: true, profile, activeRole: role };
-  }
-
-  async signUp(request: SignUpRequest): Promise<SignUpOutcome> {
-    if (!request.email?.trim() || !request.password || !request.name?.trim()) {
-      return { ok: false, code: "empty", message: "Please fill in your name, email, and password." };
-    }
-    if (request.password.length < 6) {
-      return { ok: false, code: "weak-password", message: "Password must be at least 6 characters long." };
-    }
-    if (!auth) {
-      return { ok: false, code: "error", message: "Authentication service is unavailable." };
-    }
+    if (!email.trim() || !password) return { ok: false, code: "empty", message: MESSAGES.empty };
+    if (!auth) return { ok: false, code: "unknown-email", message: "Sign-in is not configured for this site." };
 
     let user: FirebaseUser;
     try {
       await setPersistence(auth, browserLocalPersistence);
-      const credential = await createUserWithEmailAndPassword(auth, request.email.trim(), request.password);
-      user = credential.user;
-      await updateProfile(user, { displayName: request.name.trim() });
-    } catch (err: any) {
-      const code = err?.code || "";
-      if (code === "auth/email-already-in-use") {
-        return { ok: false, code: "email-already-in-use", message: "An account with this email address already exists. Try signing in instead." };
-      }
-      if (code === "auth/invalid-email") {
-        return { ok: false, code: "invalid-email", message: "Please enter a valid email address." };
-      }
-      if (code === "auth/weak-password") {
-        return { ok: false, code: "weak-password", message: "Password is too weak. Please use at least 6 characters." };
-      }
-      return { ok: false, code: "error", message: err?.message || "Sign-up failed. Please check your details." };
+      user = (await signInWithEmailAndPassword(auth, email.trim().toLowerCase(), password)).user;
+    } catch (err: unknown) {
+      const code = mapAuthError((err as { code?: string })?.code || "");
+      return { ok: false, code, message: MESSAGES[code] };
     }
 
-    const profile: UserProfile = {
-      id: user.uid,
-      email: user.email ?? request.email.trim(),
-      name: request.name.trim(),
-      role: request.role,
-      status: "active",
-      schoolName: request.schoolName?.trim() || "",
-      grade: request.grade || (request.role === "STUDENT" ? 6 : undefined),
-      createdAt: new Date().toISOString(),
-    };
+    const profile = await this.profileFor(user);
+    const refused = await this.refuseInactive(profile);
+    if (refused) return refused;
 
-    // Save profile to Firestore
-    if (db) {
-      try {
-        await setDoc(doc(db, "users", user.uid), profile);
-      } catch (e) {
-        console.warn("[FirebaseAuthService] Firestore setDoc failed:", e);
-      }
+    // Authorization, not preference: an account may only open a role it is entitled to.
+    const opening = role ?? profile.role;
+    if (!availableRolesFor(profile.email, profile.role).includes(opening)) {
+      await firebaseSignOut(auth);
+      this.clearCachedSession();
+      return { ok: false, code: "role-not-permitted", message: MESSAGES["role-not-permitted"] };
     }
 
-    // Save session in cache and operating role
-    this.writeActiveRole(request.role);
-    const session: StoredSession = { profile, activeRole: request.role, issuedAt: new Date().toISOString() };
-    this.writeCachedSession(session);
-
-    // Notify Super Admin in real-time
-    NotificationService.addNotification({
-      type: "USER_REGISTERED",
-      title: `New ${request.role === "STUDENT" ? "Student" : "Teacher"} Registered`,
-      message: `${request.name} registered as a ${request.role === "STUDENT" ? `Student (Class ${request.grade || 6})` : "Teacher"}${request.schoolName ? ` · ${request.schoolName}` : ""}.`,
-      userName: request.name,
-      userEmail: request.email,
-      userRole: request.role,
-      grade: request.grade,
-      schoolName: request.schoolName,
-    }).catch(() => {});
-
-    return { ok: true, profile, activeRole: request.role };
+    await this.touchUserDoc(profile);
+    this.startSession(profile, opening);
+    return { ok: true, profile, activeRole: opening };
   }
 
-  async sendPasswordReset(email: string): Promise<{ ok: boolean; message: string }> {
-    if (!email?.trim()) {
-      return { ok: false, message: "Please enter your registered email address." };
+  async signInStudent(name: string, classKey: string): Promise<SignInOutcome> {
+    if (!name.trim() || !classKey) return { ok: false, code: "empty", message: "Type your name and choose your class." };
+    if (!auth) return { ok: false, code: "unknown-email", message: "Sign-in is not configured for this site." };
+    let token: string;
+    try {
+      token = (await callable<{ name: string; classKey: string }, { token: string }>("studentLogin")({ name, classKey })).data.token;
+    } catch (err) {
+      return { ok: false, code: "unknown-email", message: callableMessage(err, MESSAGES.network) };
     }
-    if (!auth) {
-      return { ok: false, message: "Authentication service is unavailable." };
+    try {
+      await setPersistence(auth, browserLocalPersistence);
+      const user = (await signInWithCustomToken(auth, token)).user;
+      const profile = await this.profileFor(user);
+      await this.touchUserDoc(profile);
+      this.startSession(profile, "STUDENT");
+      return { ok: true, profile, activeRole: "STUDENT" };
+    } catch (err) {
+      const code = mapAuthError((err as { code?: string })?.code || "");
+      return { ok: false, code: code === "network" ? "network" : "unknown-email", message: code === "network" ? MESSAGES.network : "Sign-in failed. Please try again." };
+    }
+  }
+
+  /** Teacher sign-up: creates a pending account and signs out until an administrator approves it. */
+  async signUp(request: SignUpRequest): Promise<SignUpOutcome> {
+    const email = request.email?.trim().toLowerCase();
+    const name = request.name?.trim();
+    if (!email || !request.password || !name) {
+      return { ok: false, code: "empty", message: "Fill in your name, email and password." };
+    }
+    if (request.password.length < 8) {
+      return { ok: false, code: "weak-password", message: "Use a password of at least 8 characters." };
+    }
+    if (!request.classes?.length) {
+      return { ok: false, code: "empty", message: "Choose at least one class you teach." };
+    }
+    if (!auth || !db) return { ok: false, code: "error", message: "Sign-up is not configured for this site." };
+
+    let user: FirebaseUser;
+    try {
+      user = (await createUserWithEmailAndPassword(auth, email, request.password)).user;
+      await updateProfile(user, { displayName: name });
+    } catch (err: unknown) {
+      const code = (err as { code?: string })?.code || "";
+      if (code === "auth/email-already-in-use") return { ok: false, code: "email-already-in-use", message: "An account with this email already exists. Sign in, or reset your password." };
+      if (code === "auth/invalid-email") return { ok: false, code: "invalid-email", message: "Enter a valid email address." };
+      if (code === "auth/weak-password" || code === "auth/password-does-not-meet-requirements") return { ok: false, code: "weak-password", message: "Choose a stronger password: at least 8 characters with letters and numbers." };
+      if (code === "auth/network-request-failed") return { ok: false, code: "error", message: MESSAGES.network };
+      return { ok: false, code: "error", message: "Sign-up failed. Please try again." };
     }
 
     try {
-      const redirectUrl = typeof window !== "undefined" ? `${window.location.origin}/login` : "https://the-olympiad-dashboard.web.app/login";
-      await sendPasswordResetEmail(auth, email.trim(), {
-        url: redirectUrl,
-        handleCodeInApp: false,
+      await setDoc(doc(db, "users", user.uid), {
+        id: user.uid,
+        email,
+        name,
+        role: "TEACHER",
+        status: "pending",
+        classes: request.classes,
+        schoolName: request.schoolName?.trim() || "",
+        ...(request.subject ? { subject: request.subject } : {}),
+        createdAt: new Date().toISOString(),
       });
-      return {
-        ok: true,
-        message: `Password reset instructions sent to ${email.trim()}. Please check your email inbox and click the reset button.`,
-      };
-    } catch (err: any) {
-      const code = err?.code || "";
-      if (code === "auth/user-not-found") {
-        return { ok: false, message: "No account found with this email address." };
-      }
-      if (code === "auth/invalid-email") {
-        return { ok: false, message: "Please enter a valid email address." };
-      }
-      return { ok: false, message: err?.message || "Failed to send password reset email. Please try again." };
+    } catch (err) {
+      // Without the request record nobody could approve this account: remove it so the email can be reused.
+      await user.delete().catch(() => {});
+      logWarn("FIRESTORE_WRITE_FAILED", { operation: "users.signup" }, err);
+      return { ok: false, code: "error", message: "Sign-up couldn't be saved. Please try again." };
+    }
+
+    await NotificationService.addNotification({
+      type: "USER_REGISTERED",
+      title: "Teacher waiting for approval",
+      message: `${name} asked for a teacher account (${request.classes.join(", ")}).`,
+      userName: name,
+      userEmail: email,
+      userRole: "TEACHER",
+      schoolName: request.schoolName,
+    }).catch(() => {});
+
+    await firebaseSignOut(auth).catch(() => {});
+    this.clearCachedSession();
+    return { ok: true, pending: true, message: MESSAGES.pending };
+  }
+
+  async sendPasswordReset(email: string): Promise<{ ok: boolean; message: string }> {
+    const clean = email.trim().toLowerCase();
+    if (!clean) return { ok: false, message: "Enter your registered email address." };
+    try {
+      await callable<{ email: string }, { ok: boolean }>("requestPasswordReset")({ email: clean });
+      return { ok: true, message: `If ${clean} has an account, a reset link is on its way. Check your inbox and spam folder.` };
+    } catch (err) {
+      return { ok: false, message: callableMessage(err, "Couldn't send the email right now. Please try again.") };
     }
   }
 
   async signOut(): Promise<void> {
     this.clearCachedSession();
-    if (auth) {
-      try {
-        await firebaseSignOut(auth);
-      } catch {
-        // ignore
-      }
-    }
+    if (auth) await firebaseSignOut(auth).catch(() => {});
+  }
+
+  private async sessionFor(user: FirebaseUser): Promise<StoredSession | null> {
+    const profile = await this.profileFor(user);
+    if (await this.refuseInactive(profile)) return null;
+    const stored = this.readActiveRole();
+    const entitled = availableRolesFor(profile.email, profile.role);
+    const activeRole = stored && entitled.includes(stored) ? stored : profile.role;
+    return this.startSession(profile, activeRole);
   }
 
   async restore(): Promise<StoredSession | null> {
-    if (!auth) {
-      return this.getCachedSession();
-    }
-
-    // 1. Wait for Firebase auth state resolution
+    if (!auth) return null;
     try {
-      if (typeof (auth as { authStateReady?: () => Promise<void> }).authStateReady === "function") {
-        await auth.authStateReady();
-      }
+      await auth.authStateReady();
     } catch {
-      // fallback to listener
+      // fall through to currentUser
     }
-
-    let user = auth.currentUser;
-
+    const user = auth.currentUser;
+    // Firebase restores a signed-in user from its own storage even offline, so no user means signed out.
     if (!user) {
-      user = await new Promise<FirebaseUser | null>((resolve) => {
-        const timer = setTimeout(() => resolve(null), 2500);
-        const stop = onAuthStateChanged(
-          auth!,
-          (u) => {
-            clearTimeout(timer);
-            stop();
-            resolve(u);
-          },
-          () => {
-            clearTimeout(timer);
-            stop();
-            resolve(null);
-          }
-        );
-      });
-    }
-
-    // Firebase restores a signed-in user from its own persistence even when offline, so
-    // "no user" here means signed out (or revoked). However, for active preset demo tester
-    // sessions, keep the session cached.
-    if (!user) {
-      const cached = this.getCachedSession();
-      if (
-        cached &&
-        (cached.profile.id.startsWith("usr_") ||
-          cached.profile.email.includes("demostudent") ||
-          cached.profile.email.includes("student123"))
-      ) {
-        return cached;
-      }
       this.clearCachedSession();
       return null;
     }
-
-    const profile = await this.profileFor(user);
-    const stored = this.readActiveRole();
-
-    // Re-check entitlement on restore
-    const entitled = availableRolesFor(profile.email, profile.role);
-    const activeRole = stored && entitled.includes(stored) ? stored : profile.role;
-    if (activeRole !== stored) this.writeActiveRole(activeRole);
-
-    const session: StoredSession = { profile, activeRole, issuedAt: new Date().toISOString() };
-    this.writeCachedSession(session);
-    return session;
+    return this.sessionFor(user);
   }
 
   async setActiveRole(role: UserRole): Promise<boolean> {
     const cached = this.getCachedSession();
-    if (auth?.currentUser) {
-      const profile = await this.profileFor(auth.currentUser);
-      const entitled = availableRolesFor(profile.email, profile.role);
-      if (!entitled.includes(role)) return false;
-      this.writeActiveRole(role);
-      if (cached) {
-        this.writeCachedSession({ ...cached, activeRole: role });
-      }
-      return true;
-    } else if (cached) {
-      const entitled = availableRolesFor(cached.profile.email, cached.profile.role);
-      if (!entitled.includes(role)) return false;
-      this.writeActiveRole(role);
-      this.writeCachedSession({ ...cached, activeRole: role });
-      return true;
-    }
-    return false;
+    const profile = auth?.currentUser ? await this.profileFor(auth.currentUser) : cached?.profile;
+    if (!profile || !availableRolesFor(profile.email, profile.role).includes(role)) return false;
+    this.writeActiveRole(role);
+    if (cached) this.writeCachedSession({ ...cached, activeRole: role });
+    return true;
   }
 
   onAuthStateChanged(callback: (session: StoredSession | null) => void): () => void {
     if (!auth) return () => {};
-
     return onAuthStateChanged(auth, async (user) => {
       if (!user) {
-        const cached = this.getCachedSession();
-        if (
-          cached &&
-          (cached.profile.id.startsWith("usr_") ||
-            cached.profile.email.includes("demostudent") ||
-            cached.profile.email.includes("student123"))
-        ) {
-          callback(cached);
-          return;
-        }
         this.clearCachedSession();
         callback(null);
         return;
       }
-
       try {
-        const profile = await this.profileFor(user);
-        const stored = this.readActiveRole();
-        const entitled = availableRolesFor(profile.email, profile.role);
-        const activeRole = stored && entitled.includes(stored) ? stored : profile.role;
-        const session: StoredSession = { profile, activeRole, issuedAt: new Date().toISOString() };
-        this.writeCachedSession(session);
-        callback(session);
+        callback(await this.sessionFor(user));
       } catch {
-        // preserve current session
+        // keep the current session on a transient failure
       }
     });
   }
 }
 
 export const firebaseAuthService = new FirebaseAuthService();
-

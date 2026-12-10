@@ -1,7 +1,9 @@
 import { IUserRepository } from "../interfaces/IUserRepository";
 import { UserProfile, UserRole } from "@/lib/auth/rbac";
 import { db } from "@/services/firebase/config";
-import { collection, doc, getDocs, getDoc, setDoc, deleteDoc } from "firebase/firestore";
+import { collection, doc, getDocs, getDoc, setDoc, updateDoc, deleteDoc, query, where, type Query } from "firebase/firestore";
+import { getViewer } from "@/lib/auth/viewer";
+import { classKeyOf, normName } from "@/lib/classes";
 import { LocalUserRepository } from "../local/LocalUserRepository";
 import { cached, invalidate, CACHE_TTL } from "../cache";
 import { logError, logWarn } from "@/lib/logger";
@@ -30,10 +32,24 @@ export class FirestoreUserRepository implements IUserRepository {
   async listUsers(role?: UserRole): Promise<UserProfile[]> {
     if (!db) return this.localFallback.listUsers(role);
     const firestore = db;
-    const users = await cached("users:all", CACHE_TTL.records, async () => {
+    const v = getViewer();
+    // A teacher lists only the students of her classes; a student lists nobody.
+    if (v?.role === "STUDENT" || (v?.role === "TEACHER" && role && role !== "STUDENT")) return [];
+    const base = collection(firestore, "users");
+    let queries: Query[] = [base];
+    if (v?.role === "TEACHER") {
+      const students = query(base, where("role", "==", "STUDENT"));
+      if (v.allClasses) queries = [students];
+      else {
+        // Firestore's "in" takes at most 30 values per query.
+        queries = [];
+        for (let i = 0; i < v.classes.length; i += 30) queries.push(query(students, where("classKey", "in", v.classes.slice(i, i + 30))));
+      }
+    }
+    const users = await cached(`users:${v?.uid ?? "-"}`, CACHE_TTL.records, async () => {
       try {
-        const snap = await getDocs(collection(firestore, "users"));
-        return snap.docs.map((d) => d.data() as UserProfile);
+        const snaps = await Promise.all(queries.map((q) => getDocs(q)));
+        return snaps.flatMap((snap) => snap.docs.map((d) => ({ ...(d.data() as UserProfile), id: d.id })));
       } catch (e) {
         logError("FIRESTORE_QUERY_FAILED", { operation: "listUsers" }, e);
         throw e;
@@ -43,15 +59,31 @@ export class FirestoreUserRepository implements IUserRepository {
   }
 
   async saveUser(user: UserProfile): Promise<void> {
+    if (user.role === "STUDENT") {
+      // The roster sign-in matches on these two fields; keep them in step with name and class.
+      const classKey = classKeyOf(user.grade ?? "", user.section);
+      user = { ...user, ...(classKey ? { classKey } : {}), nameKey: normName(user.name) } as UserProfile;
+    }
     if (db) {
       try {
-        await setDoc(doc(db, "users", user.id), user);
+        await setDoc(doc(db, "users", user.id), stripUndefined(user));
       } catch (e) {
         logError("FIRESTORE_WRITE_FAILED", { operation: "saveUser", id: user.id }, e);
         throw e;
       }
     }
     await this.localFallback.saveUser(user);
+    invalidate("users:");
+  }
+
+  async updateUser(id: string, patch: Partial<UserProfile>): Promise<void> {
+    if (!db) return this.localFallback.updateUser(id, patch);
+    try {
+      await updateDoc(doc(db, "users", id), { ...stripUndefined(patch), updatedAt: new Date().toISOString() });
+    } catch (e) {
+      logError("FIRESTORE_WRITE_FAILED", { operation: "updateUser", id }, e);
+      throw e;
+    }
     invalidate("users:");
   }
 
@@ -72,4 +104,9 @@ export class FirestoreUserRepository implements IUserRepository {
     const users = await this.listUsers(role);
     return users.length;
   }
+}
+
+/** Firestore rejects undefined values. */
+function stripUndefined<T extends object>(o: T): T {
+  return Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
 }

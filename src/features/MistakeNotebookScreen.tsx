@@ -735,7 +735,7 @@ export default function MistakeNotebookScreen() {
               className="h-10 px-5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs flex items-center gap-2 transition-all cursor-pointer"
             >
               <Zap className="w-4 h-4 text-amber-500" />
-              <span>Try a Demo 5-Question Drill</span>
+              <span>Practise 5 questions</span>
             </button>
           </div>
         </div>

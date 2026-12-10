@@ -42,11 +42,15 @@ import { ExamLockService, MAX_ATTEMPT_CHOICES } from "@/services/exam/ExamLockSe
 
 import { studentCode } from "@/lib/students/roster";
 
-/** The classes a paper may be assigned to: its own class plus any it was opened to. */
-const classesFor = (exam: Exam) => {
-  const own = Number(exam.grade) || 6;
-  return Array.from(new Set([own, ...ExamLockService.getVisibleClasses(exam.id, own)])).sort((a, b) => a - b);
-};
+/** "6A" → 6. */
+const gradeOfKey = (key: string) => Number(/^\d{1,2}/.exec(key)?.[0]) || 0;
+
+/** Whether this teacher opened the paper to any section of a grade. */
+const openToGrade = (examId: string, grade: number) =>
+  ExamLockService.getVisibleClasses(examId).some((k) => gradeOfKey(k) === grade);
+
+/** Grades this teacher teaches, from her classes. */
+const myGrades = () => Array.from(new Set(ExamLockService.myClasses().map(gradeOfKey).filter(Boolean))).sort((a, b) => a - b);
 
 type MainViewTab = "table" | "access_control" | "catalogue";
 type SubjectTabKey = "all" | "math" | "english" | "gk";
@@ -149,11 +153,8 @@ export default function ExamsScreen() {
 
   const handleToggleLock = (examId: string) => runLockChange(() => ExamLockService.toggleExamLocked(examId));
 
-  const handleToggleClass = (examId: string, classNum: number, defaultGrade?: number) =>
-    runLockChange(() => ExamLockService.toggleExamClass(examId, classNum, defaultGrade || 6));
-
-  const handleSetAllClasses = (examId: string, classes: number[]) =>
-    runLockChange(() => ExamLockService.setVisibleClasses(examId, classes));
+  const handleToggleClass = (examId: string, classKey: string) =>
+    runLockChange(() => ExamLockService.toggleExamClass(examId, classKey));
 
   // Alignment Handlers
   const handleOpenAlignModal = (exam: Exam) => {
@@ -251,15 +252,15 @@ export default function ExamsScreen() {
   const lockedCount = Math.max(0, exams.length - unlockedCount);
 
   const class6Count = useMemo(() => {
-    return exams.filter((e) => ExamLockService.isExamVisibleToClass(e.id, 6, Number(e.grade) || 6) && !ExamLockService.isExamLocked(e.id)).length;
+    return exams.filter((e) => openToGrade(e.id, 6)).length;
   }, [exams, lockVersion]);
 
   const class7Count = useMemo(() => {
-    return exams.filter((e) => ExamLockService.isExamVisibleToClass(e.id, 7, Number(e.grade) || 6) && !ExamLockService.isExamLocked(e.id)).length;
+    return exams.filter((e) => openToGrade(e.id, 7)).length;
   }, [exams, lockVersion]);
 
   const class8Count = useMemo(() => {
-    return exams.filter((e) => ExamLockService.isExamVisibleToClass(e.id, 8, Number(e.grade) || 6) && !ExamLockService.isExamLocked(e.id)).length;
+    return exams.filter((e) => openToGrade(e.id, 8)).length;
   }, [exams, lockVersion]);
 
   // Subject splits
@@ -281,10 +282,7 @@ export default function ExamsScreen() {
         (e.subtitle && e.subtitle.toLowerCase().includes(searchTerm.toLowerCase())) ||
         (e.description && e.description.toLowerCase().includes(searchTerm.toLowerCase()));
 
-      const visibleClasses = ExamLockService.getVisibleClasses(e.id, Number(e.grade) || 6);
-      const matchesClass =
-        classFilter === "all" ||
-        visibleClasses.includes(Number(classFilter));
+      const matchesClass = classFilter === "all" || openToGrade(e.id, Number(classFilter));
 
       const isLocked = ExamLockService.isExamLocked(e.id);
       const matchesStatus =
@@ -297,7 +295,7 @@ export default function ExamsScreen() {
   }, [exams, mathExams, englishExams, gkExams, activeSubjectTab, searchTerm, classFilter, statusFilter, lockVersion]);
 
   // Only students of the paper's class(es) can be assigned to it.
-  const alignClasses = useMemo(() => (aligningExam ? classesFor(aligningExam) : []), [aligningExam, lockVersion]);
+  const alignClasses = useMemo(() => (aligningExam ? myGrades() : []), [aligningExam, lockVersion]);
   const modalFilteredStudents = useMemo(() => {
     return onboardedStudents.filter((s) => {
       const grade = Number(s.grade) || 6;
@@ -563,7 +561,7 @@ export default function ExamsScreen() {
                 <tbody className="divide-y divide-[#E1E7EF] text-[#182338]">
                   {filteredExams.map((exam) => {
                     const isLocked = ExamLockService.isExamLocked(exam.id);
-                    const visibleClasses = ExamLockService.getVisibleClasses(exam.id, Number(exam.grade) || 6);
+                    const visibleClasses = ExamLockService.getVisibleClasses(exam.id);
                     const assignedStudents = ExamLockService.getAssignedStudents(exam.id);
                     const count = exam.questionIds?.length || exam.totalQuestions || 50;
                     const badge = SUBJECT_BADGE[subjectOf(exam)];
@@ -642,11 +640,25 @@ export default function ExamsScreen() {
                               📅 Due: {ExamLockService.getDueDate(exam.id)}
                             </span>
                           )}
-                          <span className="block text-[10px] text-slate-500 font-medium mt-0.5">
-                            {ExamLockService.getMaxAttempts(exam.id) === null
-                              ? "Unlimited attempts"
-                              : `${ExamLockService.getMaxAttempts(exam.id)} attempt${ExamLockService.getMaxAttempts(exam.id) === 1 ? "" : "s"}`}
-                          </span>
+                          <label className="mt-1 flex items-center justify-center gap-1 text-[10px] text-slate-600 font-semibold">
+                            <span>Retakes:</span>
+                            <select
+                              aria-label={`Retakes for ${exam.title}`}
+                              value={ExamLockService.getMaxAttempts(exam.id) ?? "unlimited"}
+                              onChange={(e) =>
+                                runLockChange(() =>
+                                  ExamLockService.setMaxAttempts(exam.id, e.target.value === "unlimited" ? null : Number(e.target.value))
+                                )
+                              }
+                              className="h-6 px-1 rounded-md border border-slate-300 bg-white text-[10.5px] font-bold text-slate-800"
+                            >
+                              <option value="1">No retake (1 sitting)</option>
+                              {Array.from({ length: MAX_ATTEMPT_CHOICES - 1 }, (_, i) => i + 2).map((n) => (
+                                <option key={n} value={n}>{n} sittings</option>
+                              ))}
+                              <option value="unlimited">Unlimited</option>
+                            </select>
+                          </label>
                         </td>
 
                         <td className="py-3 px-3.5 text-right whitespace-nowrap">
@@ -698,14 +710,14 @@ export default function ExamsScreen() {
               Managing Candidate Access for {filteredExams.length} Examination Papers
             </span>
             <span className="text-xs text-slate-500 font-medium">
-              Click class pills [6, 7, 8] or lock switches to update permissions instantly.
+              Click a class to open or close the paper for it. Only your own settings change.
             </span>
           </div>
 
           <div className="space-y-3">
             {filteredExams.map((exam, idx) => {
               const isLocked = ExamLockService.isExamLocked(exam.id);
-              const visibleClasses = ExamLockService.getVisibleClasses(exam.id, Number(exam.grade) || 6);
+              const visibleClasses = ExamLockService.getVisibleClasses(exam.id);
               const count = exam.questionIds?.length || exam.totalQuestions || 50;
 
               return (
@@ -752,15 +764,19 @@ export default function ExamsScreen() {
 
                     {/* Middle: Class Selector Matrix */}
                     <div className="flex items-center gap-2 shrink-0 bg-slate-50 p-2 rounded-xl border border-slate-200">
-                      <span className="text-[11px] font-bold text-slate-500 uppercase px-1">Allowed Classes:</span>
-                      {[6, 7, 8].map((c) => {
+                      <span className="text-[11px] font-bold text-slate-500 uppercase px-1">Open to:</span>
+                      {ExamLockService.myClasses().length === 0 && (
+                        <span className="text-[11px] text-slate-500 px-1">No classes on your account</span>
+                      )}
+                      {ExamLockService.myClasses().map((c) => {
                         const active = visibleClasses.includes(c);
                         return (
                           <button
                             key={c}
                             type="button"
-                            onClick={() => handleToggleClass(exam.id, c, Number(exam.grade) || 6)}
-                            className={`w-9 h-9 rounded-lg font-bold text-xs flex items-center justify-center transition-all cursor-pointer border ${
+                            aria-pressed={active}
+                            onClick={() => handleToggleClass(exam.id, c)}
+                            className={`min-w-9 h-9 px-2 rounded-lg font-bold text-xs flex items-center justify-center transition-all cursor-pointer border ${
                               active
                                 ? "bg-[#2468B2] text-white border-[#2468B2] shadow-2xs"
                                 : "bg-white text-slate-400 border-slate-200 hover:text-slate-700 hover:bg-slate-100"
@@ -827,7 +843,7 @@ export default function ExamsScreen() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {filteredExams.map((exam) => {
             const isLocked = ExamLockService.isExamLocked(exam.id);
-            const visibleClasses = ExamLockService.getVisibleClasses(exam.id, Number(exam.grade) || 6);
+            const visibleClasses = ExamLockService.getVisibleClasses(exam.id);
             const count = exam.questionIds?.length || exam.totalQuestions || 50;
 
             return (

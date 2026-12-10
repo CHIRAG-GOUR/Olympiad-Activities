@@ -17,13 +17,17 @@ import { FirebaseAuthService } from "./firebaseAuthService";
 export interface SignInRequest {
   email: string;
   password: string;
-  /** Which experience to open. Must be one the account is entitled to. */
-  role: UserRole;
+  /** Which experience to open; defaults to the account's own role. Must be one it is entitled to. */
+  role?: UserRole;
 }
 
 export type SignInOutcome =
   | { ok: true; profile: UserProfile; activeRole: UserRole }
-  | { ok: false; code: "empty" | "unknown-email" | "wrong-password" | "role-not-permitted"; message: string };
+  | {
+      ok: false;
+      code: "empty" | "unknown-email" | "wrong-password" | "too-many" | "network" | "role-not-permitted" | "pending" | "rejected" | "suspended";
+      message: string;
+    };
 
 export interface StoredSession {
   /** The account as issued, carrying its assigned role. */
@@ -33,22 +37,25 @@ export interface StoredSession {
   issuedAt: string;
 }
 
+/** Teacher sign-up. Students never sign up: they come from the class roster. */
 export interface SignUpRequest {
   email: string;
   password: string;
   name: string;
-  role: "STUDENT" | "TEACHER";
+  /** Classes she teaches, e.g. ["6A", "6B"]. */
+  classes: string[];
   schoolName?: string;
-  grade?: number | string;
   subject?: string;
 }
 
 export type SignUpOutcome =
-  | { ok: true; profile: UserProfile; activeRole: UserRole }
+  | { ok: true; pending: true; message: string }
   | { ok: false; code: "empty" | "email-already-in-use" | "weak-password" | "invalid-email" | "error"; message: string };
 
 export interface AuthService {
   signIn(request: SignInRequest): Promise<SignInOutcome>;
+  /** Student sign-in: name + class, matched against the class roster. */
+  signInStudent(name: string, classKey: string): Promise<SignInOutcome>;
   signUp(request: SignUpRequest): Promise<SignUpOutcome>;
   signOut(): Promise<void>;
   sendPasswordReset(email: string): Promise<{ ok: boolean; message: string }>;
@@ -74,6 +81,9 @@ class UnconfiguredAuthService implements AuthService {
       message:
         "Sign-in is unavailable because Firebase is not configured for this deployment.",
     };
+  }
+  async signInStudent(): Promise<SignInOutcome> {
+    return this.signIn();
   }
   async signUp(): Promise<SignUpOutcome> {
     return {

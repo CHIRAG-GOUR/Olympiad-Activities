@@ -12,11 +12,13 @@ test("the login page offers no staff quick-login and shows no staff password", (
   assert.doesNotMatch(page, /REMOVED/);
 });
 
-test("only demo students are ever created or signed in automatically", () => {
+test("no built-in accounts: nothing is signed in or created automatically", () => {
   const auth = src("src/lib/auth/firebaseAuthService.ts");
-  assert.match(auth, /const demoStudent = preset\?\.role === "STUDENT" \? preset : undefined;/);
-  assert.doesNotMatch(auth, /createUserWithEmailAndPassword\(auth, normalizedEmail, preset\./);
-  assert.doesNotMatch(auth, /defaultPass: "REMOVED"/);
+  assert.doesNotMatch(auth, /PRESET_ACCOUNTS|demostudent|defaultPass|student123/i);
+  // The only account creation is a teacher's own sign-up request, and it is created pending.
+  assert.equal((auth.match(/createUserWithEmailAndPassword\(/g) ?? []).length, 1);
+  assert.match(auth, /status: "pending"/);
+  assert.doesNotMatch(src("src/components/auth/LoginExperience.tsx"), /demo|1-click|quick ?login/i);
 });
 
 test("an address without an account is not a founding administrator", () => {

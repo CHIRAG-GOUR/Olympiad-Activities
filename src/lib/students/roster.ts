@@ -1,20 +1,23 @@
 /**
- * Reading a class roster (CSV or Excel rows) into student accounts to create.
+ * Reading a class roster (CSV or Excel rows) into students to add.
+ *
+ * Students sign in with name + class, so a roster needs only Name, Class and Section;
+ * email is optional.
  *
  * Accepts the headings people actually use ("Student Name", "E-mail", "Std", "Div"…) and
  * class written as 6, "Class 6", "6th" or "VI". Every problem is reported against its row
  * so a teacher can fix the file rather than guess.
  */
 
+import { normName } from "@/lib/classes";
+
 export interface RosterEntry {
   /** 1-based row number in the sheet, counting the heading row as 1. */
   row: number;
   name: string;
-  email: string;
+  email?: string;
   grade: number;
   section: string;
-  /** Password from the sheet, if one was given; otherwise one is generated. */
-  password?: string;
   schoolName?: string;
 }
 
@@ -33,7 +36,6 @@ const HEADINGS: Record<keyof Omit<RosterEntry, "row">, string[]> = {
   email: ["email", "e-mail", "email address", "email id", "mail", "student email"],
   grade: ["class", "grade", "std", "standard", "class number"],
   section: ["section", "sec", "div", "division"],
-  password: ["password", "pass", "temporary password"],
   schoolName: ["school", "school name"],
 };
 
@@ -81,28 +83,26 @@ export function parseRoster(rows: Record<string, unknown>[], defaults: { schoolN
 
     const issues: string[] = [];
     if (!name) issues.push("name is missing");
-    if (!email) issues.push("email is missing");
-    else if (!EMAIL.test(email)) issues.push(`"${email}" is not a valid email`);
+    if (email && !EMAIL.test(email)) issues.push(`"${email}" is not a valid email`);
     const grade = parseClass(byField.grade);
     if (grade === null) issues.push(`class "${String(byField.grade ?? "").trim() || "(blank)"}" must be 1–12`);
     const section = parseSection(byField.section);
     if (section === null) issues.push(`section "${String(byField.section).trim()}" should be a letter like A`);
-    const password = String(byField.password ?? "").trim();
-    if (password && password.length < 6) issues.push("password must be at least 6 characters");
-    if (email && seen.has(email)) issues.push(`same email as row ${seen.get(email)}`);
+    // Students sign in by name within their class, so two identical names in one class can't both sign in.
+    const who = `${grade}${section}|${normName(name)}`;
+    if (seen.has(who)) issues.push(`same name and class as row ${seen.get(who)}: add something to tell them apart, e.g. a middle name`);
 
     if (issues.length) {
       problems.push({ row, message: issues.join("; ") });
       return;
     }
-    seen.set(email, row);
+    seen.set(who, row);
     entries.push({
       row,
       name,
-      email,
+      ...(email ? { email } : {}),
       grade: grade!,
       section: section!,
-      ...(password ? { password } : {}),
       ...(String(byField.schoolName ?? "").trim() || defaults.schoolName
         ? { schoolName: String(byField.schoolName ?? "").trim() || defaults.schoolName }
         : {}),
@@ -112,21 +112,7 @@ export function parseRoster(rows: Record<string, unknown>[], defaults: { schoolN
   return { entries, problems };
 }
 
-/** Easy-to-type password with no look-alike characters (0/O, 1/l/I). */
-const secureRandom = () => {
-  const c = (globalThis as { crypto?: Crypto }).crypto;
-  return c?.getRandomValues ? c.getRandomValues(new Uint32Array(1))[0] / 4294967296 : Math.random();
-};
-
-export function generateStudentPassword(random: () => number = secureRandom): string {
-  const letters = "abcdefghjkmnpqrstuvwxyz";
-  const caps = "ABCDEFGHJKMNPQRSTUVWXYZ";
-  const digits = "23456789";
-  const pick = (set: string) => set[Math.floor(random() * set.length)];
-  return `${pick(caps)}${pick(letters)}${pick(letters)}${pick(letters)}-${pick(digits)}${pick(digits)}${pick(digits)}${pick(digits)}`;
-}
-
-/** Student ID shown to staff and on login cards: class, section, then a stable code. */
+/** Student ID shown to staff: class, section, then a stable code. */
 export function studentCode(s: { id: string; grade?: number | string; section?: string }): string {
   const cls = `${Number(s.grade) || 6}${s.section ? s.section.toUpperCase() : ""}`;
   return `C${cls}-${s.id.replace(/[^a-zA-Z0-9]/g, "").slice(0, 6).toUpperCase()}`;
@@ -134,6 +120,6 @@ export function studentCode(s: { id: string; grade?: number | string; section?: 
 
 /** A blank roster to fill in. */
 export const ROSTER_TEMPLATE_ROWS = [
-  { Name: "Aarav Sharma", Email: "aarav.sharma@example.com", Class: 6, Section: "A" },
-  { Name: "Diya Patel", Email: "diya.patel@example.com", Class: 6, Section: "B" },
+  { Name: "Aarav Sharma", Class: 6, Section: "A" },
+  { Name: "Diya Patel", Class: 6, Section: "B" },
 ];

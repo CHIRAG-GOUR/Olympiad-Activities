@@ -26,7 +26,7 @@ export function homeFor(role: UserRole | undefined | null): string {
 
 /** Routes reachable without a session. */
 export function isPublicRoute(pathname: string): boolean {
-  return pathname === LOGIN_ROUTE || pathname.startsWith(`${LOGIN_ROUTE}/`);
+  return pathname === LOGIN_ROUTE || pathname.startsWith(`${LOGIN_ROUTE}/`) || pathname === "/reset-password";
 }
 
 /**

@@ -1,61 +1,52 @@
 "use client";
 
-import { db, auth, isRealFirebaseConfigured } from "@/services/firebase/config";
-import { doc, setDoc, onSnapshot, collection, type Unsubscribe } from "firebase/firestore";
-import { onAuthStateChanged } from "firebase/auth";
+import { db, isRealFirebaseConfigured } from "@/services/firebase/config";
+import { doc, setDoc, onSnapshot, collection, query, where, type Unsubscribe } from "firebase/firestore";
 import { logError, logWarn } from "@/lib/logger";
+import { getViewer, onViewerChange, seesAllClasses } from "@/lib/auth/viewer";
+import { fetchClasses } from "@/lib/classes";
 import {
   MAX_ATTEMPT_CHOICES,
   normalizeMaxAttempts,
-  isAssigned,
-  canStudentAccess,
+  grantsFor,
+  attemptLimitFrom,
   type AssignedStudent,
   type StudentIdentity,
+  type PaperGrant,
 } from "@/lib/exam/access";
 
 export { MAX_ATTEMPT_CHOICES, normalizeMaxAttempts };
-export type { AssignedStudent, StudentIdentity };
+export type { AssignedStudent, StudentIdentity, PaperGrant };
 
-const STORAGE_LOCKS_KEY = "olympiad_exam_locks_v3";
-const STORAGE_CLASSES_KEY = "olympiad_exam_classes_v3";
-const STORAGE_STUDENTS_KEY = "olympiad_exam_students_v3";
-const STORAGE_ASSIGNMENTS_KEY = "olympiad_exam_assignments_v1";
-const STORAGE_ATTEMPTS_KEY = "olympiad_exam_max_attempts_v1";
-const STORAGE_COHORTS_KEY = "olympiad_exam_cohorts_v1";
-const STORAGE_DUE_DATES_KEY = "olympiad_exam_due_dates_v1";
+const GRANT_CACHE = "olympiad_grants_v1:";
 
-export interface ExamAccessConfig {
-  examId: string;
-  isLocked: boolean;
-  visibleClasses: number[];
-  assignedStudentIds?: string[];
-  assignedStudents?: AssignedStudent[];
-  assignedCohorts?: string[];
-  dueDate?: string | null;
-  /** Sittings allowed per student; absent or null means unlimited. */
-  maxAttempts?: number | null;
-  updatedAt?: string;
-}
-
+/**
+ * Paper access, per teacher.
+ *
+ * Each teacher has her own setting per paper in `exam_access/<teacherUid>__<examId>`:
+ * which of her classes it is open to, which students she allowed by name, how many
+ * sittings, and a due date. Two teachers sharing a class never touch each other's settings.
+ *
+ * - A teacher (or admin) listens to her own settings and changes them.
+ * - A student listens to the settings that open a paper to her class or to her by name.
+ *   A paper with no such setting is closed to her.
+ */
 class ExamLockServiceClass {
-  private listeners: Set<() => void> = new Set();
-  private lockState: Record<string, boolean> = {};
-  private classState: Record<string, number[]> = {};
-  private studentState: Record<string, string[]> = {};
-  private assignmentState: Record<string, AssignedStudent[]> = {};
-  private attemptState: Record<string, number | null> = {};
-  private cohortState: Record<string, string[]> = {};
-  private dueDateState: Record<string, string | null> = {};
-  private initialized = false;
-  private snapshotUnsub: Unsubscribe | null = null;
-  private readyResolve: (() => void) | null = null;
-  /** Settles once the server's lock state has been received (or could not be). */
-  private readyPromise: Promise<void> = new Promise((r) => (this.readyResolve = r));
+  private listeners = new Set<() => void>();
+  /** Staff: my settings, by examId. */
+  private mine = new Map<string, PaperGrant>();
+  /** Student: settings that open papers to me, by document id. */
+  private grants = new Map<string, PaperGrant>();
+  private classKeys: string[] = [];
+  private unsubs: Unsubscribe[] = [];
   private ready = false;
+  private readyResolve: (() => void) | null = null;
+  private readyPromise: Promise<void> = new Promise((r) => (this.readyResolve = r));
 
   constructor() {
     if (typeof window !== "undefined") {
-      this.init();
+      onViewerChange(() => this.connect());
+      this.connect();
     }
   }
 
@@ -65,90 +56,121 @@ class ExamLockServiceClass {
     this.readyResolve?.();
   }
 
-  private init() {
-    if (this.initialized) return;
-    this.initialized = true;
+  private resetReady() {
+    this.ready = false;
+    this.readyPromise = new Promise((r) => (this.readyResolve = r));
+  }
 
-    try {
-      const rawLocks = localStorage.getItem(STORAGE_LOCKS_KEY);
-      if (rawLocks) this.lockState = JSON.parse(rawLocks);
-
-      const rawClasses = localStorage.getItem(STORAGE_CLASSES_KEY);
-      if (rawClasses) this.classState = JSON.parse(rawClasses);
-
-      const rawStudents = localStorage.getItem(STORAGE_STUDENTS_KEY);
-      if (rawStudents) this.studentState = JSON.parse(rawStudents);
-
-      const rawAssignments = localStorage.getItem(STORAGE_ASSIGNMENTS_KEY);
-      if (rawAssignments) this.assignmentState = JSON.parse(rawAssignments);
-
-      const rawAttempts = localStorage.getItem(STORAGE_ATTEMPTS_KEY);
-      if (rawAttempts) this.attemptState = JSON.parse(rawAttempts);
-
-      const rawCohorts = localStorage.getItem(STORAGE_COHORTS_KEY);
-      if (rawCohorts) this.cohortState = JSON.parse(rawCohorts);
-
-      const rawDueDates = localStorage.getItem(STORAGE_DUE_DATES_KEY);
-      if (rawDueDates) this.dueDateState = JSON.parse(rawDueDates);
-    } catch {}
-
-    if (!isRealFirebaseConfigured || !db || !auth) {
-      this.markReady();
-      return;
-    }
-
-    // The lock collection is only readable when signed in. Listening before sign-in was
-    // refused by the rules and never retried, so lock changes made by a teacher did not
-    // reach candidates until a full reload. The listener now follows the auth state: one
-    // live listener per signed-in session, torn down on sign-out.
-    onAuthStateChanged(auth, (user) => {
-      this.snapshotUnsub?.();
-      this.snapshotUnsub = null;
-      if (!user || !db) {
-        this.markReady();
-        return;
+  private notify() {
+    this.listeners.forEach((fn) => {
+      try {
+        fn();
+      } catch (e) {
+        logWarn("UNHANDLED_UI_ERROR", { operation: "exam_access.notify" }, e);
       }
-      this.snapshotUnsub = onSnapshot(
-        collection(db, "exam_locks"),
-        (snapshot) => {
-          snapshot.forEach((d) => {
-            const data = d.data();
-            if (typeof data?.isLocked === "boolean") {
-              this.lockState[d.id] = data.isLocked;
-            }
-            if (Array.isArray(data?.visibleClasses)) {
-              this.classState[d.id] = data.visibleClasses.map(Number).filter(Boolean);
-            }
-            if (Array.isArray(data?.assignedStudentIds)) {
-              this.studentState[d.id] = data.assignedStudentIds.map(String).filter(Boolean);
-            }
-            if (Array.isArray(data?.assignedStudents)) {
-              this.assignmentState[d.id] = (data.assignedStudents as AssignedStudent[])
-                .filter((s) => s && s.id)
-                .map((s) => ({ ...s, grade: Number(s.grade) || 6 }));
-            } else {
-              delete this.assignmentState[d.id];
-            }
-            this.attemptState[d.id] = normalizeMaxAttempts(data?.maxAttempts);
-            if (Array.isArray(data?.assignedCohorts)) this.cohortState[d.id] = data.assignedCohorts.map(String);
-            if ("dueDate" in (data ?? {})) this.dueDateState[d.id] = data.dueDate ?? null;
-          });
-          this.saveLocal();
-          this.markReady();
-          this.notify();
-        },
-        (err) => {
-          logWarn("FIRESTORE_QUERY_FAILED", { operation: "exam_locks.listen" }, err);
-          this.markReady();
-        }
-      );
     });
   }
 
-  /**
-   * Resolves when the server's lock state is known, or after `timeoutMs` with whatever this
-   * device last saw — a candidate is never stuck behind a slow connection.
-   */
+  private connect() {
+    this.unsubs.forEach((u) => u());
+    this.unsubs = [];
+    this.mine.clear();
+    this.grants.clear();
+    this.classKeys = [];
+    this.resetReady();
+    this.notify();
+
+    const viewer = getViewer();
+    if (!viewer || !isRealFirebaseConfigured || !db) {
+      this.markReady();
+      return;
+    }
+    const col = collection(db, "exam_access");
+    const fail = (operation: string) => (err: unknown) => {
+      logWarn("FIRESTORE_QUERY_FAILED", { operation }, err);
+      this.markReady();
+      this.notify();
+    };
+
+    if (viewer.role === "STUDENT") {
+      this.loadCachedGrants(viewer.uid);
+      // Two listeners, because the rules allow a student exactly these two reads.
+      const byClass = new Map<string, PaperGrant>();
+      const byName = new Map<string, PaperGrant>();
+      let seen = 0;
+      const merge = () => {
+        this.grants = new Map([...byClass, ...byName]);
+        this.saveCachedGrants(viewer.uid);
+        if (seen >= 2) this.markReady();
+        this.notify();
+      };
+      const listen = (q: ReturnType<typeof query>, into: Map<string, PaperGrant>, op: string) => {
+        let first = true;
+        return onSnapshot(
+          q,
+          (snap) => {
+            into.clear();
+            snap.forEach((d) => into.set(d.id, toGrant(d.data() as Record<string, unknown>)));
+            if (first) {
+              first = false;
+              seen += 1;
+            }
+            merge();
+          },
+          fail(op)
+        );
+      };
+      if (viewer.classKey) this.unsubs.push(listen(query(col, where("openClasses", "array-contains", viewer.classKey)), byClass, "exam_access.byClass"));
+      else seen += 1;
+      this.unsubs.push(listen(query(col, where("allowedStudentIds", "array-contains", viewer.uid)), byName, "exam_access.byName"));
+      return;
+    }
+
+    // Staff: my own settings, and the classes I may open papers for.
+    this.classKeys = viewer.classes;
+    if (seesAllClasses(viewer)) {
+      fetchClasses()
+        .then((list) => {
+          this.classKeys = list.map((c) => c.key);
+          this.notify();
+        })
+        .catch((err) => logWarn("FIRESTORE_QUERY_FAILED", { operation: "classes.list" }, err));
+    }
+    this.unsubs.push(
+      onSnapshot(
+        query(col, where("teacherId", "==", viewer.uid)),
+        (snap) => {
+          this.mine.clear();
+          snap.forEach((d) => {
+            const g = toGrant(d.data());
+            this.mine.set(g.examId, g);
+          });
+          this.markReady();
+          this.notify();
+        },
+        fail("exam_access.mine")
+      )
+    );
+  }
+
+  private loadCachedGrants(uid: string) {
+    try {
+      const raw = localStorage.getItem(GRANT_CACHE + uid);
+      if (raw) this.grants = new Map(Object.entries(JSON.parse(raw) as Record<string, PaperGrant>));
+    } catch {
+      // no cache: wait for the server
+    }
+  }
+
+  private saveCachedGrants(uid: string) {
+    try {
+      localStorage.setItem(GRANT_CACHE + uid, JSON.stringify(Object.fromEntries(this.grants)));
+    } catch {
+      // private mode: works online, just not across an offline reload
+    }
+  }
+
+  /** Resolves when settings have arrived, or after `timeoutMs` with what this device last saw. */
   whenReady(timeoutMs = 4000): Promise<void> {
     if (this.ready) return Promise.resolve();
     return Promise.race([this.readyPromise, new Promise<void>((r) => setTimeout(r, timeoutMs))]);
@@ -158,309 +180,6 @@ class ExamLockServiceClass {
     return this.ready;
   }
 
-  private saveLocal() {
-    if (typeof window === "undefined") return;
-    try {
-      localStorage.setItem(STORAGE_LOCKS_KEY, JSON.stringify(this.lockState));
-      localStorage.setItem(STORAGE_CLASSES_KEY, JSON.stringify(this.classState));
-      localStorage.setItem(STORAGE_STUDENTS_KEY, JSON.stringify(this.studentState));
-      localStorage.setItem(STORAGE_ASSIGNMENTS_KEY, JSON.stringify(this.assignmentState));
-      localStorage.setItem(STORAGE_ATTEMPTS_KEY, JSON.stringify(this.attemptState));
-      localStorage.setItem(STORAGE_COHORTS_KEY, JSON.stringify(this.cohortState));
-      localStorage.setItem(STORAGE_DUE_DATES_KEY, JSON.stringify(this.dueDateState));
-    } catch {}
-  }
-
-  private notify() {
-    this.listeners.forEach((fn) => {
-      try {
-        fn();
-      } catch (e) {
-        logWarn("UNHANDLED_UI_ERROR", { operation: "exam_locks.notify" }, e);
-      }
-    });
-  }
-
-  /**
-   * Whether a paper is closed to its classes. A paper no teacher has opened yet is locked:
-   * students only ever see what a teacher allowed.
-   */
-  isExamLocked(examId: string): boolean {
-    if (!examId) return true;
-    return this.lockState[examId] ?? true;
-  }
-
-  /**
-   * Get the assigned classes/grades where this paper is visible (e.g. [6], [7], [8], [6, 7, 8]).
-   */
-  getVisibleClasses(examId: string, defaultGrade: number = 6): number[] {
-    if (!examId) return [defaultGrade || 6];
-
-    if (this.classState[examId] && Array.isArray(this.classState[examId]) && this.classState[examId].length > 0) {
-      return this.classState[examId];
-    }
-
-    return [defaultGrade || 6];
-  }
-
-  /**
-   * Check if an exam is visible to a specific class/grade (e.g. Class 6, 7, or 8).
-   */
-  isExamVisibleToClass(examId: string, classNum: number | string, defaultGrade: number = 6): boolean {
-    const num = Number(classNum) || 6;
-    const classes = this.getVisibleClasses(examId, defaultGrade);
-    return classes.includes(num);
-  }
-
-  /** The full lock document for a paper, built from what this device knows. */
-  private configFor(examId: string): Omit<ExamAccessConfig, "updatedAt"> {
-    return {
-      examId,
-      isLocked: this.isExamLocked(examId),
-      visibleClasses: this.getVisibleClasses(examId),
-      assignedStudentIds: this.getAssignedStudents(examId),
-      assignedStudents: this.getAssignedStudentRecords(examId),
-      maxAttempts: this.getMaxAttempts(examId),
-      assignedCohorts: this.getAssignedCohorts(examId),
-      dueDate: this.getDueDate(examId),
-    };
-  }
-
-  /**
-   * Writes the paper's lock document. On failure every local change made by `apply` is
-   * rolled back: candidates read the server's state, so a change that did not reach it
-   * must not be shown to staff as if it had.
-   */
-  private async persist(
-    examId: string,
-    apply: () => void,
-    operation: string,
-    fields: (keyof Omit<ExamAccessConfig, "examId" | "updatedAt">)[]
-  ): Promise<void> {
-    const snapshot = {
-      lock: this.lockState[examId],
-      hadLock: examId in this.lockState,
-      classes: this.classState[examId],
-      students: this.studentState[examId],
-      assignments: this.assignmentState[examId],
-      hadAttempts: examId in this.attemptState,
-      attempts: this.attemptState[examId],
-      cohorts: this.cohortState[examId],
-      hadDue: examId in this.dueDateState,
-      due: this.dueDateState[examId],
-    };
-    apply();
-    this.saveLocal();
-    this.notify();
-
-    if (!isRealFirebaseConfigured || !db) return;
-    try {
-      // Only the fields this change touched: a device whose view is a moment behind must
-      // not overwrite another teacher's assignments while toggling a lock.
-      const config = this.configFor(examId);
-      const payload: Record<string, unknown> = { examId, updatedAt: new Date().toISOString() };
-      for (const f of fields) payload[f] = config[f] ?? null;
-      await setDoc(doc(db, "exam_locks", examId), payload, { merge: true });
-    } catch (err) {
-      if (snapshot.hadLock) this.lockState[examId] = snapshot.lock;
-      else delete this.lockState[examId];
-      if (snapshot.classes) this.classState[examId] = snapshot.classes;
-      else delete this.classState[examId];
-      if (snapshot.students) this.studentState[examId] = snapshot.students;
-      else delete this.studentState[examId];
-      if (snapshot.assignments) this.assignmentState[examId] = snapshot.assignments;
-      else delete this.assignmentState[examId];
-      if (snapshot.hadAttempts) this.attemptState[examId] = snapshot.attempts;
-      else delete this.attemptState[examId];
-      if (snapshot.cohorts) this.cohortState[examId] = snapshot.cohorts;
-      else delete this.cohortState[examId];
-      if (snapshot.hadDue) this.dueDateState[examId] = snapshot.due;
-      else delete this.dueDateState[examId];
-      this.saveLocal();
-      this.notify();
-      logError("FIRESTORE_WRITE_FAILED", { operation, examId }, err);
-      throw err;
-    }
-  }
-
-  /**
-   * Set lock status for an exam.
-   */
-  async setExamLocked(examId: string, locked: boolean): Promise<void> {
-    await this.persist(examId, () => (this.lockState[examId] = locked), "exam_locks.write", [
-      "isLocked",
-      "visibleClasses",
-    ]);
-  }
-
-  /**
-   * Toggle the lock status of an exam.
-   */
-  async toggleExamLocked(examId: string): Promise<boolean> {
-    const current = this.isExamLocked(examId);
-    const next = !current;
-    await this.setExamLocked(examId, next);
-    return next;
-  }
-
-  /**
-   * Set visible classes for an exam (e.g. [6], [7], [8]).
-   */
-  async setVisibleClasses(examId: string, classes: number[]): Promise<void> {
-    const sanitized = Array.from(new Set(classes.map(Number).filter((n) => n >= 1 && n <= 12)));
-    const finalClasses = sanitized.length > 0 ? sanitized : [6];
-    await this.persist(examId, () => (this.classState[examId] = finalClasses), "exam_locks.write", [
-      "isLocked",
-      "visibleClasses",
-    ]);
-  }
-
-  /**
-   * Toggle a specific class visibility for an exam.
-   */
-  async toggleExamClass(examId: string, classNum: number, defaultGrade: number = 6): Promise<number[]> {
-    const current = this.getVisibleClasses(examId, defaultGrade);
-    let next: number[];
-    if (current.includes(classNum)) {
-      // Don't remove if it's the only one
-      if (current.length === 1) return current;
-      next = current.filter((c) => c !== classNum);
-    } else {
-      next = [...current, classNum].sort((a, b) => a - b);
-    }
-    await this.setVisibleClasses(examId, next);
-    return next;
-  }
-
-  /**
-   * Ids of the students explicitly assigned to this examination.
-   */
-  getAssignedStudents(examId: string): string[] {
-    if (!examId) return [];
-    const records = this.assignmentState[examId];
-    if (records) return records.map((s) => s.id);
-    return this.studentState[examId] || [];
-  }
-
-  /** Assigned students with the class each was assigned in. Empty for legacy id-only lists. */
-  getAssignedStudentRecords(examId: string): AssignedStudent[] {
-    if (!examId) return [];
-    return this.assignmentState[examId] || [];
-  }
-
-  /**
-   * Replaces the students assigned to an exam, each recorded with their class, and
-   * optionally the number of sittings each may take. Assigned students see the paper on
-   * their dashboard immediately — even while it is locked to everyone else.
-   */
-    async assignStudents(
-    examId: string,
-    students: AssignedStudent[],
-    maxAttempts?: number | null,
-    assignedCohorts?: string[],
-    dueDate?: string | null
-  ): Promise<void> {
-    const seen = new Set<string>();
-    const sanitized: AssignedStudent[] = [];
-    for (const s of students) {
-      const id = String(s.id || "").trim();
-      if (!id || seen.has(id)) continue;
-      seen.add(id);
-      sanitized.push({
-        id,
-        grade: Number(s.grade) || 6,
-        ...(s.email ? { email: String(s.email).trim().toLowerCase() } : {}),
-        ...(s.name ? { name: String(s.name).trim() } : {}),
-        ...(s.section ? { section: String(s.section).trim().toUpperCase() } : {}),
-      });
-    }
-    const touched: (keyof Omit<ExamAccessConfig, "examId" | "updatedAt">)[] = [
-      "assignedStudentIds",
-      "assignedStudents",
-    ];
-    if (maxAttempts !== undefined) touched.push("maxAttempts");
-    if (assignedCohorts !== undefined) touched.push("assignedCohorts");
-    if (dueDate !== undefined) touched.push("dueDate");
-
-    await this.persist(
-      examId,
-      () => {
-        this.assignmentState[examId] = sanitized;
-        this.studentState[examId] = sanitized.map((s) => s.id);
-        if (maxAttempts !== undefined) this.attemptState[examId] = normalizeMaxAttempts(maxAttempts);
-        if (assignedCohorts !== undefined) this.cohortState[examId] = assignedCohorts;
-        if (dueDate !== undefined) this.dueDateState[examId] = dueDate;
-      },
-      "exam_locks.writeStudents",
-      touched
-    );
-  }
-
-  getAssignedCohorts(examId: string): string[] {
-    if (!examId) return [];
-    return this.cohortState[examId] || [];
-  }
-
-  getDueDate(examId: string): string | null {
-    if (!examId) return null;
-    return this.dueDateState[examId] || null;
-  }
-
-  /** Legacy id-only assignment. Prefer `assignStudents`, which records each student's class. */
-  async setAssignedStudents(examId: string, studentIds: string[]): Promise<void> {
-    const sanitized = Array.from(new Set(studentIds.map((s) => s.trim()).filter(Boolean)));
-    await this.persist(
-      examId,
-      () => {
-        this.studentState[examId] = sanitized;
-        delete this.assignmentState[examId];
-      },
-      "exam_locks.writeStudents",
-      ["assignedStudentIds", "assignedStudents"]
-    );
-  }
-
-  /** Sittings each student may take of this paper; null means unlimited. */
-  getMaxAttempts(examId: string): number | null {
-    if (!examId) return null;
-    return examId in this.attemptState ? this.attemptState[examId] : null;
-  }
-
-  async setMaxAttempts(examId: string, maxAttempts: number | null): Promise<void> {
-    await this.persist(
-      examId,
-      () => (this.attemptState[examId] = normalizeMaxAttempts(maxAttempts)),
-      "exam_locks.writeAttempts",
-      ["maxAttempts"]
-    );
-  }
-
-  /** Whether this student is named in the paper's assignment, by uid, email or legacy id. */
-  isStudentAssigned(examId: string, student: StudentIdentity): boolean {
-    return isAssigned(
-      { assignedStudents: this.getAssignedStudentRecords(examId), legacyAssignedIds: this.studentState[examId] || [] },
-      student
-    );
-  }
-
-  /**
-   * Whether a candidate may see and sit a paper: allowed to them by name (even while
-   * locked for the class), or unlocked and open to their class.
-   */
-  isExamAccessibleToStudent(examId: string, student: StudentIdentity | undefined): boolean {
-    if (!examId) return false;
-    const studentGrade = Number(student?.grade) || 6;
-    return canStudentAccess(
-      {
-        isLocked: this.isExamLocked(examId),
-        visibleClasses: this.getVisibleClasses(examId, studentGrade),
-        assignedStudents: this.getAssignedStudentRecords(examId),
-        legacyAssignedIds: this.studentState[examId] || [],
-      },
-      student
-    );
-  }
-
   subscribe(callback: () => void): () => void {
     this.listeners.add(callback);
     return () => {
@@ -468,17 +187,211 @@ class ExamLockServiceClass {
     };
   }
 
-  getAllLocks(): Record<string, boolean> {
-    return { ...this.lockState };
+  private isStudentViewer() {
+    return getViewer()?.role === "STUDENT";
   }
 
-  getAllClasses(): Record<string, number[]> {
-    return { ...this.classState };
+  private myGrants(examId: string, student?: StudentIdentity): PaperGrant[] {
+    const v = getViewer();
+    const me: StudentIdentity = { id: student?.id || v?.uid, classKey: student?.classKey || v?.classKey };
+    return grantsFor([...this.grants.values()], examId, me);
   }
 
-  getAllStudentAssignments(): Record<string, string[]> {
-    return { ...this.studentState };
+  /* ── Teacher side ───────────────────────────────────────── */
+
+  /** Classes this teacher may open papers for. */
+  myClasses(): string[] {
+    return [...this.classKeys];
   }
+
+  private own(examId: string): PaperGrant {
+    return (
+      this.mine.get(examId) ?? {
+        teacherId: getViewer()?.uid ?? "",
+        examId,
+        openClasses: [],
+        allowedStudentIds: [],
+        allowedStudents: [],
+        maxAttempts: null,
+        dueDate: null,
+        cohorts: [],
+      }
+    );
+  }
+
+  /** Locked = closed to every class (for a student: not open to them at all). */
+  isExamLocked(examId: string): boolean {
+    if (!examId) return true;
+    if (this.isStudentViewer()) return this.myGrants(examId).length === 0;
+    return this.own(examId).openClasses.length === 0;
+  }
+
+  /** Classes this teacher opened the paper to, e.g. ["6A"]. */
+  getVisibleClasses(examId: string): string[] {
+    return examId ? [...this.own(examId).openClasses] : [];
+  }
+
+  isExamVisibleToClass(examId: string, classKey: string): boolean {
+    return this.getVisibleClasses(examId).includes(classKey);
+  }
+
+  getAssignedStudents(examId: string): string[] {
+    return examId ? [...this.own(examId).allowedStudentIds] : [];
+  }
+
+  getAssignedStudentRecords(examId: string): AssignedStudent[] {
+    return examId ? [...(this.own(examId).allowedStudents ?? [])] : [];
+  }
+
+  getAssignedCohorts(examId: string): string[] {
+    return examId ? [...(this.own(examId).cohorts ?? [])] : [];
+  }
+
+  getDueDate(examId: string): string | null {
+    if (!examId) return null;
+    if (this.isStudentViewer()) {
+      const dates = this.myGrants(examId).map((g) => g.dueDate).filter((d): d is string => Boolean(d)).sort();
+      return dates[0] ?? null;
+    }
+    return this.own(examId).dueDate ?? null;
+  }
+
+  /** Sittings allowed. For a student: the most generous of the teachers who gave it. */
+  getMaxAttempts(examId: string): number | null {
+    if (!examId) return null;
+    if (this.isStudentViewer()) return attemptLimitFrom(this.myGrants(examId));
+    return this.own(examId).maxAttempts;
+  }
+
+  /** Writes my whole setting for a paper. On failure the screen goes back to the saved state. */
+  private async save(examId: string, patch: Partial<PaperGrant>, operation: string): Promise<void> {
+    const viewer = getViewer();
+    if (!viewer || viewer.role === "STUDENT") throw new Error("Only staff can change paper access.");
+    const before = this.mine.get(examId);
+    const next: PaperGrant = { ...this.own(examId), ...patch, teacherId: viewer.uid, examId, updatedAt: new Date().toISOString() };
+    this.mine.set(examId, next);
+    this.notify();
+    if (!isRealFirebaseConfigured || !db) return;
+    try {
+      await setDoc(doc(db, "exam_access", `${viewer.uid}__${examId}`), stripUndefined(next));
+    } catch (err) {
+      if (before) this.mine.set(examId, before);
+      else this.mine.delete(examId);
+      this.notify();
+      logError("FIRESTORE_WRITE_FAILED", { operation, examId }, err);
+      throw err;
+    }
+  }
+
+  async setExamLocked(examId: string, locked: boolean): Promise<void> {
+    await this.save(examId, { openClasses: locked ? [] : this.myClasses() }, "exam_access.lock");
+  }
+
+  async toggleExamLocked(examId: string): Promise<boolean> {
+    const lock = !this.isExamLocked(examId);
+    await this.setExamLocked(examId, lock);
+    return lock;
+  }
+
+  /** Opens the paper to exactly these classes (only ones this teacher teaches). */
+  async setVisibleClasses(examId: string, classKeys: string[]): Promise<void> {
+    const allowed = new Set(this.myClasses());
+    await this.save(examId, { openClasses: [...new Set(classKeys)].filter((k) => allowed.has(k)) }, "exam_access.classes");
+  }
+
+  async toggleExamClass(examId: string, classKey: string): Promise<string[]> {
+    const current = this.getVisibleClasses(examId);
+    const next = current.includes(classKey) ? current.filter((k) => k !== classKey) : [...current, classKey];
+    await this.setVisibleClasses(examId, next);
+    return this.getVisibleClasses(examId);
+  }
+
+  /** Allows these students by name (even while the paper is locked for their class). */
+  async assignStudents(
+    examId: string,
+    students: AssignedStudent[],
+    maxAttempts?: number | null,
+    cohorts?: string[],
+    dueDate?: string | null
+  ): Promise<void> {
+    const seen = new Set<string>();
+    const clean: AssignedStudent[] = [];
+    for (const s of students) {
+      const id = String(s.id || "").trim();
+      if (!id || seen.has(id)) continue;
+      seen.add(id);
+      clean.push(stripUndefined({ id, grade: Number(s.grade) || 6, name: s.name?.trim(), section: s.section?.trim().toUpperCase(), classKey: s.classKey }));
+    }
+    await this.save(
+      examId,
+      {
+        allowedStudentIds: clean.map((s) => s.id),
+        allowedStudents: clean,
+        ...(maxAttempts !== undefined ? { maxAttempts: normalizeMaxAttempts(maxAttempts) } : {}),
+        ...(cohorts !== undefined ? { cohorts } : {}),
+        ...(dueDate !== undefined ? { dueDate } : {}),
+      },
+      "exam_access.students"
+    );
+  }
+
+  /** Adds students to those already allowed (assignStudents replaces the whole list). */
+  async addStudents(
+    examId: string,
+    students: AssignedStudent[],
+    maxAttempts?: number | null,
+    cohorts?: string[],
+    dueDate?: string | null
+  ): Promise<void> {
+    const mergedCohorts = cohorts && [...new Set([...this.getAssignedCohorts(examId), ...cohorts])];
+    await this.assignStudents(examId, [...this.getAssignedStudentRecords(examId), ...students], maxAttempts, mergedCohorts, dueDate);
+  }
+
+  async setMaxAttempts(examId: string, maxAttempts: number | null): Promise<void> {
+    await this.save(examId, { maxAttempts: normalizeMaxAttempts(maxAttempts) }, "exam_access.attempts");
+  }
+
+  /* ── Student side ───────────────────────────────────────── */
+
+  /** Whether this student was allowed the paper by name. */
+  isStudentAssigned(examId: string, student: StudentIdentity): boolean {
+    if (!examId) return false;
+    if (this.isStudentViewer()) return this.myGrants(examId).some((g) => g.allowedStudentIds.includes(student.id || getViewer()?.uid || ""));
+    return Boolean(student.id) && this.own(examId).allowedStudentIds.includes(student.id as string);
+  }
+
+  /** Whether the signed-in student may see and sit the paper. Staff previews are always allowed. */
+  isExamAccessibleToStudent(examId: string, student?: StudentIdentity): boolean {
+    if (!examId) return false;
+    if (!this.isStudentViewer()) return Boolean(getViewer());
+    return this.myGrants(examId, student).length > 0;
+  }
+
+  /** Teachers who gave this paper to the signed-in student; stamped on sittings and results. */
+  teachersFor(examId: string): string[] {
+    if (!this.isStudentViewer()) return [];
+    return [...new Set(this.myGrants(examId).map((g) => g.teacherId))];
+  }
+}
+
+function toGrant(data: Record<string, unknown>): PaperGrant {
+  const list = (v: unknown) => (Array.isArray(v) ? v.map(String).filter(Boolean) : []);
+  return {
+    teacherId: String(data.teacherId ?? ""),
+    examId: String(data.examId ?? ""),
+    openClasses: list(data.openClasses),
+    allowedStudentIds: list(data.allowedStudentIds),
+    allowedStudents: Array.isArray(data.allowedStudents) ? (data.allowedStudents as AssignedStudent[]) : [],
+    maxAttempts: normalizeMaxAttempts(data.maxAttempts),
+    dueDate: typeof data.dueDate === "string" ? data.dueDate : null,
+    cohorts: list(data.cohorts),
+    ...(typeof data.updatedAt === "string" ? { updatedAt: data.updatedAt } : {}),
+  };
+}
+
+/** Firestore rejects undefined values. */
+function stripUndefined<T extends object>(o: T): T {
+  return Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
 }
 
 export const ExamLockService = new ExamLockServiceClass();
