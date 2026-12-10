@@ -4,6 +4,8 @@ import React, { useRef, useState } from "react";
 import { Upload, FileSpreadsheet, Download, CheckCircle2, AlertTriangle, X, Users } from "lucide-react";
 import { parseRoster, studentCode, ROSTER_TEMPLATE_ROWS, type ParsedRoster } from "@/lib/students/roster";
 import { provisionStudents, type ProvisionResult } from "@/services/students/StudentProvisioningService";
+import { getViewer, seesAllClasses } from "@/lib/auth/viewer";
+import { classKeyOf, classLabel } from "@/lib/classes";
 
 type Step = "choose" | "review" | "creating" | "done";
 
@@ -31,7 +33,25 @@ export function BulkStudentUpload({ onClose, onCreated }: { onClose: () => void;
   const [progress, setProgress] = useState(0);
   const [results, setResults] = useState<ProvisionResult[]>([]);
   const [runError, setRunError] = useState<string | null>(null);
+  const [sheetNote, setSheetNote] = useState<string | null>(null);
   const rawRows = useRef<Record<string, unknown>[]>([]);
+
+  /** A teacher adds only to her own classes: say so per row now, not as failures afterwards. */
+  const limitToMyClasses = (parsed: ParsedRoster): ParsedRoster => {
+    const viewer = getViewer();
+    if (!viewer || seesAllClasses(viewer)) return parsed;
+    const mine = new Set(viewer.classes);
+    const yours = viewer.classes.map(classLabel).join(", ") || "none yet";
+    const outside = parsed.entries.filter((e) => !mine.has(classKeyOf(e.grade, e.section) ?? ""));
+    if (outside.length === 0) return parsed;
+    return {
+      entries: parsed.entries.filter((e) => !outside.includes(e)),
+      problems: [
+        ...parsed.problems,
+        ...outside.map((e) => ({ row: e.row, message: `${classLabel(classKeyOf(e.grade, e.section) ?? "")} isn't one of your classes (yours: ${yours})` })),
+      ].sort((a, b) => a.row - b.row),
+    };
+  };
 
   const readFile = async (file: File) => {
     setReadError(null);
@@ -41,12 +61,18 @@ export function BulkStudentUpload({ onClose, onCreated }: { onClose: () => void;
       const wb = XLSX.read(await file.arrayBuffer(), { type: "array" });
       const sheet = wb.Sheets[wb.SheetNames[0]];
       const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: "", raw: false });
+      const ignored = wb.SheetNames.slice(1).filter((n) => XLSX.utils.sheet_to_json(wb.Sheets[n]).length > 0);
+      setSheetNote(
+        ignored.length
+          ? `Only the first sheet ("${wb.SheetNames[0]}") was read. ${ignored.length} other sheet${ignored.length === 1 ? " has" : "s have"} students too (${ignored.join(", ")}): put everyone on one sheet, or upload each sheet as its own file.`
+          : null
+      );
       if (rows.length === 0) {
         setReadError("That file has no rows under the heading row.");
         return;
       }
       rawRows.current = rows;
-      setRoster(parseRoster(rows, { schoolName }));
+      setRoster(limitToMyClasses(parseRoster(rows, { schoolName })));
       setStep("review");
     } catch {
       setReadError("That file could not be read. Use a .csv or .xlsx file with a heading row.");
@@ -171,6 +197,9 @@ export function BulkStudentUpload({ onClose, onCreated }: { onClose: () => void;
               )}
               <span className="text-slate-500 font-medium">from {fileName}</span>
             </div>
+            {sheetNote && (
+              <p role="alert" className="text-xs font-semibold text-amber-900 bg-amber-50 border border-amber-200 rounded-xl p-2.5">{sheetNote}</p>
+            )}
             {roster.problems.length > 0 && (
               <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 max-h-32 overflow-y-auto">
                 <p className="text-xs font-bold text-rose-800 mb-1 flex items-center gap-1.5">

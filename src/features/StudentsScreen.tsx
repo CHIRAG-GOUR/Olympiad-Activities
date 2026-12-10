@@ -270,9 +270,9 @@ export default function StudentsScreen() {
                 <GraduationCap className="w-6 h-6" />
               </div>
               <div className="space-y-1">
-                <h3 className="text-base font-bold text-[#182338]">No Registered Candidates Found</h3>
+                <h3 className="text-base font-bold text-[#182338]">No students yet</h3>
                 <p className="text-xs text-[#667085] max-w-md mx-auto">
-                  Student candidate records will appear here as they register and participate in Olympiad examinations.
+                  Upload your class list (Excel or CSV with Name, Class and Section). Students then sign in with their name and class.
                 </p>
               </div>
               <button
