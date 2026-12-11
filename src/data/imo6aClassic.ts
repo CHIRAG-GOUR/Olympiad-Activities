@@ -25,8 +25,8 @@ const sectionIds = (from: number, to: number) =>
 export const IMO6A_CLASSIC_EXAM: Exam = {
   id: "exam_imo_2018_g6_seta_classic",
   code: "IMO-2018-G6-SETA-CL",
-  title: "SOF International Mathematics Olympiad 2018-19 (Class 6 - Set A)",
-  subtitle: "Science Olympiad Foundation • Official Level-1 Examination Paper",
+  title: "SOF International Mathematics Olympiad 2018-19 (Class 6 - Set A - Classic)",
+  subtitle: "Science Olympiad Foundation • Official Level-1 Paper (Original Interactive)",
   description:
     "Official SOF International Mathematics Olympiad (IMO) 2018-19 Level-1 examination paper for Class 6, Set A covering Logical Reasoning, Mathematical Reasoning, Everyday Mathematics, and Achievers Section.",
   subjectId: "sub_mathematics",

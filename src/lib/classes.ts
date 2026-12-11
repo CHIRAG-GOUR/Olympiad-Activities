@@ -29,12 +29,24 @@ export function normName(s: unknown): string {
     .trim();
 }
 
+/** The school's sections, in the order every picker shows them. */
+export const SCHOOL_SECTIONS = ["Aura", "Neo", "Zen", "A", "B", "C", "D", "Nexa"];
+
+/** "AURA" / "aura" → "Aura"; anything not on the list is returned as given. */
+export const sectionLabel = (s: string) => SCHOOL_SECTIONS.find((x) => x.toUpperCase() === s.trim().toUpperCase()) ?? s;
+
+/** "6AURA" → "Class 6 Aura". */
 export const classLabel = (key: string) => {
   const m = /^(\d{1,2})(.*)$/.exec(key);
-  return m ? `Class ${m[1]}${m[2] ? ` ${m[2]}` : ""}` : key;
+  return m ? `Class ${m[1]}${m[2] ? ` ${sectionLabel(m[2])}` : ""}` : key;
 };
 
-const byClass = (a: SchoolClass, b: SchoolClass) => a.grade - b.grade || a.section.localeCompare(b.section);
+const sectionRank = (s: string) => {
+  const i = SCHOOL_SECTIONS.findIndex((x) => x.toUpperCase() === s.toUpperCase());
+  return i < 0 ? SCHOOL_SECTIONS.length : i;
+};
+const byClass = (a: SchoolClass, b: SchoolClass) =>
+  a.grade - b.grade || sectionRank(a.section) - sectionRank(b.section) || a.section.localeCompare(b.section);
 
 export async function fetchClasses(): Promise<SchoolClass[]> {
   if (!db) return [];

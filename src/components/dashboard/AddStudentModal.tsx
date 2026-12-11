@@ -6,7 +6,7 @@ import { examRepository } from "@/repositories";
 import { ExamLockService } from "@/services/exam/ExamLockService";
 import { provisionStudents } from "@/services/students/StudentProvisioningService";
 import { getViewer, seesAllClasses } from "@/lib/auth/viewer";
-import { classKeyOf, classLabel } from "@/lib/classes";
+import { classKeyOf, classLabel, SCHOOL_SECTIONS } from "@/lib/classes";
 import { Exam } from "@/types/exam";
 
 interface AddStudentModalProps {
@@ -192,14 +192,13 @@ export function AddStudentModal({ isOpen, onClose, onSuccess, defaultGrade = 6, 
                     <label htmlFor="add-student-section" className="text-xs font-bold text-slate-700 block mb-1">
                       Section
                     </label>
-                    <input
-                      id="add-student-section"
-                      value={section}
-                      maxLength={3}
-                      onChange={(e) => setSection(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
-                      placeholder="e.g. A"
-                      className={field}
-                    />
+                    <select id="add-student-section" value={section} onChange={(e) => setSection(e.target.value)} className={field}>
+                      {SCHOOL_SECTIONS.map((s) => (
+                        <option key={s} value={s}>
+                          {s}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                 </div>
               )}

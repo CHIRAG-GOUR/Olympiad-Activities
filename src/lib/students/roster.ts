@@ -9,7 +9,7 @@
  * so a teacher can fix the file rather than guess.
  */
 
-import { normName } from "@/lib/classes";
+import { normName, SCHOOL_SECTIONS } from "@/lib/classes";
 
 export interface RosterEntry {
   /** 1-based row number in the sheet, counting the heading row as 1. */
@@ -53,11 +53,12 @@ export function parseClass(value: unknown): number | null {
 }
 
 /** "a", "Sec B", "6-C" → "A"/"B"/"C". Up to 3 letters/digits; empty allowed. */
+/** "Sec aura", "6-B" → "Aura", "B". Only the school's own sections are accepted; blank means no section. */
 export function parseSection(value: unknown): string | null {
   let raw = String(value ?? "").trim().toUpperCase();
   if (!raw) return "";
-  raw = raw.replace(/^(SECTION|SEC\.?|DIV\.?|DIVISION)\s*/, "").replace(/^\d{1,2}\s*[-/ ]\s*/, "");
-  return /^[A-Z0-9]{1,3}$/.test(raw) ? raw : null;
+  raw = raw.replace(/^(SECTION|SEC\.?|DIV\.?|DIVISION)\s*/, "").replace(/^\d{1,2}\s*[-/ ]\s*/, "").trim();
+  return SCHOOL_SECTIONS.find((s) => s.toUpperCase() === raw) ?? null;
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -87,7 +88,7 @@ export function parseRoster(rows: Record<string, unknown>[], defaults: { schoolN
     const grade = parseClass(byField.grade);
     if (grade === null) issues.push(`class "${String(byField.grade ?? "").trim() || "(blank)"}" must be 1–12`);
     const section = parseSection(byField.section);
-    if (section === null) issues.push(`section "${String(byField.section).trim()}" should be a letter like A`);
+    if (section === null) issues.push(`section "${String(byField.section).trim()}" should be one of ${SCHOOL_SECTIONS.join(", ")}`);
     // Students sign in by name within their class, so two identical names in one class can't both sign in.
     const who = `${grade}${section}|${normName(name)}`;
     if (seen.has(who)) issues.push(`same name and class as row ${seen.get(who)}: add something to tell them apart, e.g. a middle name`);

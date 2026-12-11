@@ -6,7 +6,7 @@ import { useAuth } from "@/context/AuthContext";
 import { UserRole } from "@/lib/auth/rbac";
 import { evaluateRouteAccess, homeFor } from "@/lib/auth/roleRoutes";
 import { safeNextPath } from "@/lib/routes";
-import { useClassList, classLabel, classKeyOf } from "@/lib/classes";
+import { useClassList, classLabel, classKeyOf, SCHOOL_SECTIONS } from "@/lib/classes";
 import { SCHOOLS } from "@/lib/schools";
 import { AmbientField } from "@/components/ui/AmbientField";
 import { OlympiadBulb } from "@/components/auth/OlympiadBulb";
@@ -76,7 +76,7 @@ export function LoginExperience() {
   const [school, setSchool] = useState(SCHOOLS[0]);
   const [teachClasses, setTeachClasses] = useState<string[]>([]);
   const [newGrade, setNewGrade] = useState("6");
-  const [newSection, setNewSection] = useState("");
+  const [newSection, setNewSection] = useState(SCHOOL_SECTIONS[0]);
 
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -165,7 +165,6 @@ export function LoginExperience() {
   const addTeachClass = () => {
     const key = classKeyOf(newGrade, newSection);
     if (key && !teachClasses.includes(key)) setTeachClasses((list) => [...list, key]);
-    setNewSection("");
   };
 
   return (
@@ -344,7 +343,11 @@ export function LoginExperience() {
                         </div>
                         <div className="w-24">
                           <label htmlFor="su-section" className="block text-[11px] font-bold text-[#667085] mb-1">Section</label>
-                          <input id="su-section" value={newSection} maxLength={3} placeholder="A" onChange={(e) => setNewSection(e.target.value.toUpperCase())} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addTeachClass(); } }} className={`${input} uppercase`} />
+                          <select id="su-section" value={newSection} onChange={(e) => setNewSection(e.target.value)} className={input}>
+                            {SCHOOL_SECTIONS.map((s) => (
+                              <option key={s} value={s}>{s}</option>
+                            ))}
+                          </select>
                         </div>
                         <button type="button" onClick={addTeachClass} className="h-11 px-4 rounded-xl border border-[#2468B2] text-[#2468B2] text-[13px] font-bold hover:bg-[#EAF2FC] transition-all cursor-pointer">
                           + Add class

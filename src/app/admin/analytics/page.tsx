@@ -330,7 +330,7 @@ export default function AnalyticsAdminPage() {
 
                         <td className="py-3 px-2 text-center font-bold">
                           <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[11px] inline-block whitespace-nowrap">
-                            Class {session.student.grade || 6}
+                            Class {session.student.grade || 6}{session.student.section ? ` ${session.student.section}` : ""}
                           </span>
                         </td>
 

@@ -245,6 +245,16 @@ export default function DashboardView() {
 
   /* ── Student view ───────────────────────────────────────── */
 
+  // Counts would read 0 until the data arrives, so hold the page until it has.
+  if (loading) {
+    return (
+      <div role="status" aria-live="polite" className="py-24 flex items-center justify-center gap-2 text-[13px] text-[#667085]">
+        <span className="w-3.5 h-3.5 rounded-full border-2 border-[#C3D8EC] border-t-[#2468B2] motion-safe:animate-spin" aria-hidden />
+        Loading your dashboard…
+      </div>
+    );
+  }
+
   if (role === "STUDENT") {
     // Only this student's own unfinished sittings: a shared computer holds other students'
     // saved sessions too, and those must never be offered here.

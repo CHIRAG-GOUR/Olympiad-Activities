@@ -42,6 +42,10 @@ test("class and section parsing", () => {
   assert.equal(parseSection("6-C"), "C");
   assert.equal(parseSection(""), "");
   assert.equal(parseSection("Section Rose Garden"), null);
+  assert.equal(parseSection("sec aura"), "Aura");
+  assert.equal(parseSection("NEXA"), "Nexa");
+  assert.equal(parseSection("6-zen"), "Zen");
+  assert.equal(parseSection("E"), null, "only the school's sections are accepted");
 });
 
 test("student IDs carry class and section", () => {

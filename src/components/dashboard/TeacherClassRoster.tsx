@@ -6,6 +6,12 @@ import { UserProfile } from "@/lib/auth/rbac";
 import { Exam } from "@/types/exam";
 import { ExamAttempt } from "@/types/attempt";
 import { studentCode } from "@/lib/students/roster";
+import { sectionLabel, SCHOOL_SECTIONS } from "@/lib/classes";
+
+const orderOf = (sec: string) => {
+  const i = SCHOOL_SECTIONS.findIndex((s) => s.toUpperCase() === sec);
+  return i < 0 ? SCHOOL_SECTIONS.length : i;
+};
 import { ExamLockService } from "@/services/exam/ExamLockService";
 import {
   GraduationCap,
@@ -75,7 +81,8 @@ export function TeacherClassRoster({
     matching.forEach((s) => {
       if (s.section && s.section.trim()) secs.add(s.section.trim().toUpperCase());
     });
-    return Array.from(secs).sort();
+    // School order (Aura, Neo, Zen, A…), not alphabetical.
+    return Array.from(secs).sort((a, b) => orderOf(a) - orderOf(b));
   }, [students, selectedClass]);
 
   // Filtered student list
@@ -335,7 +342,7 @@ export function TeacherClassRoster({
                     : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                 }`}
               >
-                Section {sec}
+                Section {sectionLabel(sec)}
               </button>
             ))}
           </div>

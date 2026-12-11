@@ -658,7 +658,7 @@ export function ResultsLedger({ attempts, limit = 8 }: { attempts: ExamAttempt[]
               <td className="px-5 py-3.5">
                 <div className="text-[13.5px] font-semibold text-[#182338]">{a.student.name}</div>
                 <div className="font-mono text-[11px] text-[#77839A]">
-                  {a.student.studentId} · Class {a.student.grade}
+                  {a.student.studentId} · Class {a.student.grade}{a.student.section ? ` ${a.student.section}` : ""}
                 </div>
               </td>
               <td className="px-5 py-3.5 text-[13px] text-[#667085] max-w-[240px] truncate">

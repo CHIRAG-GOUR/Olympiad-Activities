@@ -14,6 +14,7 @@ import { canReadAttempt, canReadReport } from "@/lib/auth/dataAccess";
 import { homeFor } from "@/lib/auth/roleRoutes";
 import { ROLE_PREFIX } from "@/lib/auth/sections";
 import { StatusPanel } from "@/components/feedback/StatusPanel";
+import { sectionLabel } from "@/lib/classes";
 import { summarizeResult } from "@/engine/score-summary";
 import { isSubmissionPending, retryPendingSubmissions } from "@/services/exam/SubmissionService";
 import { logError, userMessageFor } from "@/lib/logger";
@@ -145,7 +146,8 @@ export default function ExamResultClient({ attemptId }: { attemptId: string }) {
   const examTitle = report?.examTitle ?? attempt?.examTitle ?? "Olympiad Examination";
   const studentName = report?.studentName ?? attempt?.student.name ?? "Candidate";
   const studentId = attempt?.student.rollNumber ?? report?.studentId ?? attempt?.student.studentId ?? "—";
-  const grade = report?.classLevel ?? attempt?.student.grade ?? "—";
+  const grade = attempt?.student.grade ?? report?.classLevel ?? "—";
+  const section = attempt?.student.section ? ` ${sectionLabel(attempt.student.section)}` : "";
   const correctCount = summary.correct;
   const totalQuestions = summary.total;
   const wrongCount = summary.wrong;
@@ -253,7 +255,7 @@ export default function ExamResultClient({ attemptId }: { attemptId: string }) {
               </div>
               <div>
                 <span className="text-[10px] uppercase font-bold text-[#667085] block">Class / Level</span>
-                <strong className="text-xs font-bold text-[#182338] block">Class {grade}</strong>
+                <strong className="text-xs font-bold text-[#182338] block">Class {grade}{section}</strong>
               </div>
               <div>
                 <span className="text-[10px] uppercase font-bold text-[#667085] block">Attempt No.</span>
