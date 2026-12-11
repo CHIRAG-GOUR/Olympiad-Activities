@@ -9,7 +9,7 @@ const src = (p: string) => readFileSync(resolve(process.cwd(), p), "utf8");
 test("the login page offers no staff quick-login and shows no staff password", () => {
   const page = src("src/components/auth/LoginExperience.tsx");
   assert.doesNotMatch(page, /"SUPER_ADMIN"\)\}/, "a quick-login button signs in as Super Admin");
-  assert.doesNotMatch(page, /REMOVED/);
+  assert.doesNotMatch(page, /Password:\s*\d{4,}/, "a staff password is printed on the page");
 });
 
 test("no built-in accounts: nothing is signed in or created automatically", () => {
