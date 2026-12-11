@@ -126,5 +126,11 @@ for (const [paper, list] of byPaper) {
   console.log();
 }
 
-console.log(`❌ ${findings.length} DISAGREEMENT(S) between the worked answer and the key\n`);
+if (strongCount === 0) {
+  // Weak findings are setup numbers (an input such as 17 or 180) that also appear among the
+  // options; the worked answer itself agrees with the key.
+  console.log(`✅ NO ANSWER FIELD DISAGREES WITH ITS KEY · ${findings.length} input value(s) above also appear among the options (not answers)\n`);
+  process.exit(0);
+}
+console.log(`❌ ${strongCount} ANSWER FIELD(S) DISAGREE with the key (marked !!)\n`);
 process.exit(1);

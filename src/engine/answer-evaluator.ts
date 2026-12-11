@@ -35,16 +35,19 @@ export function evaluateAnswer(question: Question, payload: QuestionAnswerPayloa
       if (question.multipleChoiceConfig) {
         const correct = String(question.multipleChoiceConfig.correctOptionId).trim().toUpperCase();
         const userChoice = String(answer).trim().toUpperCase();
-        const correctOpt = question.multipleChoiceConfig.options.find(
-          (o) => o.id.toUpperCase() === correct
-        );
-        isCorrect = Boolean(
-          userChoice === correct ||
-          (correctOpt !== undefined &&
-            (userChoice === String(correctOpt.text).trim().toUpperCase() ||
-              (question.numericConfig &&
-                parseFloat(userChoice) === question.numericConfig.correctValue)))
-        );
+        const { options } = question.multipleChoiceConfig;
+        const correctOpt = options.find((o) => o.id.toUpperCase() === correct);
+        // An option letter is judged by letter only: an option's printed text can itself be a
+        // letter ("A"), which must not make a different option count as right.
+        if (options.some((o) => o.id.toUpperCase() === userChoice)) {
+          isCorrect = userChoice === correct;
+        } else {
+          isCorrect = Boolean(
+            correctOpt !== undefined &&
+              (userChoice === String(correctOpt.text).trim().toUpperCase() ||
+                (question.numericConfig && parseFloat(userChoice) === question.numericConfig.correctValue))
+          );
+        }
       }
       break;
     }

@@ -50,6 +50,8 @@ export function evaluateAndGenerateFullResult(input: ScoreEngineInput): ScoreEng
   let wrongCount = 0;
   let unansweredCount = 0;
   let totalTimeSpentSeconds = 0;
+  // A hint halves the marks a question earns; a wrong or blank answer earns none to halve.
+  let hintPenaltyRaw = 0;
 
   const questionEvaluations: QuestionEvaluationResult[] = [];
   const questionReports: QuestionReportItem[] = [];
@@ -165,7 +167,8 @@ export function evaluateAndGenerateFullResult(input: ScoreEngineInput): ScoreEng
     }
 
     const isHintUsed = hintsUsed.includes(q.id);
-    const qHintPenalty = isHintUsed ? (maxMarks >= 3 ? 1.5 : 0.5) : 0;
+    const qHintPenalty = Math.min(isHintUsed ? (maxMarks >= 3 ? 1.5 : 0.5) : 0, outcome.marksAwarded);
+    hintPenaltyRaw += qHintPenalty;
     const effectiveQuestionMarks = outcome.isCorrect
       ? Math.max(0, Math.round((maxMarks - qHintPenalty) * 10) / 10)
       : 0;
@@ -227,19 +230,6 @@ export function evaluateAndGenerateFullResult(input: ScoreEngineInput): ScoreEng
 
   const hintsCount = hintsUsed.length;
 
-  // Question-specific hint penalties:
-  // For each question which is of 1 mark: on hint will only get 1/2 (0.5 marks deduction)
-  // For each question which is of 3 marks: cut 1 & half mark in it for taking hint (1.5 marks deduction)
-  let hintPenaltyRaw = 0;
-  hintsUsed.forEach((qId) => {
-    const q = questions.find((item) => item.id === qId);
-    const qMarks = q?.marks || 1;
-    if (qMarks >= 3) {
-      hintPenaltyRaw += 1.5;
-    } else {
-      hintPenaltyRaw += 0.5;
-    }
-  });
   const hintPenalty = Math.round(hintPenaltyRaw * 10) / 10;
   const finalTotalMarks = Math.max(0, Math.round((totalMarksAwarded - hintPenalty) * 10) / 10);
   const percentage = maximumPossibleMarks > 0 ? Math.round((finalTotalMarks / maximumPossibleMarks) * 100) : 0;
