@@ -262,7 +262,7 @@ export function B06NumberSwapRace({ question, value, activityState, onChange, re
         <Btn disabled={play.readOnly || !w.raced} onClick={() => play.set((p) => ({ ...p, raced: false, flagged: null }))}>
           Back to the grid
         </Btn>
-        {w.raced && <span className="text-[11px] font-bold text-slate-600 self-center">Tap a car to flag it. Original number shown on the car's paperwork: {nums.map((n, i) => `${plate(i)}←${n}`).join(", ")}</span>}
+        {w.raced && <span className="text-[11px] font-bold text-slate-600 self-center">Tap a car to flag it. Original number shown on the car&apos;s paperwork: {nums.map((n, i) => `${plate(i)}←${n}`).join(", ")}</span>}
       </div>
     </PlayShell>
   );

@@ -135,7 +135,7 @@ export function ExamButtonGuide({ open, onClose }: { open: boolean; onClose: () 
                 <b className="text-slate-900">Sections</b> (top tabs): jump to the first question of a section. The badge shows how many you have answered there.
               </li>
               <li>
-                <b className="text-slate-900">Interactive / Standard</b>: switch between the question's activity and the plain lettered options. Both record the same answer.
+                <b className="text-slate-900">Interactive / Standard</b>: switch between the question&apos;s activity and the plain lettered options. Both record the same answer.
               </li>
               <li>
                 <b className="text-slate-900">Activity submit button</b>: inside an activity, your answer is recorded only after you press its violet submit button. Changing the activity afterwards withdraws the answer until you submit again.

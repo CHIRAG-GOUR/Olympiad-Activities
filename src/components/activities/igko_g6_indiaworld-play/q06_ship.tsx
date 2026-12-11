@@ -112,7 +112,7 @@ function Voyage({ id, sailing, done, onArrive }: { id: RouteId; sailing: boolean
   }, [sailing]);
   const at = (d: number): LL => {
     const { pts, cum } = sampled;
-    let i = cum.findIndex((c) => c >= d);
+    const i = cum.findIndex((c) => c >= d);
     if (i <= 0) return pts[0];
     const f = (d - cum[i - 1]) / Math.max(1e-6, cum[i] - cum[i - 1]);
     return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * f, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * f];

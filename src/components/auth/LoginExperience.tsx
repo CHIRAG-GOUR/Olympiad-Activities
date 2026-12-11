@@ -235,7 +235,7 @@ export function LoginExperience() {
                   </select>
                 </div>
                 {classesError && <Alert tone="error">{classesError}</Alert>}
-                {noClasses && <Alert tone="error">Your school hasn't added its class lists yet. Ask your teacher.</Alert>}
+                {noClasses && <Alert tone="error">Your school hasn&apos;t added its class lists yet. Ask your teacher.</Alert>}
                 {error && <Alert tone="error">{error}</Alert>}
                 <button type="submit" disabled={busy || !studentName.trim() || !studentClass} className={primary}>
                   {busy ? <><Spinner /> Finding you…</> : <>Start <ArrowRight className="w-4 h-4" /></>}
@@ -278,7 +278,7 @@ export function LoginExperience() {
                 </button>
                 <div>
                   <h1 className="text-[22px] font-black tracking-[-0.02em] text-[#182338]">Request a teacher account</h1>
-                  <p className="mt-1 text-[13px] text-[#667085] font-medium">An administrator approves every new teacher. You'll get an email when you can sign in.</p>
+                  <p className="mt-1 text-[13px] text-[#667085] font-medium">An administrator approves every new teacher. You&apos;ll get an email when you can sign in.</p>
                 </div>
                 <div className="grid sm:grid-cols-2 gap-3">
                   <div>
@@ -332,7 +332,7 @@ export function LoginExperience() {
                 </button>
                 <div>
                   <h1 className="text-[22px] font-black tracking-[-0.02em] text-[#182338]">Reset your password</h1>
-                  <p className="mt-1 text-[13px] text-[#667085] font-medium">Enter your account email and we'll send you a link to choose a new password.</p>
+                  <p className="mt-1 text-[13px] text-[#667085] font-medium">Enter your account email and we&apos;ll send you a link to choose a new password.</p>
                 </div>
                 <div>
                   <label htmlFor="reset-email" className={label}>Email</label>

@@ -6,10 +6,11 @@ const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { onDocumentCreated, onDocumentUpdated } = require("firebase-functions/v2/firestore");
 const { getAuth } = require("firebase-admin/auth");
 const { FieldValue } = require("firebase-admin/firestore");
-const { layout, button, esc } = require("./emailLayout");
+const { layout, button, details, steps, note, toText, esc } = require("./emailLayout");
 
 const REGION = "asia-south1";
 const APP_URL = (process.env.APP_URL || "https://the-olympiad-dashboard.web.app").replace(/\/$/, "");
+const APP_HOST = APP_URL.replace(/^https?:\/\//, "");
 // Who approves new teachers. Kept in functions/.env (git-ignored), comma separated.
 const approverEmails = () =>
   String(process.env.APPROVER_EMAILS || "pa1@skillizee.io")
@@ -60,7 +61,7 @@ const ipOf = (req) => String(req.rawRequest?.headers?.["x-forwarded-for"] || req
 
 function accountsFunctions(db) {
   async function queueMail(to, subject, html) {
-    await db.collection("mail").add({ to, message: { subject, html }, createdAt: FieldValue.serverTimestamp() });
+    await db.collection("mail").add({ to, message: { subject, html, text: toText(html) }, createdAt: FieldValue.serverTimestamp() });
   }
 
   /** Student types name + class; if the class roster has exactly that student, they get a sign-in token. No password. */
@@ -113,7 +114,11 @@ function accountsFunctions(db) {
       "Reset your Olympiad Dashboard password",
       layout({
         title: "Reset your password",
-        body: `<p>We got a request to reset the password for <strong>${esc(email)}</strong>.</p>${button(url, "Choose a new password")}<p style="color:#667085;font-size:13px">The link works once and expires in 1 hour. If you didn't ask for this, ignore this email; your password stays the same.</p>`,
+        tag: "Password reset",
+        tone: "blue",
+        preheader: "Use this link within 1 hour to choose a new password.",
+        reason: `You're getting this because someone asked to reset the password for ${email}.`,
+        body: `<p style="margin:0 0 4px 0">We got a request to reset the password for <strong>${esc(email)}</strong>. Press the button to choose a new one.</p>${button(url, "Choose a new password")}${note("<strong>Didn't ask for this?</strong> Ignore this email. Your password stays the same, and the link stops working after 1 hour or once it's used.", "amber")}`,
       }),
     );
     return done;
@@ -129,13 +134,14 @@ function accountsFunctions(db) {
       `New teacher waiting for approval: ${u.name || u.email}`,
       layout({
         title: "A teacher is waiting for approval",
-        body: `<p><strong>${esc(u.name)}</strong> created a teacher account and can't sign in until one of you approves it.</p>
-<table role="presentation" style="width:100%;border-collapse:collapse;margin:16px 0;font-size:14px">
-<tr><td style="padding:6px 0;color:#667085;width:110px">Email</td><td style="padding:6px 0;font-weight:700">${esc(u.email)}</td></tr>
-<tr><td style="padding:6px 0;color:#667085">School</td><td style="padding:6px 0;font-weight:700">${esc(u.schoolName || "—")}</td></tr>
-<tr><td style="padding:6px 0;color:#667085">Classes</td><td style="padding:6px 0;font-weight:700">${esc(classes)}</td></tr></table>
+        tag: "Action needed",
+        tone: "amber",
+        preheader: `${u.name || u.email} asked for teacher access (${classes}).`,
+        reason: "You're getting this because you approve new teacher accounts.",
+        body: `<p style="margin:0"><strong>${esc(u.name || u.email)}</strong> created a teacher account. They can't sign in until one of you approves it.</p>
+${details([["Name", u.name || "—"], ["Email", u.email || "—"], ["School", u.schoolName || "—"], ["Classes", classes]])}
 ${button(`${APP_URL}/admin/teachers?tab=approvals`, "Review and approve")}
-<p style="color:#667085;font-size:13px">Only approve people you know. An approved teacher sees the students and results of the classes above.</p>`,
+${note("Only approve people you know. An approved teacher sees the students and results of the classes above. You can change their classes or suspend them later.")}`,
       }),
     );
   });
@@ -151,7 +157,19 @@ ${button(`${APP_URL}/admin/teachers?tab=approvals`, "Review and approve")}
         "Your Olympiad Dashboard account is approved",
         layout({
           title: `Welcome, ${esc(after.name || "teacher")}`,
-          body: `<p>Your teacher account is approved. Sign in with the email and password you chose.</p>${button(`${APP_URL}/login`, "Sign in to the dashboard")}`,
+          tag: "Account approved",
+          tone: "green",
+          preheader: "Your teacher account is ready. Sign in with the email and password you chose.",
+          reason: `You're getting this because a teacher account was requested for ${after.email}.`,
+          body: `<p style="margin:0">Your teacher account is approved. Sign in with the email and password you chose when you signed up.</p>
+${details([["Email", after.email || "—"], ["Classes", after.allClasses ? "All classes" : (after.classes || []).join(", ") || "None yet: ask your coordinator"]])}
+${button(`${APP_URL}/login`, "Sign in to the dashboard")}
+<p style="margin:18px 0 0 0;font-weight:700;color:#182338">Getting started</p>
+${steps([
+  "<strong>Add your students.</strong> Upload your class list as Excel or CSV with Name, Class and Section columns.",
+  "<strong>Open a paper for your class.</strong> Choose who can sit it and how many attempts they get.",
+  `<strong>Tell students how to sign in.</strong> They go to ${esc(APP_HOST)}, type their name and pick their class. No password needed.`,
+])}`,
         }),
       );
     } else if (after.status === "rejected") {
@@ -160,7 +178,12 @@ ${button(`${APP_URL}/admin/teachers?tab=approvals`, "Review and approve")}
         "About your Olympiad Dashboard account",
         layout({
           title: "Your request wasn't approved",
-          body: `<p>Your teacher account request wasn't approved. If you think this is a mistake, contact your school's Olympiad coordinator.</p>`,
+          tag: "Account request",
+          tone: "slate",
+          preheader: "Your teacher account request wasn't approved.",
+          reason: `You're getting this because a teacher account was requested for ${after.email}.`,
+          body: `<p style="margin:0">Your request for a teacher account on the Olympiad Dashboard wasn't approved, so this email address can't sign in.</p>
+${note("<strong>Think this is a mistake?</strong> Contact your school's Olympiad coordinator and ask them to review your request again.")}`,
         }),
       );
     }

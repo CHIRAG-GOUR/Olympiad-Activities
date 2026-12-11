@@ -66,7 +66,7 @@ export default function QuestionCreateScreen() {
   };
 
   const handleTypeChange = (type: QuestionType) => {
-    let updated = { ...formData, questionType: type };
+    const updated = { ...formData, questionType: type };
     if (type === "ORDERING" && !updated.orderingConfig) {
       updated.orderingConfig = {
         instruction: "Drag cards into ascending sequence.",

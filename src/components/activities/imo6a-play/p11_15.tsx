@@ -25,8 +25,8 @@ const OP_NAME: Record<Op, string> = { "+": "addition", "−": "subtraction", "×
 
 /** BODMAS, recording each step so the console can replay its working. */
 function evaluateSteps(nums: number[], ops: Op[]): { steps: string[]; value: number } {
-  let n = [...nums];
-  let o = [...ops];
+  const n = [...nums];
+  const o = [...ops];
   const steps: string[] = [];
   const show = () => n.map((x, i) => (i < o.length ? `${x} ${o[i]} ` : `${x}`)).join("");
   for (const pass of [["×", "÷"], ["+", "−"]] as Op[][]) {

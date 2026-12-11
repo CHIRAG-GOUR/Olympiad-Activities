@@ -13,7 +13,7 @@ Firestore security rules are **per database and replace wholesale**. Deploying t
 Olympiad's rules to `(default)` would revoke Minty Finance's access, because they
 end in a catch-all deny.
 
-So the Olympiad was given **its own database**:
+So the Olympiad has **its own database**:
 
 | Database | Edition | Region | Belongs to |
 | --- | --- | --- | --- |
@@ -21,154 +21,138 @@ So the Olympiad was given **its own database**:
 | `default` | Enterprise | — | pre-existing, untouched |
 | **`olympiad`** | Standard | asia-south1 | **this app** |
 
-Two things keep them apart, and both matter:
+Three things keep them apart:
 
 - `firebase.json` declares `firestore` as an **array** with `"database": "olympiad"`.
   The object form deploys to `(default)`. Do not convert it back.
 - `src/services/firebase/config.ts` calls `getFirestore(app, "olympiad")`.
   Plain `getFirestore(app)` would read and write Minty Finance's data.
+- `storage.rules` is deliberately **not** wired into `firebase.json`: the storage
+  bucket is shared too.
 
-`storage.rules` is deliberately **not** wired into `firebase.json` for the same
-reason — the storage bucket is shared too. See the note at the top of that file.
+Never run `firebase deploy` without `--only`.
 
 ---
 
-## Current state
+## What is live
 
 | | |
 | --- | --- |
-| Project | `olympiad-dashboard` ("Olympiad - Minty"), number `669684257120` |
-| Firestore database | `olympiad`, Standard, `asia-south1` — created and live |
-| Firestore rules | **deployed** to `olympiad` |
-| Storage rules | written, namespaced under `olympiad/`, **not deployed** (shared bucket) |
-| Web config | in `.env.local` (git-ignored) |
-| Data provider | `local` — see "Before switching on" below |
-| Sign-in | Firebase Authentication. No credentials in this repository. |
+| Project | `olympiad-dashboard`, number `669684257120` |
+| Website | Firebase Hosting site `the-olympiad-dashboard` → https://the-olympiad-dashboard.web.app (static export of the Next.js app, `out/`) |
+| Database | `olympiad` — rules `firestore.rules`, indexes `firestore.indexes.json` |
+| Cloud Functions | codebase `olympiad-ai`, region `asia-south1` (see below) |
+| Email | Trigger Email extension, watching the `mail` collection in `olympiad` |
+| Web config | `.env.local` (git-ignored), `NEXT_PUBLIC_DATA_PROVIDER=firebase` |
+| Function settings | `functions/.env` (git-ignored): `APP_URL`, `APPROVER_EMAILS` |
+| Staff passwords | only in `.env.staff.local` (git-ignored). Never in the repository. |
+| Old build images | cleanup rule on `gcf-artifacts` in `asia-south1`: images older than 1 day are deleted |
 
-`npx firebase-tools` is logged in as `pa1@skillizee.io`.
+### Cloud Functions
 
----
+| Function | What it does |
+| --- | --- |
+| `studentLogin` | Student types name + class. If the class roster has exactly that student, returns a sign-in token (custom claims `role: STUDENT`, `classKey`). No password. Rate-limited. |
+| `requestPasswordReset` | Staff password reset. Sends a branded email with a link to `/reset-password`. Answers the same way whether or not the address exists. |
+| `onTeacherSignup` | A new teacher profile with `status: pending` → emails everyone in `APPROVER_EMAILS`. |
+| `onTeacherDecision` | Pending → active or rejected → emails the teacher. |
+| `aiGenerate` | **Exported but must never be called or deployed.** The app makes no AI calls. |
 
-## Outstanding — in order
+Because `aiGenerate` sits in the same codebase, deploy functions **by name**, never the
+whole codebase (see Commands).
 
-### 1. Enable Email/Password sign-in
-
-Console → **Authentication → Sign-in method → Email/Password → Enable**.
-
-https://console.firebase.google.com/project/olympiad-dashboard/authentication/providers
-
-### 2. Create the staff accounts — immediately after step 1
-
-```bash
-npm run firebase:staff
-```
-
-Creates the founding Super Admin accounts with generated passwords and prints them
-once. Accounts that already exist are left alone.
-
-> **Do this in the same sitting as step 1.** The sign-up endpoint is public
-> (the web API key ships in the browser bundle, by design). `firestore.rules`
-> grants Super Admin to three known addresses to solve the bootstrap problem —
-> so while one of those addresses has no account, someone else could register it
-> and inherit administrator rights. Creating the accounts takes the addresses out
-> of circulation.
-
-### 3. Switch the data provider on
-
-In `.env.local` and in Vercel's environment variables:
-
-```dotenv
-NEXT_PUBLIC_DATA_PROVIDER=firebase
-```
-
-The `olympiad` database is empty, so the app will show no exams until content is
-written to it. The two seeded papers currently live in browser storage only.
-
-### 4. Replace the email allow-list with role claims
-
-`isFoundingAdmin()` in `firestore.rules` and `bootstrapRoleFor()` in
-`src/lib/auth/rbac.ts` are a bootstrap, not a destination. Once the Admin SDK can
-issue a `role` custom claim (`SUPER_ADMIN` / `TEACHER` / `STUDENT`) at sign-in,
-delete both. Storage rules depend on the claim regardless — they cannot read
-Firestore, so staff uploads will not work until claims exist.
-
-### 5. Move scoring server-side
-
-`evaluateAndGenerateFullResult` compares answers against `correctOptionId` in the
-browser, so any signed-in candidate can read the answer key out of `questions`.
-The rules close this to the anonymous public, which is a strict improvement, but
-the real fix is a Cloud Function that evaluates server-side and strips
-`correctOptionId` from client reads. Worth doing before a paper that counts.
+All emails share one layout in `functions/emailLayout.js`: navy header, coloured status
+tag, button with a paste-able link, and a plain-text copy of every message.
 
 ---
 
-## Collections
+## Accounts and access
 
-Fixed in `src/repositories/firebase/*`. All in the `olympiad` database.
+| Who | How they sign in | What they see |
+| --- | --- | --- |
+| Super Admin | Email + password | Everything |
+| Teacher | Email + password, after approval | Students of their classes; results only for papers they gave |
+| Student | Name + class, matched against the class roster | Their own papers and results |
+
+- **Teachers** sign up at `/login?action=signup`, choose their classes, and wait as
+  `pending`. A Super Admin approves, declines, suspends or edits their classes at
+  `/admin/teachers`. A teacher can be given every class with `allClasses: true`.
+- **Students** exist only as roster entries in `/users` (`role: STUDENT`, `classKey`
+  like `6A`, `nameKey` = normalised name). Teachers add them one by one or by uploading
+  an Excel/CSV class list (Name, Class, Section).
+- **Super Admins**: the founding addresses are listed in `isFoundingAdmin()` in
+  `firestore.rules` and must keep their Firebase Auth accounts, or someone could register
+  the address and inherit admin rights. Anyone else is made Super Admin by setting
+  `role: SUPER_ADMIN` on their `/users` document. Don't add new staff emails to code.
+- `npm run firebase:staff` only creates the founding accounts. New staff use sign-up.
+
+### How a role is resolved (rules and app agree)
+
+1. `role` custom claim on the ID token (students get it from `studentLogin`).
+2. `/users/{uid}.role`, and for staff `status` must be `active`.
+3. The founding-admin list.
+
+A user may edit their own `/users/{uid}` but **not** its `role` or `status`.
+
+---
+
+## Collections (`olympiad` database)
 
 | Collection | Holds | Written by |
 | --- | --- | --- |
-| `exams` | Exam definitions, sections, rules, timing | Staff |
-| `questions` | Question text, options, `correctOptionId`, activity config | Staff |
-| `subjects` | Subject, chapters, topics | Staff |
-| `users` | Profile and role | Admin; owner may edit their own, not their role |
-| `examSessions` | Live progress and heartbeats during a paper | The candidate sitting it |
+| `exams`, `questions`, `subjects` | Papers, questions with answer keys, subjects | Staff |
+| `users` | Staff profiles and student roster entries | Admins; teachers for their own classes' students |
+| `classes` | One document per class (`6A`), readable before sign-in for the login class picker | Admins, all-class teachers |
+| `exam_access` | `{teacherUid}__{examId}`: a teacher's lock, allowed students and retakes for a paper | That teacher |
+| `examSessions` | A sitting in progress | The candidate |
 | `attempts` | Submitted papers | The candidate |
-| `reports` | Evaluated results | Staff, or the candidate's own |
+| `reports` | Graded results, id `rep_<attemptId>` | The candidate |
+| `mail` | Outgoing email for the Trigger Email extension | Cloud Functions, admins |
 
-Uploaded paper scans belong in Cloud Storage under `olympiad/papers/`.
+Sittings, attempts and reports carry `ownerUid` and `teacherIds`, which is how a teacher
+sees only the results of papers they gave.
 
----
+`exam_locks` and `faculty_invitations` belong to the old invitation-and-password system.
+They were emptied on 2026-12-11; their rules remain only so nothing breaks if an old
+client is still open.
 
-## How roles are resolved
+### Known gap
 
-In order, first match wins:
-
-1. `role` custom claim on the ID token — preferred: costs no read, and the user
-   cannot edit it.
-2. `/users/{uid}.role` in Firestore.
-3. The founding-admin list (bootstrap only — see step 4 above).
-4. Otherwise `STUDENT`.
-
-A user may edit their own `/users/{uid}` document but **not** its `role` or
-`status`; the rules reject that write, so nobody can promote themselves.
+Scoring runs in the browser (`src/engine/scoring-engine.ts`), so a signed-in candidate
+could read answer keys from `questions`. Moving grading into a Cloud Function that strips
+keys from client reads is the fix, worth doing before a paper that counts.
 
 ---
 
-## Hosting on Firebase
+## Checks before a deploy
 
-### Firebase App Hosting (Recommended for Next.js 15 App Router)
-
-Next.js 15 App Router utilizes dynamic SSR routes (`/exam/[examId]`, `/results/[attemptId]`, `/teacher/exams/[id]`). **Firebase App Hosting** provides native Next.js 15 support with Cloud Build and Cloud Run.
-
-Configuration is already committed in [`apphosting.yaml`](file:///e:/1.%20Skillizee/Club%20Activities/Olympiad%20Activity/apphosting.yaml).
-
-**Setup Steps in Firebase Console:**
-1. Open the [Firebase App Hosting Console](https://console.firebase.google.com/project/olympiad-dashboard/apphosting).
-2. Click **Get Started** (or **Create Backend**).
-3. Connect your GitHub repository: `CHIRAG-GOUR/Olympiad-Activities`.
-4. Select deployment branch: `main`.
-5. Select region: `asia-south1` (or closest available).
-6. Set Backend ID: `the-olympiad-platform` (or similar).
-7. Firebase automatically builds using `apphosting.yaml` and deploys your live production URL.
+```bash
+npx tsc --noEmit -p .        # types
+npm run lint                 # ESLint (errors block; warnings are existing clean-up)
+npm test                     # includes tests/grading.test.ts: every paper's key and marks
+npm run verify:keys          # answer-key audit
+npm run test:rules           # security rules in the emulator
+(cd functions && npm test)   # roster matching, limiter, email escaping
+npm run build                # static export into out/
+```
 
 ---
 
 ## Commands
 
 ```bash
-# deploy rules — scoped to the olympiad database by firebase.json
-npx firebase-tools deploy --only firestore:rules --project olympiad-dashboard
+# website
+npx firebase deploy --only hosting:the-olympiad-dashboard
 
-# create staff accounts (needs Email/Password enabled)
-npm run firebase:staff
+# rules and indexes (scoped to the olympiad database by firebase.json)
+npx firebase deploy --only firestore
+
+# functions: by name, so aiGenerate is never deployed
+npx firebase deploy --only "functions:olympiad-ai:studentLogin,functions:olympiad-ai:requestPasswordReset,functions:olympiad-ai:onTeacherSignup,functions:olympiad-ai:onTeacherDecision"
 
 # what databases exist
-npx firebase-tools firestore:databases:list --project olympiad-dashboard
-
-# list hosting sites
-npx firebase-tools hosting:sites:list --project olympiad-dashboard
+npx firebase firestore:databases:list --project olympiad-dashboard
 ```
 
-Never run `firebase deploy` without `--only`, and never add `storage` back to
-`firebase.json` — both would reach Minty Finance's resources.
+Never add `storage` to `firebase.json`, and never deploy without `--only`: both would
+reach Minty Finance's resources.

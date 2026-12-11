@@ -701,7 +701,7 @@ export function B28TriangleForge({ question, value, activityState, onChange, rea
               </>
             ) : (
               <text x={50} y={50} textAnchor="middle" fontSize={5} fontWeight={800} fill="#be123c">
-                These sides don't close into a triangle
+                These sides don&apos;t close into a triangle
               </text>
             )}
           </svg>

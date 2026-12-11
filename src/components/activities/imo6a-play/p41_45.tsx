@@ -661,7 +661,7 @@ export function Q45NumberBlackboard({ question, value, activityState, onChange, 
           </Btn>
         ))}
         <Btn tone="emerald" active disabled={play.readOnly || nums.some((n) => n === null)} onClick={() => play.patch({ worked: true, cursor: null })}>
-          Run the teacher's machine
+          Run the teacher&apos;s machine
         </Btn>
       </div>
     </PlayShell>

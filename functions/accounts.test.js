@@ -23,3 +23,23 @@ test("the limiter allows max calls per window, then refuses", () => {
   assert.equal(allow("ip"), false);
   assert.equal(allow("other"), true);
 });
+
+const { layout, button, details, toText } = require("./emailLayout");
+
+test("emails escape user input and come with a readable plain-text twin", () => {
+  const html = layout({
+    title: "Hi",
+    tag: "Account approved",
+    preheader: "<b>preview</b>",
+    reason: "Because <you> asked",
+    body: `<p>Hello</p>${details([["Name", "<script>x</script>"]])}${button("https://ex.com/a?b=1&c=2", "Go")}`,
+  });
+  assert.ok(!html.includes("<script>x"), "user input is escaped");
+  assert.ok(!html.includes("<b>preview"), "preheader is escaped");
+  const text = toText(html);
+  assert.match(text, /Go: https:\/\/ex\.com\/a\?b=1&c=2/);
+  assert.match(text, /Name <script>x<\/script>/);
+  assert.match(text, /Because <you> asked/);
+  assert.ok(!text.includes("<td") && !text.includes("&amp;"), "no markup left");
+  assert.ok(!text.includes("preview"), "hidden preheader isn't repeated in the text");
+});
