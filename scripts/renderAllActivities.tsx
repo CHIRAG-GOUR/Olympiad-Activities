@@ -24,7 +24,6 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { IMO6A_QUESTIONS } from "../src/data/imo6a";
-import { IMO6A_CLASSIC_QUESTIONS } from "../src/data/imo6aClassic";
 import { IMO6B2_QUESTIONS } from "../src/data/imo6b2";
 import { IMO_CLASS6_SETB_QUESTIONS } from "../src/data/sofImoClass6SetB";
 import { IMO6P3_QUESTIONS } from "../src/data/imo6p3";
@@ -98,7 +97,7 @@ const PAPERS: Paper[] = [
   },
   {
     label: "Set A · classic",
-    questions: IMO6A_CLASSIC_QUESTIONS,
+    questions: IMO6A_QUESTIONS,
     prefix: "Q",
     modules: [
       () => import("../src/components/activities/imo6a/q01_05"),

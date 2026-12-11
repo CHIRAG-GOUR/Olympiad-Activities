@@ -11,7 +11,6 @@
  */
 
 import { IMO6A_QUESTIONS } from "../src/data/imo6a";
-import { IMO6A_CLASSIC_QUESTIONS } from "../src/data/imo6aClassic";
 import { IMO6B2_QUESTIONS } from "../src/data/imo6b2";
 import { IMO_CLASS6_SETB_QUESTIONS } from "../src/data/sofImoClass6SetB";
 import { reviveNestedArrays } from "../src/repositories/firebase/decodeFirestore";
@@ -33,7 +32,6 @@ function encodeForFirestore(value: unknown, insideArray = false): unknown {
 
 const PAPERS: [string, Question[]][] = [
   ["Set A · mini-games", IMO6A_QUESTIONS],
-  ["Set A · classic", IMO6A_CLASSIC_QUESTIONS],
   ["Set B #2", IMO6B2_QUESTIONS],
   ["Set B", IMO_CLASS6_SETB_QUESTIONS],
 ];

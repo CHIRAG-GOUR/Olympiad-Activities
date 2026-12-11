@@ -2,7 +2,6 @@
 
 import React from "react";
 import type { ActivityComponentType } from "./kit/types";
-import { IMO6A_CLASSIC_ACTIVITY_MAP } from "./imo6a/registry";
 import { IMO6A_ACTIVITY_MAP } from "./imo6a-play/registry";
 import { IMO6B2_ACTIVITY_MAP } from "./imo6b2-play/registry";
 import { IMO6B_PLAY_ACTIVITY_MAP } from "./imo6b-play/registry";
@@ -205,7 +204,7 @@ export function getQuestionActivity(
   questionIdOrCode?: string
 ): ActivityComponentType | undefined {
   if (!questionIdOrCode) return undefined;
-  // All Olympiad sets mapped: Master Interactive Edition, 10th IMO Set A, 2023-24 Set C, Classic Set A, 3D Set A, 3D Set B #2, Paper 3 (Set C), and Set B
+  // All Olympiad sets mapped: Master Interactive Edition, 10th IMO Set A, 2023-24 Set C, Set A, 3D Set B #2, Paper 3 (Set C), and Set B
   return (
     IEO_G6_SETB_P3_PLAY_ACTIVITY_MAP[questionIdOrCode] ??
     IMO2425_SETB_MAP[questionIdOrCode] ??
@@ -218,7 +217,6 @@ export function getQuestionActivity(
     IMO23_24_C_PLAY_ACTIVITY_MAP[questionIdOrCode] ??
     IMO6B_PLAY_ACTIVITY_MAP[questionIdOrCode] ??
     IMO6P3_ACTIVITY_MAP[questionIdOrCode] ??
-    IMO6A_CLASSIC_ACTIVITY_MAP[questionIdOrCode] ??
     IMO6A_ACTIVITY_MAP[questionIdOrCode] ??
     IMO6B2_ACTIVITY_MAP[questionIdOrCode] ??
     ACTIVITY_MAP[questionIdOrCode]

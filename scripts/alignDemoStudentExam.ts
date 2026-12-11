@@ -117,7 +117,6 @@ async function run() {
     "imo-class6-setA-2026",
     "imo-2023-24-class-6-set-c",
     "exam_imo_2018_g6_seta",
-    "exam_imo_2018_g6_seta_classic",
     "exam_imo_2022_g6_setb",
     "exam_imo_2024_g6_setb",
     "exam_imo_g6_setb2",

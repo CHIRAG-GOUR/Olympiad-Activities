@@ -8,7 +8,6 @@ import {
   IMO_CLASS6_SETB_2022_EXAM,
 } from "@/data/sofImoClass6SetB";
 import { IMO6A_QUESTIONS, IMO6A_EXAM } from "@/data/imo6a";
-import { IMO6A_CLASSIC_QUESTIONS, IMO6A_CLASSIC_EXAM } from "@/data/imo6aClassic";
 import { IMO6B2_QUESTIONS, IMO6B2_EXAM } from "@/data/imo6b2";
 import { IMO6P3_QUESTIONS, IMO6P3_EXAM } from "@/data/imo6p3";
 import { IMO23_24_C_QUESTIONS, IMO23_24_C_EXAM } from "@/data/imo23_24_c";
@@ -86,7 +85,6 @@ export const SEED_QUESTIONS: Question[] = stamp([
   ...IMO10_G6_SETA_QUESTIONS,
   ...IMO23_24_C_QUESTIONS,
   ...IMO6A_QUESTIONS,
-  ...IMO6A_CLASSIC_QUESTIONS,
   ...IMO_CLASS6_SETB_QUESTIONS,
   ...IMO6B2_QUESTIONS,
   ...IMO6P3_QUESTIONS,
@@ -102,7 +100,6 @@ export const SEED_EXAMS: Exam[] = stamp([
   IMO10_G6_SETA_EXAM,
   IMO23_24_C_EXAM,
   IMO6A_EXAM,
-  IMO6A_CLASSIC_EXAM,
   IMO_CLASS6_SETB_2022_EXAM,
   IMO2425_SETB_EXAM,
   IMO6B2_EXAM,
