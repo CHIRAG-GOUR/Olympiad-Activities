@@ -42,10 +42,11 @@ function toFirestoreValue(val: any): any {
 }
 
 async function signInStaff() {
-  const accounts = [
-    { email: "tech@skillizee.io", pass: "REMOVED" },
-    { email: "pa1@skillizee.io", pass: "REMOVED" },
-  ];
+  // Never write a password here: this repository is public. Pass it in the environment.
+  const email = process.env.STAFF_EMAIL;
+  const pass = process.env.STAFF_PASSWORD;
+  if (!email || !pass) throw new Error("Set STAFF_EMAIL and STAFF_PASSWORD (a Super Admin login) to run this script.");
+  const accounts = [{ email, pass }];
 
   for (const acc of accounts) {
     try {
