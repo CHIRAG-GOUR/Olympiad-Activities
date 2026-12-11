@@ -65,7 +65,7 @@ async function signInStaff() {
   const staffEmail = process.env.STAFF_EMAIL || "pa1@skillizee.io";
   // Never default the password. This repository is public, so a literal here is a
   // published Super Admin credential for a live project - which is exactly how the
-  // previous default ("REMOVED") became an exposure.
+  // previous hard-coded default became an exposure.
   const staffPassword = process.env.STAFF_PASSWORD || process.env.ADMIN_PASSWORD || process.argv[2];
   if (!staffPassword) {
     console.error(
