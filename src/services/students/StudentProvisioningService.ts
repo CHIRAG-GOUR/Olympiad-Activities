@@ -52,8 +52,8 @@ export async function provisionStudents(
         if (!same.empty) {
           result = { entry, status: "skipped", uid: same.docs[0].id, message: "Already on this class list." };
         } else {
-          // Administrators may add a class that doesn't exist yet; it then appears in every class picker.
-          if (!allowed && !madeClasses.has(classKey)) {
+          // Make sure the class exists, so its students can pick it on the sign-in page.
+          if (!madeClasses.has(classKey)) {
             await setDoc(doc(firestore, "classes", classKey), { grade: entry.grade, section: entry.section || "" }, { merge: true });
             madeClasses.add(classKey);
           }

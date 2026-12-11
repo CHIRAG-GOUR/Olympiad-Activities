@@ -117,7 +117,11 @@ service cloud.firestore {
     // Class list (e.g. "6A"). Public: the student sign-in page offers it before sign-in.
     match /classes/{classKey} {
       allow read: if true;
-      allow write: if isSuperAdmin() || (isTeacher() && teachesAll());
+      // A teacher adding students creates her own class, so it shows on the student sign-in page.
+      allow write: if isSuperAdmin() || (
+        isTeacher() && teachesClass(classKey) &&
+        request.resource.data.keys().hasOnly(['grade', 'section'])
+      );
     }
 
     // ------------------------------------------------------------------

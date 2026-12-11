@@ -131,6 +131,13 @@ test("the public sees the class list and nothing else", async () => {
   await assertFails(getDoc(doc(anon, "questions/q1")));
 });
 
+test("a teacher can create her own class for the sign-in list, and no other", async () => {
+  await assertSucceeds(setDoc(doc(as(T6A), "classes/6A"), { grade: 6, section: "A" }));
+  await assertFails(setDoc(doc(as(T6A), "classes/7B"), { grade: 7, section: "B" }));
+  await assertFails(setDoc(doc(as(T6A), "classes/6A"), { grade: 6, section: "A", junk: true }));
+  await assertFails(setDoc(doc(as(PENDING), "classes/6A"), { grade: 6, section: "A" }));
+});
+
 test("an administrator sees everything", async () => {
   const db = as(ADMIN);
   await assertSucceeds(getDoc(doc(db, "attempts/a7")));

@@ -29,6 +29,7 @@ import { logError, logWarn, userMessageFor } from "@/lib/logger";
 import { orderForSitting, restorePaperOrder } from "@/lib/exam/shuffle";
 import { resolveSitting } from "@/lib/exam/sitting";
 import type { IntegrityEvent, IntegrityLog } from "@/types/session";
+import { SCHOOLS, schoolFor } from "@/lib/schools";
 
 const EMPTY_INTEGRITY: IntegrityLog = { tabSwitches: 0, fullscreenExits: 0, events: [] };
 /** Events kept on the session; counts are exact, the event list is the most recent. */
@@ -81,14 +82,6 @@ const isAnswered = (v: unknown) => v !== undefined && v !== null && v !== "";
 
 /** Short display code for the roll number, derived from the account so it is stable. */
 const rollNumberFor = (uid: string) => `STU-${uid.replace(/[^a-zA-Z0-9]/g, "").slice(0, 6).toUpperCase()}`;
-
-const SCHOOLS = [
-  "Cambridge Court World School (CCWS)",
-  "Cambridge Court International School (CCIS)",
-  "Cambridge Court High School (CCHS)",
-];
-/** The account's school if it is one of ours, else CCWS. */
-const schoolFor = (name?: string) => SCHOOLS.find((s) => name && s.toLowerCase().includes(name.trim().toLowerCase())) ?? SCHOOLS[0];
 
 export default function ExamSessionClient({ examId }: { examId: string }) {
   const router = useRouter();

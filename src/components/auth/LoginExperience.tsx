@@ -6,7 +6,8 @@ import { useAuth } from "@/context/AuthContext";
 import { UserRole } from "@/lib/auth/rbac";
 import { evaluateRouteAccess, homeFor } from "@/lib/auth/roleRoutes";
 import { safeNextPath } from "@/lib/routes";
-import { useClassList, classLabel } from "@/lib/classes";
+import { useClassList, classLabel, classKeyOf } from "@/lib/classes";
+import { SCHOOLS } from "@/lib/schools";
 import { AmbientField } from "@/components/ui/AmbientField";
 import { OlympiadBulb } from "@/components/auth/OlympiadBulb";
 import { VectorEnvironment } from "@/components/auth/VectorEnvironment";
@@ -72,8 +73,10 @@ export function LoginExperience() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
-  const [school, setSchool] = useState("");
+  const [school, setSchool] = useState(SCHOOLS[0]);
   const [teachClasses, setTeachClasses] = useState<string[]>([]);
+  const [newGrade, setNewGrade] = useState("6");
+  const [newSection, setNewSection] = useState("");
 
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -157,6 +160,13 @@ export function LoginExperience() {
   if (!isReady || isAuthenticated) return <AppLoading label="Opening your dashboard" />;
 
   const noClasses = !classesLoading && !classesError && classes.length === 0;
+  // Classes on the list plus any the teacher typed in; an administrator confirms them on approval.
+  const signUpClassKeys = [...new Set([...classes.map((c) => c.key), ...teachClasses])];
+  const addTeachClass = () => {
+    const key = classKeyOf(newGrade, newSection);
+    if (key && !teachClasses.includes(key)) setTeachClasses((list) => [...list, key]);
+    setNewSection("");
+  };
 
   return (
     <div className="min-h-dvh flex flex-col font-sans text-[#182338] antialiased">
@@ -287,7 +297,11 @@ export function LoginExperience() {
                   </div>
                   <div>
                     <label htmlFor="su-school" className={label}>School</label>
-                    <input id="su-school" autoComplete="organization" value={school} onChange={(e) => setSchool(e.target.value)} className={input} />
+                    <select id="su-school" value={school} onChange={(e) => setSchool(e.target.value)} className={input}>
+                      {SCHOOLS.map((s) => (
+                        <option key={s} value={s}>{s}</option>
+                      ))}
+                    </select>
                   </div>
                 </div>
                 <div>
@@ -302,24 +316,45 @@ export function LoginExperience() {
                   <legend className={label}>Classes you teach</legend>
                   {classesLoading ? (
                     <p className="text-[13px] text-[#667085]">Loading classes…</p>
-                  ) : noClasses ? (
-                    <Alert tone="error">No classes have been set up yet. Ask your Olympiad coordinator.</Alert>
                   ) : (
-                    <div className="flex flex-wrap gap-2">
-                      {classes.map((c) => {
-                        const on = teachClasses.includes(c.key);
-                        return (
-                          <label key={c.key} className={`h-9 px-3 rounded-lg border text-[13px] font-bold flex items-center gap-2 cursor-pointer transition-all ${on ? "bg-[#2468B2] border-[#1C5190] text-white" : "bg-white border-slate-300 text-[#475569] hover:border-[#2468B2]"}`}>
-                            <input type="checkbox" className="sr-only" checked={on} onChange={() => setTeachClasses((list) => (on ? list.filter((k) => k !== c.key) : [...list, c.key]))} />
-                            {classLabel(c.key)}
-                          </label>
-                        );
-                      })}
+                    <div className="space-y-2.5">
+                      {signUpClassKeys.length > 0 ? (
+                        <div className="flex flex-wrap gap-2">
+                          {signUpClassKeys.map((key) => {
+                            const on = teachClasses.includes(key);
+                            return (
+                              <label key={key} className={`h-9 px-3 rounded-lg border text-[13px] font-bold flex items-center gap-2 cursor-pointer transition-all focus-within:ring-2 focus-within:ring-[#2468B2]/40 ${on ? "bg-[#2468B2] border-[#1C5190] text-white" : "bg-white border-slate-300 text-[#475569] hover:border-[#2468B2]"}`}>
+                                <input type="checkbox" className="sr-only" checked={on} onChange={() => setTeachClasses((list) => (on ? list.filter((k) => k !== key) : [...list, key]))} />
+                                {classLabel(key)}
+                              </label>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <p className="text-[13px] text-[#667085] font-medium">No classes are set up yet. Add the classes you teach below.</p>
+                      )}
+                      <div className="flex items-end gap-2">
+                        <div className="w-24">
+                          <label htmlFor="su-grade" className="block text-[11px] font-bold text-[#667085] mb-1">Class</label>
+                          <select id="su-grade" value={newGrade} onChange={(e) => setNewGrade(e.target.value)} className={input}>
+                            {Array.from({ length: 12 }, (_, i) => String(i + 1)).map((g) => (
+                              <option key={g} value={g}>{g}</option>
+                            ))}
+                          </select>
+                        </div>
+                        <div className="w-24">
+                          <label htmlFor="su-section" className="block text-[11px] font-bold text-[#667085] mb-1">Section</label>
+                          <input id="su-section" value={newSection} maxLength={3} placeholder="A" onChange={(e) => setNewSection(e.target.value.toUpperCase())} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addTeachClass(); } }} className={`${input} uppercase`} />
+                        </div>
+                        <button type="button" onClick={addTeachClass} className="h-11 px-4 rounded-xl border border-[#2468B2] text-[#2468B2] text-[13px] font-bold hover:bg-[#EAF2FC] transition-all cursor-pointer">
+                          + Add class
+                        </button>
+                      </div>
                     </div>
                   )}
                 </fieldset>
                 {error && <Alert tone="error">{error}</Alert>}
-                <button type="submit" disabled={busy || noClasses} className={primary}>
+                <button type="submit" disabled={busy} className={primary}>
                   {busy ? <><Spinner /> Sending request…</> : <>Send request <ArrowRight className="w-4 h-4" /></>}
                 </button>
               </form>
