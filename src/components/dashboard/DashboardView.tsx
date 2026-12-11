@@ -276,9 +276,9 @@ export default function DashboardView() {
         ? nextExam.questionIds
             .map((qId) => questions.find((q) => q.id === qId || q.questionId === qId))
             .filter((q): q is Question => Boolean(q))
-        : questions.slice(0, nextExam?.totalQuestions || 50);
+        : [];
 
-    const studentTotalQ = nextExam?.questionIds?.length || nextExam?.totalQuestions || studentExamQuestions.length || 50;
+    const studentTotalQ = nextExam?.questionIds?.length || nextExam?.totalQuestions || studentExamQuestions.length;
 
     const studentMetrics: MetricCard[] = [
       {
@@ -309,7 +309,7 @@ export default function DashboardView() {
         dots: { filled: myAttempts.length, total: Math.max(myAttempts.length, 1) },
       },
       {
-        label: "Average accuracy",
+        label: "Average score",
         value: myAvg !== null ? `${myAvg}%` : "—",
         hint: myAvg !== null ? "Across your attempts" : "Awaiting your first result",
         tone: "#F29A38",
@@ -368,8 +368,8 @@ export default function DashboardView() {
           <Card>
             <EmptyState
               kind="exams"
-              title="No examination available yet"
-              description="Your paper will appear here as soon as it is published."
+              title={loading || !ExamLockService.isReady() ? "Loading your papers…" : "No examination available yet"}
+              description={loading || !ExamLockService.isReady() ? "Checking which papers your teacher has opened for you." : "Your paper will appear here as soon as your teacher opens it for you."}
             />
           </Card>
         )}
@@ -447,7 +447,8 @@ export default function DashboardView() {
             title="Examination Syllabus & Sections"
             description="Overview of examination sections and question distribution across the syllabus."
           />
-          <SyllabusGrid sections={sectionInsights} />
+          {/* Only the student's own paper, not the whole question bank. */}
+          <SyllabusGrid sections={buildSectionInsights(studentExamQuestions, myAttempts)} />
         </section>
 
         {activityShowcase}

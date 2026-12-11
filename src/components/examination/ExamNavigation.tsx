@@ -33,7 +33,7 @@ export function ExamNavigation({
 
   return (
     <nav
-      aria-label="NTA Examination Navigation Bar"
+      aria-label="Question navigation"
       className="shrink-0 bg-white border-t-2 border-slate-300 z-30 shadow-lg"
     >
       <div className="w-full max-w-[1750px] mx-auto px-3 sm:px-6 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2 sm:gap-3 sm:min-h-[64px]">

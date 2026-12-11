@@ -92,6 +92,7 @@ export function submitExam(input: SubmitInput): Promise<SubmitOutcome> {
       attempt = {
         ...result.attempt,
         attemptNumber,
+        ...(session.questionOrder ? { questionOrder: session.questionOrder } : {}),
         ...(session.integrity ? { integrity: session.integrity } : {}),
       };
       report = result.report;

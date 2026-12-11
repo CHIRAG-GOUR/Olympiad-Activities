@@ -31,11 +31,11 @@ export type SectionCategory =
   | "SYSTEM";
 
 export const CATEGORY_LABELS: Record<SectionCategory, string> = {
-  CORE: "Core",
-  ACADEMIC: "Academic Bank",
-  MONITORING: "Examination Oversight",
-  PEOPLE: "Faculty & Students",
-  SYSTEM: "System & Config",
+  CORE: "",
+  MONITORING: "Exams & results",
+  PEOPLE: "People",
+  ACADEMIC: "Question bank",
+  SYSTEM: "Settings",
 };
 
 export interface AppSection {
@@ -77,10 +77,19 @@ export const SECTIONS: AppSection[] = [
   {
     id: "exams",
     label: "Examinations",
-    category: "CORE",
+    category: "MONITORING",
     permission: "exam:view",
     segment: "exams",
     groups: ["SUPER_ADMIN", "TEACHER", "STUDENT"],
+    inNav: true,
+  },
+  {
+    id: "results",
+    label: "Results",
+    category: "MONITORING",
+    permission: "report:view",
+    segment: "results",
+    groups: ["SUPER_ADMIN", "TEACHER"],
     inNav: true,
   },
   {
@@ -94,6 +103,15 @@ export const SECTIONS: AppSection[] = [
   },
 
   // ── Academic Bank ──────────────────────────────────────────
+  {
+    id: "questionBank",
+    label: "Question Bank",
+    category: "ACADEMIC",
+    permission: "question:view",
+    segment: "question-bank",
+    groups: ["SUPER_ADMIN", "TEACHER"],
+    inNav: true,
+  },
   {
     id: "activities",
     label: "Activities",
@@ -109,15 +127,6 @@ export const SECTIONS: AppSection[] = [
     category: "ACADEMIC",
     permission: "question:view",
     segment: "questions",
-    groups: ["SUPER_ADMIN", "TEACHER"],
-    inNav: true,
-  },
-  {
-    id: "questionBank",
-    label: "Question Bank",
-    category: "ACADEMIC",
-    permission: "question:view",
-    segment: "question-bank",
     groups: ["SUPER_ADMIN", "TEACHER"],
     inNav: true,
   },
@@ -148,16 +157,6 @@ export const SECTIONS: AppSection[] = [
     category: "MONITORING",
     permission: "monitor:view",
     segment: "live-monitor",
-    badgeKey: "live",
-    groups: ["SUPER_ADMIN", "TEACHER"],
-    inNav: true,
-  },
-  {
-    id: "results",
-    label: "Results & Ledger",
-    category: "MONITORING",
-    permission: "report:view",
-    segment: "results",
     groups: ["SUPER_ADMIN", "TEACHER"],
     inNav: true,
   },
@@ -199,7 +198,8 @@ export const SECTIONS: AppSection[] = [
     permission: "settings:manage",
     segment: "settings",
     groups: ["SUPER_ADMIN"],
-    inNav: true,
+    // Hidden: the page's settings aren't saved anywhere yet.
+    inNav: false,
   },
 ];
 
@@ -226,11 +226,10 @@ export function pathFor(id: SectionId, role: UserRole): string {
 
 /** Whether a role may open a section, accounting for student-specific permissions. */
 export function canOpenSection(id: SectionId, role: UserRole): boolean {
-  // Super Admin has full unrestricted access to every section
-  if (role === "SUPER_ADMIN") return true;
-
   const section = SECTION_BY_ID.get(id);
   if (!section) return false;
+  // Super Admin opens every section mounted for admins (not student-only ones like the notebook).
+  if (role === "SUPER_ADMIN") return section.groups.includes("SUPER_ADMIN");
 
   if (role === "STUDENT") {
     const override = STUDENT_SECTION_OVERRIDES[id];

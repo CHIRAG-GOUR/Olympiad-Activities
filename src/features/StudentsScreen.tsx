@@ -4,7 +4,6 @@ import { useAuth } from "@/context/AuthContext";
 import { ROLE_PREFIX } from "@/lib/auth/sections";
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { userRepository, attemptRepository, examRepository } from "@/repositories";
 import { Exam } from "@/types/exam";
 import { ExamLockService } from "@/services/exam/ExamLockService";
@@ -22,7 +21,6 @@ import {
   Send,
   Clock,
   ArrowRight,
-  ShieldCheck,
   Upload,
   UserPlus,
 } from "lucide-react";
@@ -32,8 +30,7 @@ import { studentCode } from "@/lib/students/roster";
 
 export default function StudentsScreen() {
   // Links resolve into the route group the active role actually owns.
-  const router = useRouter();
-  const { activeRole, canSwitchRole, switchRole } = useAuth();
+  const { activeRole } = useAuth();
   const roleBase = ROLE_PREFIX[activeRole];
   const [students, setStudents] = useState<UserProfile[]>([]);
   const [attempts, setAttempts] = useState<ExamAttempt[]>([]);
@@ -236,7 +233,7 @@ export default function StudentsScreen() {
             <Search className="w-4 h-4 text-[#667085] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
-              placeholder="Search students by name, roll ID, or email..."
+              placeholder="Search students by name or roll ID"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full h-9 pl-9 pr-3 text-xs bg-[#F4F7FB]/60 border border-[#E1E7EF] rounded-xl text-[#182338] font-semibold focus:outline-none focus:border-[#2468B2] focus:bg-white"
@@ -350,20 +347,6 @@ export default function StudentsScreen() {
                         </td>
                         <td className="py-3 px-3 text-right whitespace-nowrap">
                           <div className="inline-flex items-center justify-end gap-1.5">
-                            {canSwitchRole && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  switchRole("STUDENT");
-                                  router.push("/student/dashboard");
-                                }}
-                                className="h-7 px-2.5 bg-[#FFF4E5] hover:bg-[#FFE6C2] text-[#B54708] border border-[#FEDF89] rounded-lg text-[11px] font-bold transition-all inline-flex items-center gap-1 cursor-pointer shrink-0"
-                                title="Login and view platform as Student"
-                              >
-                                <ShieldCheck className="w-3 h-3" />
-                                <span>Login as Student</span>
-                              </button>
-                            )}
                             <Link
                               href={`${roleBase}/exams`}
                               className="h-7 px-2.5 bg-blue-50 hover:bg-blue-100 text-[#2468B2] border border-blue-200 rounded-lg text-[11px] font-bold transition-all inline-flex items-center gap-1 shrink-0"

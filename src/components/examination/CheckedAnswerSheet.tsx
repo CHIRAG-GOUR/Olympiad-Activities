@@ -66,9 +66,11 @@ interface Props {
   sections: SectionScore[];
   percentage: number;
   checkedOn: string;
+  /** Question ids in the order the candidate saw them; papers are numbered in printed order. */
+  seenOrder?: string[];
 }
 
-export function CheckedAnswerSheet({ questions, sections, percentage, checkedOn }: Props) {
+export function CheckedAnswerSheet({ questions, sections, percentage, checkedOn, seenOrder }: Props) {
   return (
     <div className="bg-white border border-[#E1E7EF] rounded-3xl shadow-sm overflow-hidden print:border-none print:shadow-none">
       <div className="px-6 sm:px-8 pt-6 pb-3 border-b border-[#E1E7EF] flex flex-wrap items-end justify-between gap-3">
@@ -116,6 +118,12 @@ export function CheckedAnswerSheet({ questions, sections, percentage, checkedOn 
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline gap-2 text-xs">
                   <span className="font-black font-mono text-[#182338]">Q{String(q.questionNumber).padStart(2, "0")}</span>
+                  {(() => {
+                    const seen = (seenOrder?.indexOf(q.questionId) ?? -1) + 1;
+                    return seen > 0 && seen !== q.questionNumber ? (
+                      <span className="text-[10.5px] font-bold text-[#2468B2] bg-[#EAF2FC] px-1.5 rounded">your Q{seen}</span>
+                    ) : null;
+                  })()}
                   <span className="text-[#667085] font-medium truncate">{q.section}{q.topic ? ` · ${q.topic}` : ""}</span>
                 </div>
                 <p className="text-[13px] text-[#182338] font-medium mt-0.5 leading-snug">{q.questionText}</p>
@@ -138,7 +146,7 @@ export function CheckedAnswerSheet({ questions, sections, percentage, checkedOn 
                   ) : null}
                   {!correct && (
                     <span className="font-hand text-[20px] leading-none ml-1" style={{ color: INK }}>
-                      {unanswered ? "Answer: " : "Correct: "}
+                      {"Correct answer: "}
                       {q.correctAnswerFormatted}
                     </span>
                   )}

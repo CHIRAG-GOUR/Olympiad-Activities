@@ -38,7 +38,7 @@ export function ExamHeader({
           </div>
           <div>
             <div className="text-[11px] font-bold text-amber-300 tracking-wider uppercase flex items-center gap-2">
-              <span>National Testing Agency Standard</span>
+              <span>Olympiad Examination</span>
               {examCode && (
                 <span className="font-mono bg-white/15 px-1.5 py-0.2 rounded text-[10px] text-white">
                   {examCode}

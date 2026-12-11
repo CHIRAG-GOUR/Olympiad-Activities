@@ -222,9 +222,10 @@ export function MetricRow({ cards }: { cards: MetricCard[] }) {
 
 export function SyllabusGrid({
   sections,
-  bankHref = "/admin/question-bank",
+  bankHref,
 }: {
   sections: SectionInsight[];
+  /** Staff only: where the empty state sends them. Students get no link. */
   bankHref?: string;
 }) {
   if (!sections.length) {
@@ -234,7 +235,7 @@ export function SyllabusGrid({
           kind="exams"
           title="No syllabus sections yet"
           description="Sections appear here once questions are added to the bank."
-          action={{ label: "Open question bank", href: bankHref }}
+          {...(bankHref ? { action: { label: "Open question bank", href: bankHref } } : {})}
         />
       </Card>
     );

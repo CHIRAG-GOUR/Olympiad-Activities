@@ -1243,8 +1243,10 @@ export default function ExamSessionClient({ examId }: { examId: string }) {
                   required
                   placeholder="e.g. Rahul Sharma"
                   value={candidateName}
+                  // A student's name comes from the class list, so the report can't carry a different one.
+                  readOnly={Boolean(user?.name)}
                   onChange={(e) => setCandidateName(e.target.value)}
-                  className="w-full h-11 px-3 text-sm bg-white border-2 border-slate-300 rounded-lg text-slate-900 font-bold focus:outline-none focus:border-[#2468B2]"
+                  className="w-full h-11 px-3 text-sm bg-white border-2 border-slate-300 rounded-lg text-slate-900 font-bold focus:outline-none focus:border-[#2468B2] read-only:bg-slate-100 read-only:text-slate-700"
                 />
               </div>
 

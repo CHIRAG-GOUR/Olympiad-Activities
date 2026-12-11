@@ -28,6 +28,7 @@ import {
   Shapes,
   Upload,
   BookOpenCheck,
+  BookOpen,
   type LucideIcon,
 } from "lucide-react";
 
@@ -44,7 +45,7 @@ const SECTION_ICON: Record<SectionId, LucideIcon> = {
   activities: Shapes,
   questions: CircleHelp,
   questionBank: Library,
-  subjects: Library,
+  subjects: BookOpen,
   students: GraduationCap,
   teachers: Users,
   liveMonitor: RadioTower,
@@ -75,7 +76,7 @@ export function SideNav({ onNavigate }: { onNavigate?: () => void }) {
       return [{ category: "CORE" as SectionCategory, label: "", items }];
     }
 
-    const order: SectionCategory[] = ["CORE", "ACADEMIC", "MONITORING", "PEOPLE", "SYSTEM"];
+    const order: SectionCategory[] = ["CORE", "MONITORING", "PEOPLE", "ACADEMIC", "SYSTEM"];
     const groups: { category: SectionCategory; label: string; items: NavEntry[] }[] = [];
 
     for (const cat of order) {

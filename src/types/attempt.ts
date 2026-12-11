@@ -65,6 +65,8 @@ export interface ExamAttempt {
   ownerUid?: string;
   /** Which sitting of this paper this was (1 = first). */
   attemptNumber?: number;
+  /** Question ids in the order this candidate saw them, when the paper was shuffled. */
+  questionOrder?: string[];
   /** Tab switches and full-screen exits during the sitting. */
   integrity?: IntegrityLog;
   /** List of question IDs where hints were unlocked during the exam. */

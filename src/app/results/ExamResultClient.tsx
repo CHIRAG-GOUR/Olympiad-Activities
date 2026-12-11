@@ -266,7 +266,7 @@ export default function ExamResultClient({ attemptId }: { attemptId: string }) {
 
           <div className="py-6 flex flex-col items-center justify-center">
             <span className="text-[11px] uppercase font-black tracking-widest text-[#E8786A] mb-2">
-              Teacher Evaluated Score
+              Score
             </span>
             <RedPenScoreCircle
               scoreObtained={obtainedMarks}
@@ -410,6 +410,7 @@ export default function ExamResultClient({ attemptId }: { attemptId: string }) {
         {sortedQuestions.length > 0 ? (
           <CheckedAnswerSheet
             questions={sortedQuestions}
+            seenOrder={attempt?.questionOrder}
             sections={sectionScores}
             percentage={summary.percentage}
             checkedOn={checkedOn}
