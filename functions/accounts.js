@@ -18,6 +18,9 @@ const approverEmails = () =>
     .map((e) => e.trim().toLowerCase())
     .filter(Boolean);
 
+// Grade 1–12 plus a section; sections go up to 4 letters ("6AURA", "12NEXA").
+const CLASS_KEY = /^\d{1,2}[A-Z0-9]{0,8}$/;
+
 /** "  aarav   SHARMA " → "aarav sharma". Roster names and typed names are compared in this form. */
 function normName(s) {
   return String(s ?? "")
@@ -70,7 +73,7 @@ function accountsFunctions(db) {
     const name = normName(req.data?.name);
     const classKey = typeof req.data?.classKey === "string" ? req.data.classKey.trim().toUpperCase() : "";
     if (name.length < 2 || name.length > 80) throw new HttpsError("invalid-argument", "Type your full name as your teacher wrote it.");
-    if (!/^\d{1,2}[A-Z0-9]{0,3}$/.test(classKey)) throw new HttpsError("invalid-argument", "Choose your class.");
+    if (!CLASS_KEY.test(classKey)) throw new HttpsError("invalid-argument", "Choose your class.");
 
     let snap;
     try {
@@ -192,4 +195,4 @@ ${note("<strong>Think this is a mistake?</strong> Contact your school's Olympiad
   return { studentLogin, requestPasswordReset, onTeacherSignup, onTeacherDecision };
 }
 
-module.exports = { accountsFunctions, normName, classKeyOf, makeLimiter };
+module.exports = { accountsFunctions, normName, classKeyOf, makeLimiter, CLASS_KEY };

@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { normName, classKeyOf, makeLimiter } = require("./accounts");
+const { normName, classKeyOf, makeLimiter, CLASS_KEY } = require("./accounts");
 
 test("names match however the student types them", () => {
   assert.equal(normName("  Aarav   SHARMA "), "aarav sharma");
@@ -42,4 +42,9 @@ test("emails escape user input and come with a readable plain-text twin", () => 
   assert.match(text, /Because <you> asked/);
   assert.ok(!text.includes("<td") && !text.includes("&amp;"), "no markup left");
   assert.ok(!text.includes("preview"), "hidden preheader isn't repeated in the text");
+});
+
+test("sign-in accepts every school section, including the 4-letter ones", () => {
+  for (const k of ["6A", "6", "1AURA", "9NEO", "10ZEN", "12NEXA"]) assert.ok(CLASS_KEY.test(k), k);
+  for (const k of ["", "AURA", "6 A", "6a", "6TOOLONGSECTION"]) assert.ok(!CLASS_KEY.test(k), k);
 });
