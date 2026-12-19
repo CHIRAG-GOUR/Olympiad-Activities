@@ -4,12 +4,13 @@ import type { JudgeCfg, OptId, SlotsCfg, CluesCfg, SortCfg } from "@/components/
 import { build, items, picItems, statements } from "@/data/nso2";
 
 /**
- * SOF National Science Olympiad (NSO) · Class 6 — four worksheets from the school's NSO pack.
+ * SOF National Science Olympiad (NSO) · Class 6 — five worksheets from the school's NSO pack.
  *
  *   1. NSO Practice – Class 6: Sorting Materials into Groups   25 questions (key supplied)
  *   2. NSO Practice – Class 6: Separation of Substances        25 questions (no key; worked out)
  *   3. NSO Practice – Class 6: Fun with Magnets                25 questions (key supplied)
  *   4. NSO Practice – Class 6: Sorting Materials (Set 2)       20 questions (key supplied)
+ *   5. NSO Practice – Class 6: Components of Food              25 questions (no key; worked out)
  *
  * Wording and options are the printed ones. Keys changed from the supplied sheet:
  *   Sorting Q5  A → C  (wood that will not bend shows rigidity, not elasticity)
@@ -19,26 +20,26 @@ import { build, items, picItems, statements } from "@/data/nso2";
  */
 
 const PQ = "Practice Questions";
-type Four = [string, string, string, string];
+export type Four = [string, string, string, string];
 const ABCD: OptId[] = ["A", "B", "C", "D"];
 
 /** One blank in the sentence; the tile dropped there is the option. */
-const blank = (title: string, task: string, text: string, opts: Four, tiles: Four = opts): SlotsCfg => ({
+export const blank = (title: string, task: string, text: string, opts: Four, tiles: Four = opts): SlotsCfg => ({
   type: "slots", variant: "sentence", title, task, text,
   slots: [{ id: "x", label: "blank" }],
   tiles: tiles.map((t) => ({ id: t, label: t })),
   rule: { type: "values", table: Object.fromEntries(ABCD.map((o, i) => [o, tiles[i]])) },
 });
 /** Mark each printed option with one of two labels; the one marked `labels[0]` is the answer. */
-const judge = (title: string, task: string, opts: Four, labels: [string, string] = ["True", "False"], pickFalse = false): JudgeCfg => ({
+export const judge = (title: string, task: string, opts: Four, labels: [string, string] = ["True", "False"], pickFalse = false): JudgeCfg => ({
   type: "judge", title, task, labels, statements: statements(opts), rule: { type: pickFalse ? "pickFalse" : "pickTrue" },
 });
 /** Tick every clue each option fits; the option that fits every clue is the answer. */
-const clues = (title: string, task: string, list: string[], opts: Four, quote?: string): CluesCfg => ({
+export const clues = (title: string, task: string, list: string[], opts: Four, quote?: string): CluesCfg => ({
   type: "clues", title, task, clues: list, rows: ABCD.map((o, i) => ({ opt: o, label: opts[i] })), ...(quote ? { quote } : {}),
 });
 /** Put each option in a box; the one alone in box `bin` is the answer. */
-const sort = (title: string, task: string, bins: string[], opts: Four, bin: number): SortCfg => ({
+export const sort = (title: string, task: string, bins: string[], opts: Four, bin: number): SortCfg => ({
   type: "sort", title, task, bins, items: items(opts), rule: { type: "inBin", bin },
 });
 /** The bins are the printed methods; several mixtures go to their method and `item` decides. */
@@ -802,6 +803,204 @@ const set2 = build({
   ],
 });
 
-export const NSO6_PAPERS = [sorting, sepa, magnets, set2];
+/* ───────────── 5. Components of food ───────────── */
+
+const food = build({
+  key: "cf",
+  grade: 6,
+  examId: "nso-class6-components-of-food",
+  code: "NSO-G6-FOOD",
+  title: "NSO Practice – Class 6: Components of Food",
+  subtitle: "National Science Olympiad • Practice Paper",
+  description: "Class 6 NSO practice on nutrients, deficiency diseases, food tests and a balanced diet. 25 questions.",
+  minutesPerQuestion: 2,
+  questions: [
+    {
+      n: 1, part: PQ, topic: "Minerals and vitamins",
+      text: "A patient suffering from frequent bone fractures is advised exposure to sunlight along with a diet of dairy and green leafy vegetables. Which nutrient absorption is indirectly being supported here?",
+      options: ["Iron", "Calcium", "Vitamin D", "Proteins"], key: "B",
+      act: blank("Sunlight and bones", "Drop a nutrient into the blank.", "Sunlight helps the skin make vitamin D, which helps the body absorb {x} for strong bones.", ["Iron", "Calcium", "Vitamin D", "Proteins"]),
+      hint: "Which nutrient do milk and green leafy vegetables give the bones?",
+    },
+    {
+      n: 2, part: PQ, topic: "Proteins",
+      text: "A food packet shows high protein but zero fat and low carbohydrates. For which person would this be the most suitable?",
+      options: ["A person with iron deficiency", "An athlete building muscles", "A person with night blindness", "A person needing quick energy"], key: "B",
+      act: clues("Who needs it?", "Tick the clue for each person it fits.", ["Needs extra protein to build the body"], ["A person with iron deficiency", "An athlete building muscles", "A person with night blindness", "A person needing quick energy"]),
+      hint: "Proteins are body-building foods.",
+    },
+    {
+      n: 3, part: PQ, topic: "Deficiency diseases",
+      text: "A child avoids fruits and vegetables, and often has bleeding gums. Which is the most indirect link between their food and the disease?",
+      options: ["High fat, leading to tooth decay", "Low fibre, leading to bleeding gums", "Vitamin C deficiency, causing scurvy", "Less calcium, weakening enamel"], key: "C",
+      act: judge("Bleeding gums", "Mark each one: does it explain bleeding gums?", ["High fat, leading to tooth decay", "Low fibre, leading to bleeding gums", "Vitamin C deficiency, causing scurvy", "Less calcium, weakening enamel"], ["Explains it", "Does not"]),
+      hint: "Citrus fruits like oranges and lemons protect the gums.",
+    },
+    {
+      n: 4, part: PQ, topic: "Minerals",
+      text: "A new plant-based capsule claims to cure anaemia. Which mineral is most likely a key ingredient?",
+      options: ["Iodine", "Zinc", "Iron", "Magnesium"], key: "C",
+      act: sort("What does each mineral do?", "Put each mineral in a box.", ["Needed to make blood", "Has another main job"], ["Iodine", "Zinc", "Iron", "Magnesium"], 0),
+      hint: "Anaemia means too little haemoglobin in the blood.",
+    },
+    {
+      n: 5, part: PQ, topic: "Vitamins",
+      text: "Why would boiling spinach reduce its ability to fight disease, despite it remaining green and tasty?",
+      options: ["It loses roughage", "Water evaporates", "Vitamins are heat-sensitive", "Iron is washed out"], key: "C",
+      act: blank("Boiled spinach", "Drop a reason into the blank.", "Boiled spinach fights disease less well because {x}.", ["It loses roughage", "Water evaporates", "Vitamins are heat-sensitive", "Iron is washed out"], ["it loses roughage", "water evaporates", "vitamins are heat-sensitive", "iron is washed out"]),
+      hint: "Which nutrients protect us from disease?",
+    },
+    {
+      n: 6, part: PQ, topic: "Balanced diet",
+      text: "A diet plan focuses only on energy-giving foods. Which of the following health problems is most likely to appear first?",
+      options: ["Obesity", "Weak bones", "Muscle cramps", "Poor vision"], key: "A",
+      act: judge("Only energy food", "Mark each problem: is it caused by too much energy-giving food?", ["Obesity", "Weak bones", "Muscle cramps", "Poor vision"], ["Too much energy food", "Something else"]),
+      hint: "Extra energy that is not used is stored as fat.",
+    },
+    {
+      n: 7, part: PQ, topic: "Balanced diet",
+      text: "Which statement indirectly highlights why balanced diets vary by person?",
+      options: ["Everyone likes different food", "Nutritional needs depend on age, activity, and gender", "Carbohydrates are necessary for everyone", "Some foods are expensive"], key: "B",
+      act: judge("Different plates", "Mark each one: does it explain why people need different diets?", ["Everyone likes different food", "Nutritional needs depend on age, activity, and gender", "Carbohydrates are necessary for everyone", "Some foods are expensive"], ["Explains it", "Does not"]),
+      hint: "A baby and a farmer need different amounts of food.",
+    },
+    {
+      n: 8, part: PQ, topic: "Vitamins",
+      text: "Which change in cooking method would best retain water-soluble vitamins like Vitamin B and C?",
+      options: ["Deep frying", "Boiling and discarding the water", "Steaming", "Roasting"], key: "C",
+      act: sort("Keep the vitamins", "Put each cooking method in a box.", ["Keeps most vitamins", "Loses many vitamins"], ["Deep frying", "Boiling and discarding the water", "Steaming", "Roasting"], 0),
+      hint: "Water-soluble vitamins go into the cooking water, and strong heat destroys them.",
+    },
+    {
+      n: 9, part: PQ, topic: "Food tests",
+      text: "Two students test for starch in boiled rice using iodine. One student adds iodine before boiling and the other after boiling. Who is more likely to get the correct result and why?",
+      options: ["First, because heat makes starch visible", "Second, because starch test needs to be done after cooking", "First, as boiling removes impurities", "Second, as iodine reacts after heat"], key: "B",
+      act: judge("Before or after?", "Mark each answer right or wrong.", ["First, because heat makes starch visible", "Second, because starch test needs to be done after cooking", "First, as boiling removes impurities", "Second, as iodine reacts after heat"], ["Right", "Wrong"]),
+      hint: "The question is about testing boiled rice.",
+    },
+    {
+      n: 10, part: PQ, topic: "Minerals",
+      text: "If a person gets tired easily and has poor concentration despite eating enough food, which food component might be low?",
+      options: ["Fat", "Carbohydrate", "Protein", "Iron"], key: "D",
+      act: clues("Tired but well fed", "Tick every clue that fits each component.", ["Can be low even when you eat enough food", "Lack of it makes the blood carry less oxygen"], ["Fat", "Carbohydrate", "Protein", "Iron"]),
+      hint: "Enough food gives enough energy. Something in the blood is missing.",
+    },
+    {
+      n: 11, part: PQ, topic: "Balanced diet",
+      text: "Why might drinking only fruit juices for a long time lead to health issues despite vitamins being present?",
+      options: ["Excess sugar causes fever", "Lack of proteins and fats", "Fibre causes problems", "Juices increase blood pressure"], key: "B",
+      act: judge("Juice only", "Mark each sentence true or false.", ["Excess sugar causes fever", "Lack of proteins and fats", "Fibre causes problems", "Juices increase blood pressure"]),
+      hint: "What does a balanced diet have that juice does not?",
+    },
+    {
+      n: 12, part: PQ, topic: "Deficiency diseases",
+      text: "A food label reads: \"Fortified with iodine.\" This is most likely to help prevent:",
+      options: ["Weak eyesight", "Rickets", "Goitre", "Scurvy"], key: "C",
+      act: blank("Iodised salt", "Drop a disease into the blank.", "Iodine in salt helps prevent {x}.", ["Weak eyesight", "Rickets", "Goitre", "Scurvy"]),
+      hint: "Lack of iodine makes the neck swell.",
+    },
+    {
+      n: 13, part: PQ, topic: "Food tests",
+      text: "In a lab test, a food sample turns violet when two solutions are added. What can be inferred indirectly?",
+      options: ["It is rich in starch", "It contains vitamins", "It contains proteins", "It is acidic"], key: "C",
+      act: clues("The violet colour", "Tick every clue that fits each result.", ["Tested with copper sulphate and caustic soda", "Shows up as a violet colour"], ["It is rich in starch", "It contains vitamins", "It contains proteins", "It is acidic"]),
+      hint: "Starch turns iodine blue-black. Which test uses two solutions?",
+    },
+    {
+      n: 14, part: PQ, topic: "Minerals and vitamins",
+      text: "A person regularly eats iron-rich food but still suffers from anaemia. What could be a possible indirect reason?",
+      options: ["Vitamin D deficiency", "Low protein intake", "Vitamin C deficiency", "Overeating fat"], key: "C",
+      act: judge("Iron that is not used", "Mark each one: does it stop the body taking in iron?", ["Vitamin D deficiency", "Low protein intake", "Vitamin C deficiency", "Overeating fat"], ["Stops iron being taken in", "Does not"]),
+      hint: "A squeeze of lemon helps the body take in iron.",
+    },
+    {
+      n: 15, part: PQ, topic: "Deficiency diseases",
+      text: "Which pair shows a correct match of nutrient deficiency and symptom indirectly caused?",
+      options: ["Iodine - scurvy", "Protein - muscle pain", "Vitamin A - night blindness", "Iron - soft bones"], key: "C",
+      act: judge("Check each match", "Mark each deficiency and symptom as a right or a wrong match.", ["Iodine - scurvy", "Protein - muscle pain", "Vitamin A - night blindness", "Iron - soft bones"], ["Right match", "Wrong match"]),
+      hint: "Carrots are said to help you see in the dark.",
+    },
+    {
+      n: 16, part: PQ, topic: "Balanced diet",
+      text: "A student eats fast food daily and skips meals. Despite being overweight, he shows signs of fatigue and poor immunity. What does this indicate?",
+      options: ["Overeating carbohydrates leads to low energy", "Lack of balance in diet, especially missing protective foods", "Fatty foods increase immunity", "He needs more water only"], key: "B",
+      act: judge("Fast food every day", "Mark each sentence true or false.", ["Overeating carbohydrates leads to low energy", "Lack of balance in diet, especially missing protective foods", "Fatty foods increase immunity", "He needs more water only"]),
+      hint: "Vitamins and minerals are called protective foods.",
+    },
+    {
+      n: 17, part: PQ, topic: "Food tests",
+      text: "Which method can be used to identify the presence of starch in potato chips?",
+      options: ["Mix with water and observe", "Burn it and smell", "Add iodine solution and check for blue-black color", "Add copper sulphate and caustic soda"], key: "C",
+      act: sort("Starch test", "Put each method in a box.", ["Tests for starch", "Does not test for starch"], ["Mix with water and observe", "Burn it and smell", "Add iodine solution and check for blue-black color", "Add copper sulphate and caustic soda"], 0),
+      hint: "Copper sulphate and caustic soda test for something else.",
+    },
+    {
+      n: 18, part: PQ, topic: "Proteins",
+      text: "A person on a strict fruit-only diet for a month has brittle nails and dull skin. Which key nutrient is likely missing?",
+      options: ["Carbohydrates", "Proteins", "Vitamins", "Water"], key: "B",
+      act: clues("Fruit only", "Tick every clue that fits each nutrient.", ["Builds nails, hair and skin", "Fruits give very little of it"], ["Carbohydrates", "Proteins", "Vitamins", "Water"]),
+      hint: "Fruits are full of vitamins and water.",
+    },
+    {
+      n: 19, part: PQ, topic: "Proteins",
+      text: "Why is a mixture of pulses and rice considered a better meal than either alone?",
+      options: ["Pulses are tastier with rice", "They are easy to cook", "They form a complete protein when combined", "Both are carbohydrates"], key: "C",
+      act: judge("Dal and rice", "Mark each sentence: is it why the meal is better for the body?", ["Pulses are tastier with rice", "They are easy to cook", "They form a complete protein when combined", "Both are carbohydrates"], ["Better for the body", "Not the reason"]),
+      hint: "Pulses are rich in protein.",
+    },
+    {
+      n: 20, part: PQ, topic: "Roughage",
+      text: "What is the indirect effect of eating too little roughage in a diet?",
+      options: ["Weak bones", "Constipation", "Bleeding gums", "Fatigue"], key: "B",
+      act: blank("Roughage", "Drop an effect into the blank.", "Too little roughage in food causes {x}.", ["Weak bones", "Constipation", "Bleeding gums", "Fatigue"]),
+      hint: "Roughage helps food move through the body.",
+    },
+    {
+      n: 21, part: PQ, topic: "Nutrients",
+      text: "Refer to the given groups (i) - (iii). Each group contains an odd member. Identify the odd member in each group and select the correct option.\n(i) Calcium, Potassium, Iodine, Sodium\n(ii) Vitamin A, Vitamin B, Vitamin D, Vitamin E\n(iii) Oil, Tofu, Butter, Ghee",
+      options: ["Calcium, Vitamin D, Butter", "Iodine, Vitamin B, Tofu", "Sodium, Vitamin E, Oil", "Potassium, Vitamin A, Ghee"], key: "B",
+      act: {
+        type: "circle", title: "Circle the odd one", task: "Circle the odd one in each group.",
+        groups: [
+          { id: "i", label: "(i)", words: ["Calcium", "Potassium", "Iodine", "Sodium"] },
+          { id: "ii", label: "(ii)", words: ["Vitamin A", "Vitamin B", "Vitamin D", "Vitamin E"] },
+          { id: "iii", label: "(iii)", words: ["Oil", "Tofu", "Butter", "Ghee"] },
+        ],
+        rule: { type: "set", table: { A: "Calcium|Vitamin D|Butter", B: "Iodine|Vitamin B|Tofu", C: "Sodium|Vitamin E|Oil", D: "Potassium|Vitamin A|Ghee" } },
+      },
+      hint: "(ii): which vitamin dissolves in water? (iii): which one is not a fat?",
+    },
+    {
+      n: 22, part: PQ, topic: "Vitamins",
+      text: "A school dietitian notices that many children have dry eyes and dull skin. What food item should be added to their midday meals?",
+      options: ["Rice", "Ghee", "Carrots", "Pulses"], key: "C",
+      act: judge("Dry eyes and dull skin", "Mark each food: is it the best fix?", ["Rice", "Ghee", "Carrots", "Pulses"], ["Best fix", "Not the best"]),
+      hint: "Dry eyes come from too little vitamin A.",
+    },
+    {
+      n: 23, part: PQ, topic: "Deficiency diseases",
+      text: "A child with bow-shaped legs is prescribed cod liver oil and dairy. Which deficiency is this targeting?",
+      options: ["Vitamin B", "Vitamin C", "Vitamin D", "Iron"], key: "C",
+      act: blank("Bow legs", "Drop a nutrient into the blank.", "Soft, bent leg bones come from too little {x}.", ["Vitamin B", "Vitamin C", "Vitamin D", "Iron"]),
+      hint: "This disease is called rickets.",
+    },
+    {
+      n: 24, part: PQ, topic: "Balanced diet",
+      text: "Which combination ensures both energy and immunity in a meal?",
+      options: ["Rice + oil", "Butter + bread", "Dal + vegetables", "Pickle + curd"], key: "C",
+      act: clues("Energy and protection", "Tick every clue that fits each meal.", ["Gives energy", "Gives plenty of vitamins and minerals"], ["Rice + oil", "Butter + bread", "Dal + vegetables", "Pickle + curd"]),
+      hint: "Vegetables are protective foods.",
+    },
+    {
+      n: 25, part: PQ, topic: "Minerals",
+      text: "A person consumes enough food but feels weak and dizzy. Blood tests show low haemoglobin. What could improve their condition?",
+      options: ["Drinking fruit juice only", "Eating fried food", "Eating more green leafy vegetables", "Avoiding milk"], key: "C",
+      act: sort("Raise the haemoglobin", "Put each one in a box.", ["Adds iron to the blood", "Does not help"], ["Drinking fruit juice only", "Eating fried food", "Eating more green leafy vegetables", "Avoiding milk"], 0),
+      hint: "Haemoglobin needs iron.",
+    },
+  ],
+});
+
+export const NSO6_PAPERS = [sorting, sepa, magnets, set2, food];
 export const NSO6_QUESTIONS: Question[] = NSO6_PAPERS.flatMap((p) => p.questions);
 export const NSO6_EXAMS: Exam[] = NSO6_PAPERS.map((p) => p.exam);

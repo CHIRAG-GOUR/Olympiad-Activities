@@ -10,6 +10,7 @@ import { deriveJudge } from "@/components/activities/nso-play/Judge";
 import { deriveSlots } from "@/components/activities/nso-play/Slots";
 import { deriveClues } from "@/components/activities/nso-play/Clues";
 import { deriveVenn } from "@/components/activities/nso-play/Venn";
+import { deriveCircle } from "@/components/activities/nso-play/Circle";
 import type { Question } from "@/types/question";
 
 const id = (p: string, n: number) => `nso6_${p}_q${String(n).padStart(2, "0")}`;
@@ -34,6 +35,7 @@ const M = (n: number) => id("sm", n);
 const S = (n: number) => id("ss", n);
 const G = (n: number) => id("mg", n);
 const T = (n: number) => id("s2", n);
+const F = (n: number) => id("cf", n);
 
 const WORK: Record<string, () => { optionId?: string }> = {
   [M(1)]: () => clues(M(1), "C:0,C:1"),
@@ -135,6 +137,32 @@ const WORK: Record<string, () => { optionId?: string }> = {
   [T(18)]: () => sortAt(T(18), { "Clean water": 0 }, 1),
   [T(19)]: () => sortAt(T(19), { "Sugar in water": 0 }),
   [T(20)]: () => judge(T(20), "B"),
+
+  [F(1)]: () => blank(F(1), "Calcium"),
+  [F(2)]: () => clues(F(2), "B:0"),
+  [F(3)]: () => judge(F(3), "C"),
+  [F(4)]: () => sortAt(F(4), { Iron: 0 }),
+  [F(5)]: () => blank(F(5), "vitamins are heat-sensitive"),
+  [F(6)]: () => judge(F(6), "A"),
+  [F(7)]: () => judge(F(7), "B"),
+  [F(8)]: () => sortAt(F(8), { Steaming: 0 }),
+  [F(9)]: () => judge(F(9), "B"),
+  [F(10)]: () => clues(F(10), "A:0,B:0,C:0,D:0,D:1"),
+  [F(11)]: () => judge(F(11), "B"),
+  [F(12)]: () => blank(F(12), "Goitre"),
+  [F(13)]: () => clues(F(13), "C:0,C:1"),
+  [F(14)]: () => judge(F(14), "C"),
+  [F(15)]: () => judge(F(15), "C"),
+  [F(16)]: () => judge(F(16), "B"),
+  [F(17)]: () => sortAt(F(17), { "Add iodine solution and check for blue-black color": 0 }),
+  [F(18)]: () => clues(F(18), "B:0,B:1"),
+  [F(19)]: () => judge(F(19), "C"),
+  [F(20)]: () => blank(F(20), "Constipation"),
+  [F(21)]: () => deriveCircle(cfg(F(21)), { pick: { i: 2, ii: 1, iii: 1 } }),
+  [F(22)]: () => judge(F(22), "C"),
+  [F(23)]: () => blank(F(23), "Vitamin D"),
+  [F(24)]: () => clues(F(24), "A:0,B:0,C:0,C:1"),
+  [F(25)]: () => sortAt(F(25), { "Eating more green leafy vegetables": 0 }),
 };
 
 /** Two printed options are both right; honest work names neither. Flagged for the owner. */
@@ -145,8 +173,8 @@ const TWO_RIGHT: Record<string, () => { optionId?: string; note?: string }> = {
   [S(13)]: () => clues(S(13), "A:0,A:1,B:1,C:1,D:0,D:1"),
 };
 
-test("four Class 6 papers in the exam bank", () => {
-  assert.deepEqual(NSO6_EXAMS.map((e) => e.questionIds.length), [25, 25, 25, 20]);
+test("five Class 6 papers in the exam bank", () => {
+  assert.deepEqual(NSO6_EXAMS.map((e) => e.questionIds.length), [25, 25, 25, 20, 25]);
   for (const e of NSO6_EXAMS) {
     assert.equal(e.grade, 6);
     assert.ok(SEED_EXAMS.some((x) => x.id === e.id));
@@ -162,6 +190,8 @@ test("answer keys", () => {
   assert.equal(keys("mg"), "ABBCCCBCBCDCBBCCBCBBBBAAB");
   // Supplied key with Q9 corrected C → D.
   assert.equal(keys("s2"), "CDCCCCCCDBCBCCABBBAB");
+  // No key came with it; worked out.
+  assert.equal(keys("cf"), "BBCCCABCBDBCCCCBCBCBBCCCC");
 });
 
 test("every question has an activity and every picture exists", () => {
@@ -174,7 +204,7 @@ test("every question has an activity and every picture exists", () => {
 });
 
 test("doing the working lands on the key", () => {
-  assert.equal(Object.keys(WORK).length + Object.keys(TWO_RIGHT).length, 95);
+  assert.equal(Object.keys(WORK).length + Object.keys(TWO_RIGHT).length, 120);
   for (const [qid, run] of Object.entries(WORK)) assert.equal(run().optionId, q(qid).multipleChoiceConfig!.correctOptionId, qid);
 });
 
@@ -198,4 +228,6 @@ test("wrong work never lands on the key", () => {
   // Steps in the wrong order match no option.
   assert.equal(deriveSlots(cfg(S(20)), { fill: { s1: "Filtration", s2: "Magnetic separation", s3: "Evaporation" } }).optionId, undefined);
   assert.equal(judge(G(1), "AC").optionId, undefined);
+  // Vitamin D circled in group (ii): no option reads Iodine, Vitamin D, Tofu.
+  assert.equal(deriveCircle(cfg(F(21)), { pick: { i: 2, ii: 2, iii: 1 } }).optionId, undefined);
 });

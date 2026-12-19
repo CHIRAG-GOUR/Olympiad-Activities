@@ -6,6 +6,7 @@ import { NSO2_QUESTIONS } from "@/data/nso2";
 import { NSO3_QUESTIONS } from "@/data/nso3";
 import { NSO5_QUESTIONS } from "@/data/nso5";
 import { NSO6_QUESTIONS } from "@/data/nso6";
+import { NSO7_QUESTIONS } from "@/data/nso7";
 
 /**
  * NSO activity registry. Each question names its activity kind in
@@ -58,7 +59,7 @@ const KINDS: Record<string, ActivityComponentType> = {
 };
 
 export const NSO_ACTIVITY_MAP: Record<string, ActivityComponentType> = Object.fromEntries(
-  [...NSO2_QUESTIONS, ...NSO3_QUESTIONS, ...NSO5_QUESTIONS, ...NSO6_QUESTIONS].flatMap((q) => {
+  [...NSO2_QUESTIONS, ...NSO3_QUESTIONS, ...NSO5_QUESTIONS, ...NSO6_QUESTIONS, ...NSO7_QUESTIONS].flatMap((q) => {
     const kind = KINDS[q.customConfig?.activityType as string];
     return kind ? [[q.id, kind], [q.questionId, kind]] : [];
   })
