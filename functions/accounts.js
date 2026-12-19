@@ -37,6 +37,9 @@ function rollKey(s) {
   return /^\d+$/.test(r) ? r.replace(/^0+(?=\d)/, "") : r;
 }
 
+/** "6AURA" → "Class 6 Aura", "6A" → "Class 6 A". */
+const classLabel = (key) => key.replace(/^(\d{1,2})(\w?)(\w*)$/, (_, g, a, rest) => `Class ${g}${a ? ` ${a}${rest.toLowerCase()}` : ""}`);
+
 /** Grade 6, section "a" → "6A". The one spelling of a class used everywhere. */
 function classKeyOf(grade, section) {
   const g = Number(grade);
@@ -92,8 +95,8 @@ function accountsFunctions(db) {
     }
     // Same answer for a wrong roll number and a wrong name, so the form can't be used to look up who is on a roll.
     const live = snap.docs.filter((d) => !["suspended", "removed"].includes(d.get("status")) && d.get("nameKey") === name);
-    if (live.length === 0) throw new HttpsError("not-found", `We couldn't find that name and roll number in Class ${classKey}. Check both, or ask your teacher.`);
-    if (live.length > 1) throw new HttpsError("failed-precondition", `Two students in Class ${classKey} share this roll number. Ask your teacher to fix the class list.`);
+    if (live.length === 0) throw new HttpsError("not-found", `We couldn't find that name and roll number in ${classLabel(classKey)}. Check both, or ask your teacher.`);
+    if (live.length > 1) throw new HttpsError("failed-precondition", `Two students in ${classLabel(classKey)} share this roll number. Ask your teacher to fix the class list.`);
 
     const uid = live[0].id;
     try {
@@ -204,4 +207,4 @@ ${note("<strong>Think this is a mistake?</strong> Contact your school's Olympiad
   return { studentLogin, requestPasswordReset, onTeacherSignup, onTeacherDecision };
 }
 
-module.exports = { accountsFunctions, normName, rollKey, classKeyOf, makeLimiter, CLASS_KEY };
+module.exports = { accountsFunctions, normName, rollKey, classKeyOf, classLabel, makeLimiter, CLASS_KEY };
