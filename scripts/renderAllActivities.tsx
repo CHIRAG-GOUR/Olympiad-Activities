@@ -35,6 +35,7 @@ import { NSO3_QUESTIONS } from "../src/data/nso3";
 import { NSO5_QUESTIONS } from "../src/data/nso5";
 import { NSO6_QUESTIONS } from "../src/data/nso6";
 import { NSO7_QUESTIONS } from "../src/data/nso7";
+import { NSO8_QUESTIONS } from "../src/data/nso8";
 import { getQuestionActivity } from "../src/components/activities/ActivityRegistry";
 import { reviveNestedArrays } from "../src/repositories/firebase/decodeFirestore";
 import type { Question } from "../src/types/question";
@@ -188,6 +189,7 @@ const PAPERS: Paper[] = [
   { label: "NSO Class 5", questions: NSO5_QUESTIONS, direct: nsoDirect },
   { label: "NSO Class 6", questions: NSO6_QUESTIONS, direct: nsoDirect },
   { label: "NSO Class 7", questions: NSO7_QUESTIONS, direct: nsoDirect },
+  { label: "NSO Class 8", questions: NSO8_QUESTIONS, direct: nsoDirect },
 ];
 
 async function componentsFor(paper: Paper): Promise<Map<number, { name: string; comp: Comp }>> {

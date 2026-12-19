@@ -25,14 +25,14 @@ const PQ = "Practice Questions";
 const fig = (n: string) => `nso7/${n}_fig`;
 const tiles = (words: string[]) => words.map((t) => ({ id: t, label: t }));
 /** Statements with their own ids; the option is the exact set marked false. */
-const falseSet = (title: string, task: string, list: [string, string][], table: Record<"A" | "B" | "C" | "D", string>, labels: [string, string] = ["True", "False"]): JudgeCfg => ({
+export const falseSet = (title: string, task: string, list: [string, string][], table: Record<"A" | "B" | "C" | "D", string>, labels: [string, string] = ["True", "False"]): JudgeCfg => ({
   type: "judge", title, task, labels, statements: list.map(([id, text]) => ({ id, text })), rule: { type: "falseSet", table },
 });
 /** Drop a tile on every slot; the row of tiles in slot order is the option. */
-const chart = (title: string, task: string, slots: string[], tileWords: string[], table: Partial<Record<"A" | "B" | "C" | "D", string>>): SlotsCfg => ({
+export const chart = (title: string, task: string, slots: string[], tileWords: string[], table: Partial<Record<"A" | "B" | "C" | "D", string>>): SlotsCfg => ({
   type: "slots", variant: "chart", title, task, slots: slots.map((s) => ({ id: s, label: s })), tiles: tiles(tileWords), reuse: true, rule: { type: "values", table },
 });
-const sentence = (title: string, task: string, text: string, slots: string[], tileWords: string[], table: Partial<Record<"A" | "B" | "C" | "D", string>>): SlotsCfg => ({
+export const sentence = (title: string, task: string, text: string, slots: string[], tileWords: string[], table: Partial<Record<"A" | "B" | "C" | "D", string>>): SlotsCfg => ({
   type: "slots", variant: "sentence", title, task, text, slots: slots.map((s) => ({ id: s, label: s })), tiles: tiles(tileWords), reuse: true, rule: { type: "values", table },
 });
 

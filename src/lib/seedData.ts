@@ -25,6 +25,7 @@ import { NSO3_QUESTIONS, NSO3_EXAMS } from "@/data/nso3";
 import { NSO5_QUESTIONS, NSO5_EXAMS } from "@/data/nso5";
 import { NSO6_QUESTIONS, NSO6_EXAMS } from "@/data/nso6";
 import { NSO7_QUESTIONS, NSO7_EXAMS } from "@/data/nso7";
+import { NSO8_QUESTIONS, NSO8_EXAMS } from "@/data/nso8";
 
 /**
  * Seeded content: SOF Olympiad papers for Class 6.
@@ -104,6 +105,7 @@ export const SEED_QUESTIONS: Question[] = stamp([
   ...NSO5_QUESTIONS,
   ...NSO6_QUESTIONS,
   ...NSO7_QUESTIONS,
+  ...NSO8_QUESTIONS,
 ]);
 export const SEED_EXAMS: Exam[] = stamp([
   IEO_G6_SETB_P3_EXAM,
@@ -124,6 +126,7 @@ export const SEED_EXAMS: Exam[] = stamp([
   ...NSO5_EXAMS,
   ...NSO6_EXAMS,
   ...NSO7_EXAMS,
+  ...NSO8_EXAMS,
 ]);
 
 export const IEO_SUBJECT: Subject = {
