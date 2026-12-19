@@ -6,6 +6,7 @@ import type { ActivityComponentProps } from "../kit/types";
 import type { Derived } from "../imo6a-play/engine";
 import { C, Workbench, cfgOf, rise, spring, useNso, type Nso } from "./Shell";
 import type { UnscrambleCfg } from "./types";
+import { Tiles3D } from "./Tiles3D";
 
 type World = { seq: Record<string, number[]>; chosen: string };
 
@@ -39,7 +40,8 @@ export default function NsoUnscramble(props: ActivityComponentProps) {
   if (cfg.word) return <OneWord cfg={cfg} play={play} qid={qid} opts={opts} question={props.question} />;
 
   return (
-    <Workbench title={cfg.title} task={cfg.task} play={play} question={props.question}>
+    <Workbench title={cfg.title} task={cfg.task} play={play} question={props.question} three>
+      <SpellBoard play={play} words={opts.map((o) => ({ id: o.id, name: o.id, letters: o.text.replace(/\s/g, "") }))} />
       <div className="space-y-3">
         {opts.map((o) => {
           const letters = o.text.replace(/\s/g, "");
@@ -112,6 +114,40 @@ export default function NsoUnscramble(props: ActivityComponentProps) {
   );
 }
 
+/** The letters on a 3D board: one row of scrambled keys and one row the word builds in. */
+function SpellBoard({ words, play }: { words: { id: string; name: string; letters: string }[]; play: Nso<World> }) {
+  const { world, readOnly } = play;
+  const n = Math.max(...words.map((x) => x.letters.length));
+  return (
+    <motion.div variants={rise} className="mb-4">
+      <Tiles3D
+        rows={words.flatMap((x) => {
+          const seq = world.seq[x.id] ?? [];
+          return [
+            { id: `${x.id}|pool`, label: `${x.name} letters`, cells: x.letters.split("").map((ch, i) => ({ id: String(i), text: ch })) },
+            { id: `${x.id}|word`, label: `${x.name} word`, cells: Array.from({ length: x.letters.length }, (_, k) => ({ id: String(k), text: seq[k] === undefined ? "" : x.letters[seq[k]] })) },
+          ];
+        })}
+        look={(row, cell) => {
+          const [id, part] = row.split("|");
+          const seq = world.seq[id] ?? [];
+          return part === "pool" ? { on: seq.includes(Number(cell)) } : { mark: seq[Number(cell)] !== undefined };
+        }}
+        onCell={(row, cell) => {
+          const [id, part] = row.split("|");
+          const seq = world.seq[id] ?? [];
+          const i = Number(cell);
+          if (part === "pool" && !seq.includes(i)) play.act((w) => ({ ...w, seq: { ...w.seq, [id]: [...(w.seq[id] ?? []), i] } }));
+          if (part === "word" && i < seq.length) play.act((w) => ({ ...w, seq: { ...w.seq, [id]: (w.seq[id] ?? []).slice(0, i) } }));
+        }}
+        readOnly={readOnly}
+        cell={[n > 9 ? 0.62 : 0.75, 0.75]}
+        labelW={2}
+        badge="3D board · tap letters in order; tap the word to take letters back"
+      />
+    </motion.div>
+  );
+}
 /** One scrambled word: spell it, then pick the fact about it. */
 function OneWord({
   cfg,
@@ -133,7 +169,8 @@ function OneWord({
   const tile = "w-10 h-11 sm:w-11 sm:h-12 rounded-lg border-2 font-mono text-lg font-bold bg-white";
 
   return (
-    <Workbench title={cfg.title} task={cfg.task} play={play} question={question}>
+    <Workbench title={cfg.title} task={cfg.task} play={play} question={question} three>
+      <SpellBoard play={play} words={[{ id: "word", name: "The", letters }]} />
       <motion.div variants={rise} className="rounded-2xl border p-4 space-y-3" style={{ borderColor: C.line }}>
         <div className="flex flex-wrap gap-1.5 min-h-[48px]" aria-label={`Letters ${letters}`}>
           {letters.split("").map((ch, i) =>

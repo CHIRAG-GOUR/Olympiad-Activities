@@ -32,6 +32,7 @@ import { IMO10_G6_SETA_QUESTIONS } from "../src/data/imo10_g6_seta";
 import { IMO_INTERACTIVE_G6_QUESTIONS } from "../src/data/imo_interactive_g6";
 import { NSO2_QUESTIONS } from "../src/data/nso2";
 import { NSO3_QUESTIONS } from "../src/data/nso3";
+import { NSO5_QUESTIONS } from "../src/data/nso5";
 import { getQuestionActivity } from "../src/components/activities/ActivityRegistry";
 import { reviveNestedArrays } from "../src/repositories/firebase/decodeFirestore";
 import type { Question } from "../src/types/question";
@@ -98,6 +99,7 @@ const nsoDirect: Paper["direct"] = async (questions) => {
     Reasoning: await import("../src/components/activities/nso-play/Reasoning"),
     Scenes: await import("../src/components/activities/nso-play/Scenes"),
     Web: await import("../src/components/activities/nso-play/Web"),
+    Venn: await import("../src/components/activities/nso-play/Venn"),
   };
   const where: Record<string, [string, string]> = {
     sort: ["Sort", "default"], judge: ["Judge", "default"], slots: ["Slots", "default"], circle: ["Circle", "default"],
@@ -105,7 +107,7 @@ const nsoDirect: Paper["direct"] = async (questions) => {
     flow: ["Flow", "default"], trunk: ["Figures", "NsoTrunk"], plantParts: ["Figures", "NsoPlantParts"],
     partPick: ["Figures", "NsoPartPick"], days: ["Reasoning", "NsoDays"], queue: ["Reasoning", "NsoQueue"],
     squares: ["Reasoning", "NsoSquares"], wind: ["Scenes", "NsoWind"], sign: ["Scenes", "NsoSign"],
-    lightBox: ["Scenes", "NsoLightBox"], web: ["Web", "NsoWeb"], effect: ["Web", "NsoEffect"],
+    lightBox: ["Scenes", "NsoLightBox"], web: ["Web", "NsoWeb"], effect: ["Web", "NsoEffect"], venn: ["Venn", "default"],
   };
   const out = new Map<number, { name: string; comp: Comp }>();
   questions.forEach((q, i) => {
@@ -181,6 +183,7 @@ const PAPERS: Paper[] = [
     direct: nsoDirect,
   },
   { label: "NSO Class 3", questions: NSO3_QUESTIONS, direct: nsoDirect },
+  { label: "NSO Class 5", questions: NSO5_QUESTIONS, direct: nsoDirect },
 ];
 
 async function componentsFor(paper: Paper): Promise<Map<number, { name: string; comp: Comp }>> {

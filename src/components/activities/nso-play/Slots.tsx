@@ -6,6 +6,7 @@ import type { ActivityComponentProps } from "../kit/types";
 import type { Derived } from "../imo6a-play/engine";
 import { C, Chip, Label, Workbench, cfgOf, picUrl, rise, spring, useNso } from "./Shell";
 import type { SlotsCfg } from "./types";
+import { Board3D } from "./Board3D";
 
 type World = { fill: Record<string, string> };
 
@@ -24,6 +25,29 @@ export function deriveSlots(cfg: SlotsCfg, w: World): Derived {
     const pair = given.split("|").map(name).join(" : ");
     if (same.length === 1) return { value: `Only pair ${same[0]} is ${pair}, like the box`, optionId: same[0] };
     return { value: `The box is ${pair}`, note: same.length ? `Pairs ${same.join(", ")} all match it.` : "No pair matches the box." };
+  }
+
+  if (rule.type === "agrees") {
+    const ok = (Object.entries(rule.table) as [string, string][]).filter(([, v]) => {
+      const [slot, tile] = v.split("=");
+      return w.fill[slot] === tile;
+    });
+    const value = slots.map((s) => `${s.label}: ${name(w.fill[s.id])}`).join(", ");
+    if (ok.length === 1) return { value, optionId: ok[0][0] };
+    return { value, note: ok.length ? `Options ${ok.map(([o]) => o).join(", ")} all agree with you.` : "None of the printed matches agrees with yours." };
+  }
+  if (rule.type === "pairEqual") {
+    const rows = [...new Set(slots.map((s) => s.row ?? ""))];
+    const same = rows.filter((r) => {
+      const v = slots.filter((s) => s.row === r).map((s) => w.fill[s.id]);
+      return v.length === 2 && v[0] === v[1];
+    });
+    const value = rows.map((r) => slots.filter((s) => s.row === r).map((s) => `${s.label} (${name(w.fill[s.id])})`).join(" : ")).join(" · ");
+    if (same.length === 1) {
+      const both = name(w.fill[slots.find((s) => s.row === same[0])!.id]);
+      return { value: `Only pair ${same[0]} has the same on both sides: ${both}`, optionId: same[0] };
+    }
+    return { value, note: same.length ? `Pairs ${same.join(", ")} all match.` : "No pair matches." };
   }
 
   const key = vals.join("|");
@@ -105,6 +129,23 @@ export default function NsoSlots(props: ActivityComponentProps) {
   };
 
   const tray = cfg.tiles.filter((t) => cfg.reuse || !used.has(t.id) || held?.tile === t.id);
+
+  // On the 3D table a card used in several spaces shows one copy per space.
+  const slotOf = (tile: string) => Object.keys(world.fill).find((k) => world.fill[k] === tile);
+  const tiles3 = cfg.reuse
+    ? [...cfg.tiles.map((t) => ({ id: `t:${t.id}`, label: t.label })), ...Object.entries(world.fill).map(([k, t]) => ({ id: `@${k}`, label: label(t) }))]
+    : cfg.tiles.map((t) => ({ id: t.id, label: t.label }));
+  const at3: Record<string, string | undefined> = cfg.reuse
+    ? Object.fromEntries(Object.keys(world.fill).map((k) => [`@${k}`, k]))
+    : Object.fromEntries(cfg.tiles.map((t) => [t.id, slotOf(t.id)]));
+  const tapTile3 = (id: string) => {
+    if (readOnly) return;
+    if (id.startsWith("@")) return tapSlot(id.slice(1));
+    const tile = id.startsWith("t:") ? id.slice(2) : id;
+    const from = cfg.reuse ? undefined : slotOf(tile);
+    if (held && from && !(held.tile === tile)) return tapSlot(from);
+    setHeld((h) => (h?.tile === tile ? null : { tile, from }));
+  };
 
   let body: React.ReactNode;
   if (cfg.variant === "sentence" && cfg.text) {
@@ -202,8 +243,25 @@ export default function NsoSlots(props: ActivityComponentProps) {
       task={cfg.task}
       play={play}
       question={props.question}
+      three
       status={held ? `Holding “${label(held.tile)}”. Tap a space.` : undefined}
     >
+      <motion.div variants={rise} className="mb-4">
+        <Board3D
+          tiles={tiles3}
+          stations={cfg.slots.map((s) => ({
+            id: s.id,
+            label: cfg.variant === "pairs" ? `${s.row ?? ""} · ${s.label}` : cfg.variant === "chart" ? `${s.id}: ${s.label}` : s.label || s.id,
+          }))}
+          at={at3}
+          held={held ? (held.from && cfg.reuse ? `@${held.from}` : cfg.reuse ? `t:${held.tile}` : held.tile) : null}
+          readOnly={readOnly}
+          onTile={tapTile3}
+          onStation={(id) => (id === null ? returnToTray() : tapSlot(id))}
+          single
+          badge="3D table · tap a card, then its space"
+        />
+      </motion.div>
       <motion.div variants={rise} className="mb-4">
         <Label>Cards</Label>
         <div className="flex flex-wrap gap-2.5 rounded-2xl p-1" onClick={returnToTray}>

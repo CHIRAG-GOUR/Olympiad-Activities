@@ -7,6 +7,7 @@ import type { ActivityComponentProps } from "../kit/types";
 import type { Derived } from "../imo6a-play/engine";
 import { C, Label, Workbench, cfgOf, ease, rise, useNso } from "./Shell";
 import type { GridCfg } from "./types";
+import { Tiles3D } from "./Tiles3D";
 
 /** Found words keyed "r1,c1-r2,c2"; each carries a tag index (tag mode) or a clue letter (missing mode). */
 type World = { found: Record<string, { tag?: number; desc?: string }> };
@@ -69,8 +70,20 @@ export default function NsoGrid(props: ActivityComponentProps) {
       task={cfg.task}
       play={play}
       question={props.question}
+      three
       status={start ? `First letter “${rows[start[0]][start[1]]}” chosen. Now tap the last letter.` : undefined}
     >
+      <motion.div variants={rise} className="mb-4">
+        <Tiles3D
+          rows={rows.map((row, r) => ({ id: String(r), cells: row.split("").map((ch, c) => ({ id: String(c), text: ch })) }))}
+          look={(r, c) => ({ on: start?.[0] === Number(r) && start?.[1] === Number(c) })}
+          onCell={(r, c) => tapCell(Number(r), Number(c))}
+          bars={keys.map((k) => parse(k))}
+          readOnly={readOnly}
+          cell={[0.7, 0.7]}
+          badge="3D board · tap the first letter, then the last"
+        />
+      </motion.div>
       <div className="flex flex-col lg:flex-row gap-6 items-start">
         <motion.div variants={rise} className="overflow-x-auto max-w-full">
           <div className="relative" style={{ width: W, height: H }}>

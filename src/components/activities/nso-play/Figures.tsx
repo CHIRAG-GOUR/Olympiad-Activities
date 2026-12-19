@@ -7,6 +7,7 @@ import type { ActivityComponentProps } from "../kit/types";
 import type { Derived } from "../imo6a-play/engine";
 import { C, Chip, Label, Workbench, cfgOf, ease, rise, spring, useNso } from "./Shell";
 import type { PartPickCfg, PlainCfg } from "./types";
+import { Plant3D, Tree3D } from "./Plant3D";
 
 const LEAF = "#5B8C51";
 const STEM = "#7A6A3A";
@@ -46,7 +47,21 @@ export function NsoTrunk(props: ActivityComponentProps) {
   const { world, readOnly } = play;
 
   return (
-    <Workbench title={cfg.title} task={cfg.task} play={play} question={props.question} status={held ? `Holding “${held}”. Tap the label on the outer layer.` : undefined}>
+    <Workbench title={cfg.title} task={cfg.task} play={play} question={props.question} three status={held ? `Holding “${held}”. Tap the label on the outer layer.` : undefined}>
+      <motion.div variants={rise} className="mb-4">
+        <Tree3D
+          cut={world.cut}
+          onSaw={() => play.act((w) => ({ ...w, cut: true }))}
+          word={world.word}
+          active={!!held}
+          readOnly={readOnly}
+          onLabel={() => {
+            if (!held) return;
+            play.act((w) => ({ ...w, word: held }));
+            setHeld(null);
+          }}
+        />
+      </motion.div>
       <div className="flex flex-col md:flex-row gap-6 items-center">
         <motion.svg variants={rise} viewBox="0 0 240 300" className="w-[220px] h-[275px] shrink-0" role="img" aria-label="A tree with its trunk">
           <g fill={LEAF} stroke={C.ink} strokeWidth="2">
@@ -196,7 +211,16 @@ export function NsoPlantParts(props: ActivityComponentProps) {
   };
 
   return (
-    <Workbench title={cfg.title} task={cfg.task} play={play} question={props.question} status={held ? `Holding “${held}”. Tap P, Q, R or S.` : undefined}>
+    <Workbench title={cfg.title} task={cfg.task} play={play} question={props.question} three status={held ? `Holding “${held}”. Tap P, Q, R or S.` : undefined}>
+      <motion.div variants={rise} className="mb-4">
+        <Plant3D
+          flags={(["P", "S", "Q", "R"] as const).map((l, i) => ({ letter: l, part: (["Flower", "Leaf", "Stem", "Root"] as const)[i], name: world.name[l] }))}
+          onFlag={tapLetter}
+          active={!!held}
+          readOnly={readOnly}
+          badge="3D plant · hold a name, then tap a letter"
+        />
+      </motion.div>
       <div className="flex flex-col md:flex-row gap-6 items-start">
         <motion.div variants={rise}>
           <PlantSvg active={!!held} onTap={tapLetter} readOnly={readOnly} names={world.name} />
@@ -262,7 +286,10 @@ export function NsoPartPick(props: ActivityComponentProps) {
   const ring = (part: string) => (world.part === part ? { stroke: C.blue, strokeWidth: 3.5 } : { stroke: C.ink, strokeWidth: 1.5 });
 
   return (
-    <Workbench title={cfg.title} task={cfg.task} play={play} question={props.question}>
+    <Workbench title={cfg.title} task={cfg.task} play={play} question={props.question} three>
+      <motion.div variants={rise} className="mb-4">
+        <Plant3D fruit picked={world.part} onPart={pick} readOnly={readOnly} badge="3D chilli plant · tap a part" />
+      </motion.div>
       <div className="flex flex-col md:flex-row gap-6 items-center">
         <motion.svg variants={rise} viewBox="0 0 260 320" className="w-[240px] h-[296px] shrink-0" role="group" aria-label="A chilli plant. Tap a part.">
           <rect x="0" y="236" width="260" height="84" fill={SOIL} opacity="0.55" />

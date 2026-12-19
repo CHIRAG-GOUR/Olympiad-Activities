@@ -32,7 +32,11 @@ export type SortRule =
   /** The option whose two words both sit in bin `bin`. */
   | { type: "pairIn"; bin: number; table: Record<OptId, string> }
   /** The option whose "a|b|c" list is exactly the labels in bin `bin`. */
-  | { type: "set"; bin: number; table: Record<OptId, string> };
+  | { type: "set"; bin: number; table: Record<OptId, string> }
+  /** The bins are the options in order: the bin item `item` lands in is the answer. */
+  | { type: "where"; item: string }
+  /** The option "x|y" with x in bin 0 and y in bin 1. */
+  | { type: "split"; table: Record<OptId, string> };
 
 export interface SortCfg extends Base {
   type: "sort";
@@ -68,9 +72,13 @@ export interface SlotsCfg extends Base {
   /** A tile may sit in more than one slot. */
   reuse?: boolean;
   rule:
-    | { type: "values"; table: Record<OptId, string> }
+    | { type: "values"; table: Partial<Record<OptId, string>> }
     | { type: "lookup"; table: Record<string, OptId> }
-    | { type: "sameAsGiven"; given: string };
+    | { type: "sameAsGiven"; given: string }
+    /** Each option names one pairing "slot=tile"; the answer is the only one the student agrees with. */
+    | { type: "agrees"; table: Record<OptId, string> }
+    /** Slots in rows A–D; the answer is the only row whose two slots hold the same tile. */
+    | { type: "pairEqual" };
 }
 
 export interface CircleCfg extends Base {
@@ -153,6 +161,20 @@ export interface EffectCfg extends Base {
   table: Record<OptId, string>;
 }
 
+/** A Venn diagram of 2 or 3 sets. Region keys are set ids sorted and joined by "+". */
+export interface VennCfg extends Base {
+  type: "venn";
+  /** 2 sets: left, right. 3 sets: top, left, right. */
+  sets: { id: string; label: string }[];
+  /** Printed letters by region key, e.g. { "gills+skin": "X" }. */
+  letters: Record<string, string>;
+  /** region: place `subject`; the letter of its region is the answer. items: place each item; the one in `target` is the answer. */
+  mode: "region" | "items";
+  subject?: string;
+  items?: { label: string; opt: OptId }[];
+  target?: string;
+}
+
 export type NsoActivity =
   | SortCfg
   | JudgeCfg
@@ -166,6 +188,7 @@ export type NsoActivity =
   | PlainCfg
   | PartPickCfg
   | WebCfg
-  | EffectCfg;
+  | EffectCfg
+  | VennCfg;
 
 export const OPTS: OptId[] = ["A", "B", "C", "D"];

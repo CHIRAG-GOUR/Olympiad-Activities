@@ -7,6 +7,7 @@ import type { ActivityComponentProps } from "../kit/types";
 import type { Derived } from "../imo6a-play/engine";
 import { C, Label, Toggle, Workbench, cfgOf, ease, rise, spring, useNso } from "./Shell";
 import type { ChopCfg } from "./types";
+import { Tiles3D } from "./Tiles3D";
 
 type World = { seqs: Record<string, number[]>; active: string; joined: Record<string, boolean>; fit: Record<string, 0 | 1> };
 
@@ -70,9 +71,26 @@ export default function NsoChop(props: ActivityComponentProps) {
     </motion.div>
   );
 
+  const board = (
+    <motion.div variants={rise} className="mb-4">
+      <Tiles3D
+        rows={Array.from({ length: Math.ceil(cfg.boxes.length / 4) }, (_, r) => ({
+          id: String(r),
+          cells: cfg.boxes.slice(r * 4, r * 4 + 4).map((syl, j) => ({ id: String(r * 4 + j + 1), text: `${r * 4 + j + 1} · ${syl}` })),
+        }))}
+        look={(_, n) => ({ on: lit.has(Number(n)) })}
+        onCell={build ? (_, n) => play.act((w) => ({ ...w, seqs: { ...w.seqs, [w.active]: [...(w.seqs[w.active] ?? []), Number(n)] } })) : undefined}
+        readOnly={readOnly}
+        cell={[1.5, 0.85]}
+        badge={build ? "3D board · tap boxes in order" : "3D board · join a row to light its boxes"}
+      />
+    </motion.div>
+  );
+
   if (build) {
     return (
-      <Workbench title={cfg.title} task={cfg.task} play={play} question={props.question}>
+      <Workbench title={cfg.title} task={cfg.task} play={play} question={props.question} three>
+        {board}
         <div className="flex flex-col lg:flex-row gap-5 items-start">
           {grid}
           <div className="flex-1 w-full space-y-3">
@@ -121,7 +139,8 @@ export default function NsoChop(props: ActivityComponentProps) {
   }
 
   return (
-    <Workbench title={cfg.title} task={cfg.task} play={play} question={props.question}>
+    <Workbench title={cfg.title} task={cfg.task} play={play} question={props.question} three>
+      {board}
       <div className="flex flex-col lg:flex-row gap-5 items-start">
         {grid}
         <div className="flex-1 w-full space-y-2.5">

@@ -6,6 +6,7 @@ import type { ActivityComponentProps } from "../kit/types";
 import type { Derived } from "../imo6a-play/engine";
 import { C, Workbench, cfgOf, ease, rise, useNso } from "./Shell";
 import type { CluesCfg } from "./types";
+import { Tiles3D } from "./Tiles3D";
 
 type World = { tick: Record<string, boolean> };
 
@@ -25,7 +26,7 @@ export default function NsoClues(props: ActivityComponentProps) {
   const play = useNso<World>(props, { tick: {} }, derive);
 
   return (
-    <Workbench title={cfg.title} task={cfg.task} play={play} question={props.question}>
+    <Workbench title={cfg.title} task={cfg.task} play={play} question={props.question} three>
       {cfg.quote && (
         <motion.blockquote
           variants={rise}
@@ -36,6 +37,22 @@ export default function NsoClues(props: ActivityComponentProps) {
           <span className="absolute -bottom-[11px] left-8 w-5 h-5 rotate-45 border-r-2 border-b-2" style={{ borderColor: C.ink, background: C.ground }} />
         </motion.blockquote>
       )}
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_400px] items-start">
+      <motion.div variants={rise}>
+        <Tiles3D
+          rows={cfg.rows.map((r) => ({ id: r.opt, label: `${r.opt}  ${r.label}`, cells: cfg.clues.map((_, i) => ({ id: String(i) })) }))}
+          headers={cfg.clues}
+          look={(row, cell) => ({ on: !!play.world.tick[`${row}:${cell}`], text: "✓" })}
+          onCell={(row, cell) => {
+            const k = `${row}:${cell}`;
+            play.act((w) => ({ tick: { ...w.tick, [k]: !w.tick[k] } }));
+          }}
+          readOnly={play.readOnly}
+          cell={[1.6, 0.75]}
+          labelW={2.6}
+          badge="3D board · tap a key to tick a clue"
+        />
+      </motion.div>
       <motion.div variants={rise} className="overflow-x-auto">
         <table className="w-full border-separate border-spacing-y-2 text-[16px]">
           <thead>
@@ -95,6 +112,7 @@ export default function NsoClues(props: ActivityComponentProps) {
           </tbody>
         </table>
       </motion.div>
+      </div>
     </Workbench>
   );
 }

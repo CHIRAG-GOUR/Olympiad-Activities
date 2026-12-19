@@ -6,6 +6,7 @@ import type { ActivityComponentProps } from "../kit/types";
 import type { Derived } from "../imo6a-play/engine";
 import { C, Workbench, cfgOf, rise, spring, useNso } from "./Shell";
 import type { CircleCfg } from "./types";
+import { Tiles3D } from "./Tiles3D";
 
 type World = { pick: Record<string, number> };
 
@@ -33,7 +34,7 @@ export default function NsoCircle(props: ActivityComponentProps) {
   const showPrinted = cfg.groups.some((g) => g.printed !== undefined);
 
   return (
-    <Workbench title={cfg.title} task={cfg.task} play={play} question={props.question}>
+    <Workbench title={cfg.title} task={cfg.task} play={play} question={props.question} three>
       {showPrinted && (
         <motion.div variants={rise} className="flex flex-wrap gap-4 mb-3 text-sm" style={{ color: C.muted }}>
           <span className="inline-flex items-center gap-2">
@@ -44,6 +45,20 @@ export default function NsoCircle(props: ActivityComponentProps) {
           </span>
         </motion.div>
       )}
+      <motion.div variants={rise} className="mb-4">
+        <Tiles3D
+          rows={cfg.groups.map((g) => ({ id: g.id, label: g.label, cells: g.words.map((word, i) => ({ id: String(i), text: word })) }))}
+          look={(row, cell) => {
+            const g = cfg.groups.find((x) => x.id === row)!;
+            return { on: play.world.pick[row] === Number(cell), mark: g.printed === Number(cell) };
+          }}
+          onCell={(row, cell) => play.act((w) => ({ pick: { ...w.pick, [row]: Number(cell) } }))}
+          readOnly={play.readOnly}
+          cell={[Math.min(2.4, 0.6 + Math.max(...cfg.groups.flatMap((g) => g.words.map((x) => x.length))) * 0.13), 0.75]}
+          labelW={1.4}
+          badge="3D board · tap the word to circle"
+        />
+      </motion.div>
       <div className="space-y-2.5">
         {cfg.groups.map((g) => (
           <motion.div key={g.id} variants={rise} className="flex flex-wrap items-center gap-2 rounded-2xl border px-4 py-2.5" style={{ borderColor: C.line }}>

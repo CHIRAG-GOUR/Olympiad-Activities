@@ -6,6 +6,7 @@ import type { ActivityComponentProps } from "../kit/types";
 import type { Derived } from "../imo6a-play/engine";
 import { C, Chip, Label, Workbench, cfgOf, rise, useNso } from "./Shell";
 import type { FlowCfg } from "./types";
+import { Board3D } from "./Board3D";
 
 type World = { at: Record<string, string> };
 
@@ -78,7 +79,25 @@ export default function NsoFlow(props: ActivityComponentProps) {
       play={play}
       question={props.question}
       status={run ? `${run.plant}: answer the highlighted box.` : undefined}
+      three
     >
+      <motion.div variants={rise} className="mb-5">
+        <Board3D
+          tiles={cfg.plants.map((p) => ({ id: p, label: p }))}
+          stations={[...cfg.steps.map((s) => s.yes), cfg.last].map((e) => ({ id: e, label: e }))}
+          at={run ? { ...world.at, [run.plant]: undefined } : world.at}
+          held={run?.plant ?? null}
+          readOnly={readOnly}
+          badge="3D chart · tap a plant, then answer the chart below"
+          onTile={(p) => {
+            if (readOnly || (run && run.plant !== p)) return;
+            if (run?.plant === p) return setRun(null);
+            if (world.at[p]) play.act((w) => { const at = { ...w.at }; delete at[p]; return { at }; });
+            setRun({ plant: p, step: 0 });
+          }}
+          onStation={() => undefined}
+        />
+      </motion.div>
       <motion.div variants={rise} className="mb-5">
         <Label>Plants · tap one to run it</Label>
         <div className="flex flex-wrap gap-2 min-h-[44px]">{cfg.plants.filter((p) => !world.at[p] && run?.plant !== p).map(chip)}</div>

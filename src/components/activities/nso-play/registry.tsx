@@ -4,6 +4,7 @@ import React, { Suspense, lazy } from "react";
 import type { ActivityComponentProps, ActivityComponentType } from "../kit/types";
 import { NSO2_QUESTIONS } from "@/data/nso2";
 import { NSO3_QUESTIONS } from "@/data/nso3";
+import { NSO5_QUESTIONS } from "@/data/nso5";
 
 /**
  * NSO activity registry. Each question names its activity kind in
@@ -52,10 +53,11 @@ const KINDS: Record<string, ActivityComponentType> = {
   lightBox: lazyKind(() => import("./Scenes").then((m) => ({ default: m.NsoLightBox }))),
   web: lazyKind(() => import("./Web").then((m) => ({ default: m.NsoWeb }))),
   effect: lazyKind(() => import("./Web").then((m) => ({ default: m.NsoEffect }))),
+  venn: lazyKind(() => import("./Venn")),
 };
 
 export const NSO_ACTIVITY_MAP: Record<string, ActivityComponentType> = Object.fromEntries(
-  [...NSO2_QUESTIONS, ...NSO3_QUESTIONS].flatMap((q) => {
+  [...NSO2_QUESTIONS, ...NSO3_QUESTIONS, ...NSO5_QUESTIONS].flatMap((q) => {
     const kind = KINDS[q.customConfig?.activityType as string];
     return kind ? [[q.id, kind], [q.questionId, kind]] : [];
   })

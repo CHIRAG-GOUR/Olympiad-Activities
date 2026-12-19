@@ -7,6 +7,7 @@ import type { ActivityComponentProps } from "../kit/types";
 import type { Derived } from "../imo6a-play/engine";
 import { C, Label, Toggle, Workbench, cfgOf, ease, rise, useNso } from "./Shell";
 import type { PlainCfg } from "./types";
+import { LightBox3D, Sign3D, Wind3D } from "./Scenes3D";
 
 const opts = (props: ActivityComponentProps) => props.question?.multipleChoiceConfig?.options ?? [];
 
@@ -100,7 +101,10 @@ export function NsoWind(props: ActivityComponentProps) {
   const [blowing, setBlowing] = useState(false);
 
   return (
-    <Workbench title={cfg.title} task={cfg.task} play={play} question={props.question}>
+    <Workbench title={cfg.title} task={cfg.task} play={play} question={props.question} three>
+      <motion.div variants={rise} className="mb-4">
+        <Wind3D blowing={blowing} readOnly={play.readOnly} />
+      </motion.div>
       <motion.div variants={rise} className="mb-4">
         <button
           type="button"
@@ -165,7 +169,10 @@ export function NsoSign(props: ActivityComponentProps) {
   const { world, readOnly } = play;
 
   return (
-    <Workbench title={cfg.title} task={cfg.task} play={play} question={props.question}>
+    <Workbench title={cfg.title} task={cfg.task} play={play} question={props.question} three>
+      <motion.div variants={rise} className="mb-4">
+        <Sign3D tilt={world.tilt} face={world.face} readOnly={readOnly} />
+      </motion.div>
       <div className="flex flex-col md:flex-row gap-6 items-center">
         <motion.div variants={rise} className="text-center">
           <Label>The sign</Label>
@@ -245,7 +252,11 @@ export function NsoLightBox(props: ActivityComponentProps) {
       play={play}
       question={props.question}
       status={world.dir ? `Day ${Math.min(world.days, 5)} of 5` : "Pick an arrow first."}
+      three
     >
+      <motion.div variants={rise} className="mb-4">
+        <LightBox3D dir={world.dir} days={world.days} readOnly={readOnly} onPick={(n) => play.act((w) => ({ dir: n, days: w.dir === n ? w.days : 0 }))} />
+      </motion.div>
       <div className="flex flex-col md:flex-row gap-6 items-center">
         <motion.div variants={rise} className="w-full max-w-[340px]">
           <svg viewBox="0 0 320 290" className="w-full h-auto" role="img" aria-label="A plant in a pot inside a black box. The box has a small opening in the upper part of its left wall. The sun is outside, top right.">

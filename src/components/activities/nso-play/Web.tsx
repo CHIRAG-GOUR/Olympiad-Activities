@@ -7,6 +7,7 @@ import type { ActivityComponentProps } from "../kit/types";
 import type { Derived } from "../imo6a-play/engine";
 import { C, Label, Toggle, Workbench, cfgOf, ease, rise, spring, useNso } from "./Shell";
 import type { EffectCfg, OptId, WebCfg } from "./types";
+import { Web3D } from "./Web3D";
 
 type Node = { id: string; x: number; y: number };
 const VW = 720;
@@ -38,6 +39,7 @@ function WebFigure({
   disabled,
   label,
   wide,
+  tag,
 }: {
   nodes: Node[];
   edges: [string, string][];
@@ -52,10 +54,14 @@ function WebFigure({
   label: string;
   /** Boxes sized for words (Sparrow, Caterpillar) instead of letters. */
   wide?: boolean;
+  /** Word floated over a block on the 3D table (its group, or up/down). */
+  tag?: (id: string) => string | undefined;
 }) {
   const at = (id: string) => nodes.find((n) => n.id === id)!;
   const box = wide ? WIDE : BOX;
   return (
+    <div className="space-y-3">
+    <Web3D nodes={nodes} edges={edges} lit={lit} soft={soft} onTap={onTap} selected={selected} tag={tag} disabled={disabled} wide={wide} />
     <div className="relative w-full max-w-[720px] mx-auto" style={{ aspectRatio: `${VW} / ${VH}` }}>
       <svg viewBox={`0 0 ${VW} ${VH}`} className="absolute inset-0 w-full h-full" role="img" aria-label={label}>
         <defs>
@@ -120,6 +126,7 @@ function WebFigure({
           </motion.button>
         );
       })}
+    </div>
     </div>
   );
 }
@@ -194,7 +201,8 @@ function WebCount(props: ActivityComponentProps) {
           : `Tap what eats ${last}. Tap ${last} again to step back.`;
 
   return (
-    <Workbench title={cfg.title} task={cfg.task} play={play} question={props.question} status={<span aria-live="polite">{status}</span>}>
+    <Workbench title={cfg.title} task={cfg.task} play={play} question={props.question} three
+      status={<span aria-live="polite">{status}</span>}>
       <motion.div variants={rise} className="rounded-2xl border p-3 sm:p-4" style={{ borderColor: C.line, background: C.ground }}>
         <WebFigure nodes={cfg.nodes} edges={edges} lit={lit} onTap={tap} selected={(id) => path.includes(id)} disabled={readOnly} label="Food web with arrows from food to eater" />
       </motion.div>
@@ -271,7 +279,7 @@ function WebTag(props: ActivityComponentProps) {
       title={cfg.title}
       task={cfg.task}
       play={play}
-      question={props.question}
+      question={props.question} three
       status={<span aria-live="polite">{eats.length ? `${sel} eats ${eats.join(", ")} (amber arrows).` : `Nothing in the web feeds ${sel}.`}</span>}
     >
       <motion.div variants={rise} className="rounded-2xl border p-3 sm:p-4" style={{ borderColor: C.line, background: C.ground }}>
@@ -283,6 +291,7 @@ function WebTag(props: ActivityComponentProps) {
           selected={(id) => id === sel}
           disabled={readOnly}
           label="Food web with arrows from food to eater"
+          tag={(id) => (world.tag[id] !== undefined ? GROUPS[world.tag[id]] : undefined)}
           badge={(id) =>
             world.tag[id] !== undefined ? (
               <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={spring} className="grid place-items-center w-6 h-6 rounded-full text-[11px] font-bold text-white" style={{ background: C.blue }}>
@@ -332,7 +341,8 @@ export function NsoEffect(props: ActivityComponentProps) {
   const touching = new Set(edges.filter(([a, b]) => a === sel || b === sel).map(([a, b]) => `${a}>${b}`));
 
   return (
-    <Workbench title={cfg.title} task={cfg.task} play={play} question={props.question} status={sel ? `Amber arrows: what ${sel} eats and what eats it.` : "Tap any organism to see its arrows."}>
+    <Workbench title={cfg.title} task={cfg.task} play={play} question={props.question} three
+      status={sel ? `Amber arrows: what ${sel} eats and what eats it.` : "Tap any organism to see its arrows."}>
       <motion.div variants={rise} className="rounded-2xl border p-3 sm:p-4" style={{ borderColor: C.line, background: C.ground }}>
         <WebFigure
           wide
@@ -342,6 +352,10 @@ export function NsoEffect(props: ActivityComponentProps) {
           onTap={(id) => setSel((s) => (s === id ? "" : id))}
           selected={(id) => id === sel}
           label="Food web with arrows from food to eater"
+          tag={(id) => {
+            const d = id === cfg.change.who ? (cfg.change.dir === "down" ? 1 : 0) : world.dir[id];
+            return d === undefined ? undefined : DIR_LABEL[d];
+          }}
           badge={(id) => {
             const fixed = id === cfg.change.who;
             const d = fixed ? (cfg.change.dir === "down" ? 1 : 0) : world.dir[id];

@@ -22,6 +22,7 @@ import { IEO_G6_SETB_P3_QUESTIONS, IEO_G6_SETB_P3_EXAM } from "@/data/ieo_g6_set
 import { IMO2425_SETB_QUESTIONS, IMO2425_SETB_EXAM } from "@/data/imo2425_setb";
 import { NSO2_QUESTIONS, NSO2_EXAMS, NSO_SUBJECT } from "@/data/nso2";
 import { NSO3_QUESTIONS, NSO3_EXAMS } from "@/data/nso3";
+import { NSO5_QUESTIONS, NSO5_EXAMS } from "@/data/nso5";
 
 /**
  * Seeded content: SOF Olympiad papers for Class 6.
@@ -40,6 +41,7 @@ import { NSO3_QUESTIONS, NSO3_EXAMS } from "@/data/nso3";
  *   • IGKO Class 6 Science & Technology and India & World — interactive editions.
  *   • NSO Class 2 — four science papers (Plants Exercise, NSO 2023, Self Tests, Sample Paper 2025-26).
  *   • NSO Class 3 — one science paper (Plants, Animals and Food).
+ *   • NSO Class 5 — two science papers (Animals; Reproduction in Plants).
  */
 
 /** FNV-1a hash of a record's JSON, ignoring its own seedRev. */
@@ -97,6 +99,7 @@ export const SEED_QUESTIONS: Question[] = stamp([
   ...IGKO_G6_INDIAWORLD_QUESTIONS,
   ...NSO2_QUESTIONS,
   ...NSO3_QUESTIONS,
+  ...NSO5_QUESTIONS,
 ]);
 export const SEED_EXAMS: Exam[] = stamp([
   IEO_G6_SETB_P3_EXAM,
@@ -114,6 +117,7 @@ export const SEED_EXAMS: Exam[] = stamp([
   IGKO_G6_INDIAWORLD_EXAM,
   ...NSO2_EXAMS,
   ...NSO3_EXAMS,
+  ...NSO5_EXAMS,
 ]);
 
 export const IEO_SUBJECT: Subject = {

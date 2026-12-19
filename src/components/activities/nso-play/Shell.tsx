@@ -2,7 +2,7 @@
 
 import React, { useCallback, useState } from "react";
 import { LayoutGroup, MotionConfig, motion, type Variants } from "framer-motion";
-import { Check, RotateCcw, Undo2 } from "lucide-react";
+import { Box, Check, FlaskConical, RotateCcw, Undo2 } from "lucide-react";
 import type { Question } from "@/types/question";
 import type { ActivityComponentProps } from "../kit/types";
 import { usePlay, type Derived } from "../imo6a-play/engine";
@@ -94,10 +94,13 @@ export function Workbench<W>({
   play,
   question,
   status,
+  three = false,
   children,
 }: {
   title: string;
   task: string;
+  /** The activity has a 3D table. */
+  three?: boolean;
   play: Nso<W>;
   question?: Question;
   /** One line under the task, e.g. "Now tap a box". Never about correctness. */
@@ -108,6 +111,12 @@ export function Workbench<W>({
   const opt = derived.optionId as OptId | undefined;
   const text = optionText(question, opt);
   const hasValue = !!derived.value;
+  const steps = [
+    { label: "World", on: true },
+    { label: "Work it out", on: play.canUndo || hasValue },
+    { label: "Answer found", on: !!opt },
+    { label: "Saved", on: locked },
+  ];
 
   return (
     <MotionConfig reducedMotion="user">
@@ -117,13 +126,52 @@ export function Workbench<W>({
           style={{ borderColor: C.line }}
           aria-label={title}
         >
-          <header className="px-5 sm:px-7 pt-5 sm:pt-6 pb-3 space-y-1">
-            <h3 className="font-display font-bold text-xl sm:text-[22px] leading-tight">{title}</h3>
-            <p className="text-[15px] leading-snug" style={{ color: C.muted }}>
-              {task}
-            </p>
+          <div className="px-5 sm:px-7 py-2 border-b flex items-center gap-2 text-[11px] font-black tracking-[0.08em] uppercase" style={{ borderColor: C.line, background: C.blueSoft, color: "#1C5190" }}>
+            <span className="w-2 h-2 rounded-full" style={{ background: C.blue }} />
+            NSO · Science · Interactive investigation
+          </div>
+          <header className="px-5 sm:px-7 pt-4 sm:pt-5 pb-3 space-y-2">
+            <div className="flex items-start gap-3">
+              <motion.span
+                initial={{ scale: 0.6, rotate: -12, opacity: 0 }}
+                animate={{ scale: 1, rotate: 0, opacity: 1 }}
+                transition={spring}
+                className="shrink-0 w-11 h-11 rounded-xl grid place-items-center text-white shadow-sm"
+                style={{ background: `linear-gradient(135deg, ${C.blue}, #1C5190)` }}
+                aria-hidden
+              >
+                <FlaskConical className="w-5 h-5" />
+              </motion.span>
+              <div className="min-w-0 space-y-0.5">
+                <h3 className="font-display font-bold text-xl sm:text-[22px] leading-tight flex flex-wrap items-center gap-2">
+                  {title}
+                  {three && (
+                    <span className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-black text-white" style={{ background: C.blue }}>
+                      <Box className="w-3 h-3" /> 3D
+                    </span>
+                  )}
+                </h3>
+                <p className="text-[15px] leading-snug" style={{ color: C.muted }}>
+                  {task}
+                </p>
+              </div>
+            </div>
+            <ol className="flex flex-wrap items-center gap-1.5" aria-label="Progress">
+              {steps.map((st, i) => (
+                <li key={st.label} className="flex items-center gap-1.5">
+                  {i > 0 && <span className="w-3 h-px" style={{ background: C.line }} />}
+                  <motion.span
+                    animate={{ backgroundColor: st.on ? C.blue : "#FFFFFF", color: st.on ? "#FFFFFF" : C.muted, borderColor: st.on ? C.blue : C.line }}
+                    transition={{ duration: 0.3, ease }}
+                    className="rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide"
+                  >
+                    {st.label}
+                  </motion.span>
+                </li>
+              ))}
+            </ol>
             {status && (
-              <p className="text-sm font-semibold pt-1" style={{ color: C.blue }} aria-live="polite">
+              <p className="text-sm font-semibold" style={{ color: C.blue }} aria-live="polite">
                 {status}
               </p>
             )}

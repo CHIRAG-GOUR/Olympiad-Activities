@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useCallback } from "react";
+import React, { useCallback, useState } from "react";
 import { motion } from "framer-motion";
 import type { ActivityComponentProps } from "../kit/types";
 import type { Derived } from "../imo6a-play/engine";
 import { C, Toggle, Workbench, cfgOf, rise, useNso } from "./Shell";
 import type { JudgeCfg } from "./types";
+import { Board3D } from "./Board3D";
 
 /** verdict per statement id: 0 = first label (true/correct), 1 = second (false/incorrect). */
 type World = { v: Record<string, 0 | 1> };
@@ -44,34 +45,68 @@ export default function NsoJudge(props: ActivityComponentProps) {
   const derive = useCallback((w: World) => deriveJudge(cfg, w), [cfg]);
   const play = useNso<World>(props, { v: {} }, derive);
   const labels = cfg.labels ?? ["True", "False"];
+  const [held, setHeld] = useState<string | null>(null);
+  const { world, readOnly } = play;
+  const mark = (id: string, i: 0 | 1 | undefined) => {
+    play.act((w) => {
+      const v = { ...w.v };
+      if (i === undefined) delete v[id];
+      else v[id] = i;
+      return { v };
+    });
+    setHeld(null);
+  };
+  const said = (s: { id: string; opt?: string; text: string }) => (s.opt ? `${s.opt}. ${s.text}` : s.text);
 
   return (
-    <Workbench title={cfg.title} task={cfg.task} play={play} question={props.question}>
-      <ol className="space-y-2.5">
-        {cfg.statements.map((s) => {
-          const v = play.world.v[s.id];
-          return (
-            <motion.li
-              key={s.id}
-              variants={rise}
-              className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 rounded-2xl border px-4 py-3"
-              style={{ borderColor: v === undefined ? C.line : C.blue, background: "#fff" }}
-            >
-              <span className="text-[16px] leading-snug">
-                {s.opt && <strong className="mr-1.5">{s.opt}</strong>}
-                {s.text}
-              </span>
-              <Toggle
-                name={`${props.questionId}-${s.id}`}
-                labels={labels}
-                value={v}
-                disabled={play.readOnly}
-                onPick={(i) => play.act((w) => ({ v: { ...w.v, [s.id]: i } }))}
-              />
-            </motion.li>
-          );
-        })}
-      </ol>
+    <Workbench
+      title={cfg.title}
+      task={cfg.task}
+      play={play}
+      question={props.question}
+      three
+      status={held ? `Holding statement “${cfg.statements.find((s) => s.id === held)?.text}”. Now tap ${labels[0]} or ${labels[1]}.` : undefined}
+    >
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <motion.div variants={rise}>
+          <Board3D
+            tiles={cfg.statements.map((s) => ({ id: s.id, label: said(s) }))}
+            stations={labels.map((l, i) => ({ id: String(i), label: l }))}
+            at={Object.fromEntries(cfg.statements.map((s) => [s.id, world.v[s.id] === undefined ? undefined : String(world.v[s.id])]))}
+            held={held}
+            readOnly={readOnly}
+            low
+            onTile={(id) => !readOnly && setHeld((h) => (h === id ? null : id))}
+            onStation={(id) => held && mark(held, id === null ? undefined : (Number(id) as 0 | 1))}
+            badge={`3D table · tap a statement, then ${labels[0]} or ${labels[1]}`}
+          />
+        </motion.div>
+        <ol className="space-y-2.5">
+          {cfg.statements.map((s) => {
+            const v = world.v[s.id];
+            return (
+              <motion.li
+                key={s.id}
+                variants={rise}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3"
+                style={{ borderColor: v === undefined ? C.line : C.blue, background: "#fff" }}
+              >
+                <span className="text-[16px] leading-snug">
+                  {s.opt && <strong className="mr-1.5">{s.opt}</strong>}
+                  {s.text}
+                </span>
+                <Toggle
+                  name={`${props.questionId}-${s.id}`}
+                  labels={labels}
+                  value={v}
+                  disabled={readOnly}
+                  onPick={(i) => mark(s.id, i)}
+                />
+              </motion.li>
+            );
+          })}
+        </ol>
+      </div>
     </Workbench>
   );
 }
