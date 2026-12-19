@@ -31,6 +31,12 @@ function normName(s) {
     .trim();
 }
 
+/** " 07 " → "7", "a-12" → "A-12". Must match rollKey in src/lib/classes.ts. */
+function rollKey(s) {
+  const r = String(s ?? "").trim().toUpperCase().replace(/\s+/g, "");
+  return /^\d+$/.test(r) ? r.replace(/^0+(?=\d)/, "") : r;
+}
+
 /** Grade 6, section "a" → "6A". The one spelling of a class used everywhere. */
 function classKeyOf(grade, section) {
   const g = Number(grade);
@@ -67,24 +73,27 @@ function accountsFunctions(db) {
     await db.collection("mail").add({ to, message: { subject, html, text: toText(html) }, createdAt: FieldValue.serverTimestamp() });
   }
 
-  /** Student types name + class; if the class roster has exactly that student, they get a sign-in token. No password. */
+  /** Student types name + roll number + class; if the class roster has that student, they get a sign-in token. No password. */
   const studentLogin = onCall({ region: REGION, maxInstances: 10, concurrency: 80 }, async (req) => {
     if (!loginLimit(ipOf(req))) throw new HttpsError("resource-exhausted", "Too many tries. Wait a minute and try again.");
     const name = normName(req.data?.name);
+    const rollNo = rollKey(req.data?.rollNo);
     const classKey = typeof req.data?.classKey === "string" ? req.data.classKey.trim().toUpperCase() : "";
     if (name.length < 2 || name.length > 80) throw new HttpsError("invalid-argument", "Type your full name as your teacher wrote it.");
     if (!CLASS_KEY.test(classKey)) throw new HttpsError("invalid-argument", "Choose your class.");
+    if (!rollNo || rollNo.length > 20) throw new HttpsError("invalid-argument", "Type your roll number.");
 
     let snap;
     try {
-      snap = await db.collection("users").where("role", "==", "STUDENT").where("classKey", "==", classKey).where("nameKey", "==", name).limit(3).get();
+      snap = await db.collection("users").where("role", "==", "STUDENT").where("classKey", "==", classKey).where("rollNo", "==", rollNo).limit(3).get();
     } catch (err) {
       console.error("studentLogin: roster lookup failed", { classKey, error: err?.message });
       throw new HttpsError("unavailable", "Couldn't reach the class list. Please try again.");
     }
-    const live = snap.docs.filter((d) => !["suspended", "removed"].includes(d.get("status")));
-    if (live.length === 0) throw new HttpsError("not-found", `We couldn't find that name in Class ${classKey}. Check the spelling, or ask your teacher.`);
-    if (live.length > 1) throw new HttpsError("failed-precondition", `Two students in Class ${classKey} have this name. Ask your teacher to tell you apart on the class list.`);
+    // Same answer for a wrong roll number and a wrong name, so the form can't be used to look up who is on a roll.
+    const live = snap.docs.filter((d) => !["suspended", "removed"].includes(d.get("status")) && d.get("nameKey") === name);
+    if (live.length === 0) throw new HttpsError("not-found", `We couldn't find that name and roll number in Class ${classKey}. Check both, or ask your teacher.`);
+    if (live.length > 1) throw new HttpsError("failed-precondition", `Two students in Class ${classKey} share this roll number. Ask your teacher to fix the class list.`);
 
     const uid = live[0].id;
     try {
@@ -195,4 +204,4 @@ ${note("<strong>Think this is a mistake?</strong> Contact your school's Olympiad
   return { studentLogin, requestPasswordReset, onTeacherSignup, onTeacherDecision };
 }
 
-module.exports = { accountsFunctions, normName, classKeyOf, makeLimiter, CLASS_KEY };
+module.exports = { accountsFunctions, normName, rollKey, classKeyOf, makeLimiter, CLASS_KEY };

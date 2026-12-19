@@ -11,8 +11,8 @@ import type { RosterEntry } from "@/lib/students/roster";
 /**
  * Adds students to class rosters.
  *
- * A student is a /users document (role STUDENT) with a name and class; there is no password.
- * They sign in with name + class through the studentLogin function, whose token signs them in
+ * A student is a /users document (role STUDENT) with a name, roll number and class; there is no password.
+ * They sign in with name + roll number + class through the studentLogin function, whose token signs them in
  * to this same document id, so their sign-in account is created on first sign-in.
  */
 
@@ -46,11 +46,15 @@ export async function provisionStudents(
       if (allowed && !allowed.has(classKey)) {
         result = { entry, status: "failed", message: `Class ${classKey} isn't one of your classes.` };
       } else {
+        if (!entry.rollNo) throw new Error("roll number is missing");
         const same = await getDocs(
-          query(collection(firestore, "users"), where("role", "==", "STUDENT"), where("classKey", "==", classKey), where("nameKey", "==", nameKey), limit(1))
+          query(collection(firestore, "users"), where("role", "==", "STUDENT"), where("classKey", "==", classKey), where("rollNo", "==", entry.rollNo), limit(1))
         );
-        if (!same.empty) {
-          result = { entry, status: "skipped", uid: same.docs[0].id, message: "Already on this class list." };
+        const holder = same.docs[0];
+        if (holder && holder.get("nameKey") === nameKey) {
+          result = { entry, status: "skipped", uid: holder.id, message: "Already on this class list." };
+        } else if (holder) {
+          result = { entry, status: "failed", message: `Roll number ${entry.rollNo} in Class ${classKey} already belongs to ${holder.get("name") || "another student"}.` };
         } else {
           // Make sure the class exists, so its students can pick it on the sign-in page.
           if (!madeClasses.has(classKey)) {
@@ -62,6 +66,7 @@ export async function provisionStudents(
             id: ref.id,
             name: entry.name,
             nameKey,
+            rollNo: entry.rollNo,
             role: "STUDENT",
             grade: entry.grade,
             section: entry.section || "",

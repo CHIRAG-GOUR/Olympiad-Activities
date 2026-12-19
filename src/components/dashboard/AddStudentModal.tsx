@@ -6,7 +6,7 @@ import { examRepository } from "@/repositories";
 import { ExamLockService } from "@/services/exam/ExamLockService";
 import { provisionStudents } from "@/services/students/StudentProvisioningService";
 import { getViewer, seesAllClasses } from "@/lib/auth/viewer";
-import { classKeyOf, classLabel, SCHOOL_SECTIONS } from "@/lib/classes";
+import { classKeyOf, classLabel, rollKey, SCHOOL_SECTIONS } from "@/lib/classes";
 import { Exam } from "@/types/exam";
 
 interface AddStudentModalProps {
@@ -26,7 +26,7 @@ const splitKey = (key: string) => {
 const loginUrl = () =>
   typeof window !== "undefined" ? `${window.location.origin}/login` : "https://the-olympiad-dashboard.web.app/login";
 
-/** Adds one student to a class roster. Students sign in with name + class, so there is no password to hand out. */
+/** Adds one student to a class roster. Students sign in with name + roll number + class, so there is no password to hand out. */
 export function AddStudentModal({ isOpen, onClose, onSuccess, defaultGrade = 6, defaultSection = "A", exams: initialExams }: AddStudentModalProps) {
   const viewer = getViewer();
   // A teacher adds only to her own classes; administrators and all-class teachers may start a new class.
@@ -34,6 +34,7 @@ export function AddStudentModal({ isOpen, onClose, onSuccess, defaultGrade = 6, 
 
   const [exams, setExams] = useState<Exam[]>(initialExams || []);
   const [name, setName] = useState("");
+  const [roll, setRoll] = useState("");
   const [grade, setGrade] = useState(defaultGrade);
   const [section, setSection] = useState(defaultSection);
   const [classKey, setClassKey] = useState("");
@@ -43,11 +44,12 @@ export function AddStudentModal({ isOpen, onClose, onSuccess, defaultGrade = 6, 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const [added, setAdded] = useState<{ name: string; classKey: string; already: boolean; paper?: string } | null>(null);
+  const [added, setAdded] = useState<{ name: string; rollNo: string; classKey: string; already: boolean; paper?: string } | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
     setName("");
+    setRoll("");
     setGrade(defaultGrade || 6);
     setSection(defaultSection || "A");
     const preferred = classKeyOf(defaultGrade || 6, defaultSection);
@@ -76,13 +78,15 @@ export function AddStudentModal({ isOpen, onClose, onSuccess, defaultGrade = 6, 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const studentName = name.trim().replace(/\s+/g, " ");
+    const rollNo = rollKey(roll);
     if (!studentName) return setError("Enter the student's full name.");
+    if (!rollNo) return setError("Enter the student's roll number.");
     if (!target?.key) return setError(myClasses ? "You have no classes yet. Ask an administrator to add your classes." : "Choose a class.");
 
     setBusy(true);
     setError(null);
     try {
-      const [result] = await provisionStudents([{ row: 1, name: studentName, grade: target.grade, section: target.section }]);
+      const [result] = await provisionStudents([{ row: 1, name: studentName, rollNo, grade: target.grade, section: target.section }]);
       if (!result || result.status === "failed" || !result.uid) throw new Error(result?.message || "The student could not be added.");
 
       let paper: string | undefined;
@@ -96,7 +100,7 @@ export function AddStudentModal({ isOpen, onClose, onSuccess, defaultGrade = 6, 
         );
         paper = exams.find((x) => x.id === examId)?.title || "the paper";
       }
-      setAdded({ name: studentName, classKey: target.key, already: result.status === "skipped", paper });
+      setAdded({ name: studentName, rollNo, classKey: target.key, already: result.status === "skipped", paper });
       onSuccess();
     } catch (err) {
       setError(err instanceof Error ? err.message : "The student could not be added. Please try again.");
@@ -106,7 +110,7 @@ export function AddStudentModal({ isOpen, onClose, onSuccess, defaultGrade = 6, 
   };
 
   const signInText = added
-    ? `${added.name} signs in at ${loginUrl()}: type the name "${added.name}" and choose ${classLabel(added.classKey)}. No password is needed.`
+    ? `${added.name} signs in at ${loginUrl()}: type the name "${added.name}" and roll number ${added.rollNo}, then choose ${classLabel(added.classKey)}. No password is needed.`
     : "";
 
   const copyInstructions = () => {
@@ -135,7 +139,7 @@ export function AddStudentModal({ isOpen, onClose, onSuccess, defaultGrade = 6, 
               <h3 id="add-student-title" className="text-lg font-black tracking-tight leading-snug">
                 {added ? "Student added" : "Add a student"}
               </h3>
-              <p className="text-xs text-blue-100 font-medium">Students sign in with their name and class. No password needed.</p>
+              <p className="text-xs text-blue-100 font-medium">Students sign in with their name, roll number and class. No password needed.</p>
             </div>
           </div>
           <button type="button" onClick={onClose} aria-label="Close" className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white cursor-pointer">
@@ -158,6 +162,13 @@ export function AddStudentModal({ isOpen, onClose, onSuccess, defaultGrade = 6, 
                   Full name, as the student will type it <span className="text-rose-500">*</span>
                 </label>
                 <input id="add-student-name" type="text" required autoFocus placeholder="e.g. Aarav Sharma" value={name} onChange={(e) => setName(e.target.value)} className={field} />
+              </div>
+
+              <div>
+                <label htmlFor="add-student-roll" className="text-xs font-bold text-slate-700 block mb-1">
+                  Roll number <span className="text-rose-500">*</span>
+                </label>
+                <input id="add-student-roll" type="text" required placeholder="e.g. 12" value={roll} onChange={(e) => setRoll(e.target.value)} className={field} />
               </div>
 
               {myClasses ? (
@@ -244,7 +255,7 @@ export function AddStudentModal({ isOpen, onClose, onSuccess, defaultGrade = 6, 
             <div className="space-y-4">
               <div className="p-5 bg-blue-50/60 rounded-2xl border border-blue-200 space-y-2">
                 <p className="text-sm font-black text-slate-900">
-                  {added.name} <span className="text-[#2468B2]">· {classLabel(added.classKey)}</span>
+                  {added.name} <span className="text-[#2468B2]">· Roll {added.rollNo} · {classLabel(added.classKey)}</span>
                 </p>
                 {added.already && <p className="text-xs font-semibold text-amber-800">This student was already on the class list.</p>}
                 <p className="text-xs text-slate-700 leading-relaxed">{signInText}</p>
@@ -255,7 +266,7 @@ export function AddStudentModal({ isOpen, onClose, onSuccess, defaultGrade = 6, 
                 )}
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <button type="button" onClick={() => { setAdded(null); setName(""); }} className="h-10 px-4 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs cursor-pointer">
+                <button type="button" onClick={() => { setAdded(null); setName(""); setRoll(""); }} className="h-10 px-4 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs cursor-pointer">
                   + Add another student
                 </button>
                 <div className="flex items-center gap-2">

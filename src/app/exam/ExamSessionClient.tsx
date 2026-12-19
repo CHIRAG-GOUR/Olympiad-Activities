@@ -89,7 +89,7 @@ export default function ExamSessionClient({ examId }: { examId: string }) {
   const isStaff = activeRole !== "STUDENT";
   const examsHome = `${ROLE_PREFIX[activeRole]}/exams`;
   const uid = user?.id ?? "";
-  const rollNumber = uid ? rollNumberFor(uid) : "";
+  const rollNumber = user?.rollNo || (uid ? rollNumberFor(uid) : "");
 
   const [phase, setPhase] = useState<Phase>({ kind: "loading" });
   const [reloadKey, setReloadKey] = useState(0);

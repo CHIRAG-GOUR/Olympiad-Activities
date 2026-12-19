@@ -1,20 +1,22 @@
 /**
  * Reading a class roster (CSV or Excel rows) into students to add.
  *
- * Students sign in with name + class, so a roster needs only Name, Class and Section;
- * email is optional.
+ * Students sign in with name + roll number + class, so a roster needs Name, Roll Number and
+ * Class ("6 Aura", "6A", "VI-B"). A separate Section column and an Email column still work.
  *
- * Accepts the headings people actually use ("Student Name", "E-mail", "Std", "Div"…) and
+ * Accepts the headings people actually use ("Student Name", "Roll No", "Std", "Div"…) and
  * class written as 6, "Class 6", "6th" or "VI". Every problem is reported against its row
  * so a teacher can fix the file rather than guess.
  */
 
-import { normName, SCHOOL_SECTIONS } from "@/lib/classes";
+import { rollKey, SCHOOL_SECTIONS } from "@/lib/classes";
 
 export interface RosterEntry {
   /** 1-based row number in the sheet, counting the heading row as 1. */
   row: number;
   name: string;
+  /** Normalised by rollKey: what the student types at sign-in. */
+  rollNo: string;
   email?: string;
   grade: number;
   section: string;
@@ -33,13 +35,14 @@ export interface ParsedRoster {
 
 const HEADINGS: Record<keyof Omit<RosterEntry, "row">, string[]> = {
   name: ["name", "student name", "full name", "student", "candidate name"],
+  rollNo: ["roll number", "roll no", "rollno", "roll", "roll num", "role number", "role no"],
   email: ["email", "e-mail", "email address", "email id", "mail", "student email"],
   grade: ["class", "grade", "std", "standard", "class number"],
   section: ["section", "sec", "div", "division"],
   schoolName: ["school", "school name"],
 };
 
-const normHeading = (h: string) => h.trim().toLowerCase().replace(/[_.]+/g, " ").replace(/\s+/g, " ");
+const normHeading = (h: string) => h.toLowerCase().replace(/[_.]+/g, " ").replace(/\s+/g, " ").trim();
 
 const ROMAN: Record<string, number> = { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6, VII: 7, VIII: 8, IX: 9, X: 10, XI: 11, XII: 12 };
 
@@ -52,13 +55,22 @@ export function parseClass(value: unknown): number | null {
   return Number.isInteger(n) && n >= 1 && n <= 12 ? n : null;
 }
 
-/** "a", "Sec B", "6-C" → "A"/"B"/"C". Up to 3 letters/digits; empty allowed. */
 /** "Sec aura", "6-B" → "Aura", "B". Only the school's own sections are accepted; blank means no section. */
 export function parseSection(value: unknown): string | null {
   let raw = String(value ?? "").trim().toUpperCase();
   if (!raw) return "";
   raw = raw.replace(/^(SECTION|SEC\.?|DIV\.?|DIVISION)\s*/, "").replace(/^\d{1,2}\s*[-/ ]\s*/, "").trim();
   return SCHOOL_SECTIONS.find((s) => s.toUpperCase() === raw) ?? null;
+}
+
+/** One "Class" cell holding both: "6 Aura", "6A", "6th-B", "Class VI Neo", "12" → grade and section. */
+export function parseClassCell(value: unknown): { grade: number; section: string } | null {
+  const raw = String(value ?? "").trim().toUpperCase().replace(/^(CLASS|GRADE|STD\.?|STANDARD)\s*/, "");
+  const m = /^(\d{1,2}(?:ST|ND|RD|TH)?|XII|XI|IX|X|VIII|VII|VI|V|IV|III|II|I)(?:\s*[-/ ]\s*|)(.*)$/.exec(raw);
+  if (!m) return null;
+  const grade = parseClass(m[1]);
+  const section = parseSection(m[2]);
+  return grade === null || section === null ? null : { grade, section };
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -79,19 +91,33 @@ export function parseRoster(rows: Record<string, unknown>[], defaults: { schoolN
       }
     }
     const name = String(byField.name ?? "").trim().replace(/\s+/g, " ");
+    const rollNo = rollKey(byField.rollNo);
     const email = String(byField.email ?? "").trim().toLowerCase();
-    if (!name && !email && !String(byField.grade ?? "").trim()) return; // blank line
+    const classText = String(byField.grade ?? "").trim();
+    if (!name && !rollNo && !email && !classText) return; // blank line
 
     const issues: string[] = [];
     if (!name) issues.push("name is missing");
+    if (!rollNo) issues.push("roll number is missing");
+    else if (rollNo.length > 20) issues.push(`roll number "${rollNo}" is too long`);
     if (email && !EMAIL.test(email)) issues.push(`"${email}" is not a valid email`);
-    const grade = parseClass(byField.grade);
-    if (grade === null) issues.push(`class "${String(byField.grade ?? "").trim() || "(blank)"}" must be 1–12`);
-    const section = parseSection(byField.section);
-    if (section === null) issues.push(`section "${String(byField.section).trim()}" should be one of ${SCHOOL_SECTIONS.join(", ")}`);
-    // Students sign in by name within their class, so two identical names in one class can't both sign in.
-    const who = `${grade}${section}|${normName(name)}`;
-    if (seen.has(who)) issues.push(`same name and class as row ${seen.get(who)}: add something to tell them apart, e.g. a middle name`);
+    // A separate Section column wins; otherwise the Class cell carries both ("6 Aura").
+    const hasSection = String(byField.section ?? "").trim() !== "";
+    const cls = hasSection
+      ? (() => {
+          const grade = parseClass(byField.grade);
+          const section = parseSection(byField.section);
+          if (grade === null) issues.push(`class "${classText || "(blank)"}" must be 1–12`);
+          if (section === null) issues.push(`section "${String(byField.section).trim()}" should be one of ${SCHOOL_SECTIONS.join(", ")}`);
+          return grade === null || section === null ? null : { grade, section };
+        })()
+      : parseClassCell(byField.grade);
+    if (!hasSection && !cls) issues.push(`class "${classText || "(blank)"}" should look like "6 Aura" or "6A": class 1–12, section one of ${SCHOOL_SECTIONS.join(", ")}`);
+    const grade = cls?.grade;
+    const section = cls?.section;
+    // Students sign in with their roll number within their class, so it must be unique there.
+    const who = `${grade}${section}|${rollNo}`;
+    if (cls && rollNo && seen.has(who)) issues.push(`same roll number and class as row ${seen.get(who)}`);
 
     if (issues.length) {
       problems.push({ row, message: issues.join("; ") });
@@ -101,6 +127,7 @@ export function parseRoster(rows: Record<string, unknown>[], defaults: { schoolN
     entries.push({
       row,
       name,
+      rollNo,
       ...(email ? { email } : {}),
       grade: grade!,
       section: section!,
@@ -119,8 +146,11 @@ export function studentCode(s: { id: string; grade?: number | string; section?: 
   return `C${cls}-${s.id.replace(/[^a-zA-Z0-9]/g, "").slice(0, 6).toUpperCase()}`;
 }
 
-/** A blank roster to fill in. */
+/** Roll number when there is one, else the older class-and-code ID. */
+export const studentRoll = (s: { id: string; rollNo?: string; grade?: number | string; section?: string }) => s.rollNo || studentCode(s);
+
+/** The class-list template teachers fill in: exactly these three columns. */
 export const ROSTER_TEMPLATE_ROWS = [
-  { Name: "Aarav Sharma", Class: 6, Section: "A" },
-  { Name: "Diya Patel", Class: 6, Section: "B" },
+  { Name: "Aarav Sharma", "Roll Number": 1, Class: "6 Aura" },
+  { Name: "Diya Patel", "Roll Number": 2, Class: "6 A" },
 ];

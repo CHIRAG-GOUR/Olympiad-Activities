@@ -54,8 +54,8 @@ export type SignUpOutcome =
 
 export interface AuthService {
   signIn(request: SignInRequest): Promise<SignInOutcome>;
-  /** Student sign-in: name + class, matched against the class roster. */
-  signInStudent(name: string, classKey: string): Promise<SignInOutcome>;
+  /** Student sign-in: name + roll number + class, matched against the class roster. */
+  signInStudent(name: string, rollNo: string, classKey: string): Promise<SignInOutcome>;
   signUp(request: SignUpRequest): Promise<SignUpOutcome>;
   signOut(): Promise<void>;
   sendPasswordReset(email: string): Promise<{ ok: boolean; message: string }>;

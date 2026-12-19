@@ -26,7 +26,7 @@ import {
 } from "lucide-react";
 import { AddStudentModal } from "@/components/dashboard/AddStudentModal";
 import { BulkStudentUpload } from "./BulkStudentUpload";
-import { studentCode } from "@/lib/students/roster";
+import { studentRoll } from "@/lib/students/roster";
 
 export default function StudentsScreen() {
   // Links resolve into the route group the active role actually owns.
@@ -87,7 +87,7 @@ export default function StudentsScreen() {
     const matchesSearch =
       s.name.toLowerCase().includes(q) ||
       s.id.toLowerCase().includes(q) ||
-      studentCode(s).toLowerCase().includes(q) ||
+      studentRoll(s).toLowerCase().includes(q) ||
       (s.email && s.email.toLowerCase().includes(q));
     return matchesClass && matchesSearch;
   });
@@ -269,7 +269,7 @@ export default function StudentsScreen() {
               <div className="space-y-1">
                 <h3 className="text-base font-bold text-[#182338]">No students yet</h3>
                 <p className="text-xs text-[#667085] max-w-md mx-auto">
-                  Upload your class list (Excel or CSV with Name, Class and Section). Students then sign in with their name and class.
+                  Upload your class list (Excel or CSV with Name, Roll Number and Class). Students then sign in with their name, roll number, class and section.
                 </p>
               </div>
               <button
@@ -300,7 +300,7 @@ export default function StudentsScreen() {
                       </button>
                     </th>
                     <th className="py-3 px-3.5 w-[180px]">Candidate Name</th>
-                    <th className="py-3 px-3 w-[140px]">Roll / Student ID</th>
+                    <th className="py-3 px-3 w-[140px]">Roll No.</th>
                     <th className="py-3 px-2 w-[70px] text-center">Class</th>
                     <th className="py-3 px-2 w-[110px] text-center">Exams Done</th>
                     <th className="py-3 px-2 w-[85px] text-center">Status</th>
@@ -330,7 +330,7 @@ export default function StudentsScreen() {
                         </td>
                         <td className="py-3 px-3">
                           <span className="font-mono font-bold text-xs text-[#2468B2] bg-[#EAF2FC] px-2 py-0.5 rounded-md border border-[#E1E7EF] inline-block">
-                            {studentCode(s)}
+                            {studentRoll(s)}
                           </span>
                         </td>
                         <td className="py-3 px-2 text-center font-bold">

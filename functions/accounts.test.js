@@ -1,6 +1,6 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { normName, classKeyOf, makeLimiter, CLASS_KEY } = require("./accounts");
+const { normName, rollKey, classKeyOf, makeLimiter, CLASS_KEY } = require("./accounts");
 
 test("names match however the student types them", () => {
   assert.equal(normName("  Aarav   SHARMA "), "aarav sharma");
@@ -47,4 +47,11 @@ test("emails escape user input and come with a readable plain-text twin", () => 
 test("sign-in accepts every school section, including the 4-letter ones", () => {
   for (const k of ["6A", "6", "1AURA", "9NEO", "10ZEN", "12NEXA"]) assert.ok(CLASS_KEY.test(k), k);
   for (const k of ["", "AURA", "6 A", "6a", "6TOOLONGSECTION"]) assert.ok(!CLASS_KEY.test(k), k);
+});
+
+test("roll numbers match however they are typed (same as the app's rollKey)", () => {
+  assert.equal(rollKey(" 007 "), "7");
+  assert.equal(rollKey("0"), "0");
+  assert.equal(rollKey("a 12"), "A12");
+  assert.equal(rollKey(undefined), "");
 });

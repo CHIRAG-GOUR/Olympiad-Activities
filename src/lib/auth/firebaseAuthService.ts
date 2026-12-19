@@ -20,8 +20,8 @@ import { logWarn } from "@/lib/logger";
 /**
  * Firebase Authentication implementation of `AuthService`.
  *
- * Staff sign in with email and password. Students sign in with name + class through the
- * studentLogin Cloud Function, which matches the class roster and returns a sign-in token.
+ * Staff sign in with email and password. Students sign in with name + roll number + class through the
+ * studentLogin Cloud Function, which matches them against the class roster and returns a sign-in token.
  * A local session cache gives instant loading on refresh; Firebase stays the authority.
  */
 
@@ -176,6 +176,7 @@ export class FirebaseAuthService implements AuthService {
       schoolName: data.schoolName,
       grade: data.grade,
       ...(data.section ? { section: data.section } : {}),
+      ...(data.rollNo ? { rollNo: String(data.rollNo) } : {}),
       ...(classKey || data.classKey ? { classKey: classKey || data.classKey } : {}),
       ...(data.classes ? { classes: data.classes } : {}),
       ...(data.allClasses ? { allClasses: true } : {}),
@@ -253,12 +254,12 @@ export class FirebaseAuthService implements AuthService {
     return { ok: true, profile, activeRole: opening };
   }
 
-  async signInStudent(name: string, classKey: string): Promise<SignInOutcome> {
-    if (!name.trim() || !classKey) return { ok: false, code: "empty", message: "Type your name and choose your class." };
+  async signInStudent(name: string, rollNo: string, classKey: string): Promise<SignInOutcome> {
+    if (!name.trim() || !rollNo.trim() || !classKey) return { ok: false, code: "empty", message: "Type your name and roll number, and choose your class and section." };
     if (!auth) return { ok: false, code: "unknown-email", message: "Sign-in is not configured for this site." };
     let token: string;
     try {
-      token = (await callable<{ name: string; classKey: string }, { token: string }>("studentLogin")({ name, classKey })).data.token;
+      token = (await callable<{ name: string; rollNo: string; classKey: string }, { token: string }>("studentLogin")({ name, rollNo, classKey })).data.token;
     } catch (err) {
       return { ok: false, code: "unknown-email", message: callableMessage(err, MESSAGES.network) };
     }

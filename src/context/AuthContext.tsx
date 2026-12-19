@@ -34,7 +34,7 @@ export interface AuthContextType {
   /** Authorization scope handed to the data-access layer. */
   scope: AccessScope | null;
   signIn: (email: string, password: string, role?: UserRole) => Promise<SignInOutcome>;
-  signInStudent: (name: string, classKey: string) => Promise<SignInOutcome>;
+  signInStudent: (name: string, rollNo: string, classKey: string) => Promise<SignInOutcome>;
   signUp: (request: import("@/lib/auth/authService").SignUpRequest) => Promise<import("@/lib/auth/authService").SignUpOutcome>;
   sendPasswordReset: (email: string) => Promise<{ ok: boolean; message: string }>;
   signOut: () => void;
@@ -121,8 +121,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
-  const signInStudent = useCallback(async (name: string, classKey: string): Promise<SignInOutcome> => {
-    const outcome = await authService.signInStudent(name, classKey);
+  const signInStudent = useCallback(async (name: string, rollNo: string, classKey: string): Promise<SignInOutcome> => {
+    const outcome = await authService.signInStudent(name, rollNo, classKey);
     if (outcome.ok) {
       setAccount(outcome.profile);
       setActiveRole(outcome.activeRole);

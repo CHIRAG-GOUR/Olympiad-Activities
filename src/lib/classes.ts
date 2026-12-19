@@ -19,6 +19,12 @@ export function classKeyOf(grade: number | string, section?: string): string | n
   return `${g}${String(section ?? "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "")}`;
 }
 
+/** " 07 " → "7", "a-12" → "A-12". Must match rollKey in functions/accounts.js. */
+export function rollKey(s: unknown): string {
+  const r = String(s ?? "").trim().toUpperCase().replace(/\s+/g, "");
+  return /^\d+$/.test(r) ? r.replace(/^0+(?=\d)/, "") : r;
+}
+
 /** "  aarav   SHARMA " → "aarav sharma". Must match normName in functions/accounts.js. */
 export function normName(s: unknown): string {
   return String(s ?? "")

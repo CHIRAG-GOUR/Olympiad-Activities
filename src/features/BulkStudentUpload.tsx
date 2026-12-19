@@ -2,17 +2,17 @@
 
 import React, { useRef, useState } from "react";
 import { Upload, FileSpreadsheet, Download, CheckCircle2, AlertTriangle, X, Users } from "lucide-react";
-import { parseRoster, studentCode, ROSTER_TEMPLATE_ROWS, type ParsedRoster } from "@/lib/students/roster";
+import { parseRoster, ROSTER_TEMPLATE_ROWS, type ParsedRoster } from "@/lib/students/roster";
 import { provisionStudents, type ProvisionResult } from "@/services/students/StudentProvisioningService";
 import { getViewer, seesAllClasses } from "@/lib/auth/viewer";
-import { classKeyOf, classLabel } from "@/lib/classes";
+import { classKeyOf, classLabel, SCHOOL_SECTIONS } from "@/lib/classes";
 
 type Step = "choose" | "review" | "creating" | "done";
 
 const portalUrl = () =>
   typeof window !== "undefined" ? `${window.location.origin}/login` : "https://the-olympiad-dashboard.web.app/login";
 
-const classText = (grade: number, section?: string) => `${grade}${section ? `-${section}` : ""}`;
+const classText = (grade: number, section?: string) => `${grade}${section ? ` ${section}` : ""}`;
 
 const STATUS_STYLE: Record<ProvisionResult["status"], string> = {
   created: "bg-emerald-100 text-emerald-800",
@@ -21,8 +21,8 @@ const STATUS_STYLE: Record<ProvisionResult["status"], string> = {
 };
 
 /**
- * Upload a class list (CSV or Excel: name, class, section) and add every student to their
- * class roster. Students then sign in with their name and class; there are no passwords.
+ * Upload a class list (CSV or Excel: Name, Roll Number, Class) and add every student to their
+ * class roster. Students then sign in with their name, roll number and class; there are no passwords.
  */
 export function BulkStudentUpload({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
   const [step, setStep] = useState<Step>("choose");
@@ -83,7 +83,7 @@ export function BulkStudentUpload({ onClose, onCreated }: { onClose: () => void;
     const XLSX = await import("xlsx");
     const wb = XLSX.utils.book_new();
     const ws = XLSX.utils.json_to_sheet(ROSTER_TEMPLATE_ROWS);
-    ws["!cols"] = [{ wch: 24 }, { wch: 7 }, { wch: 9 }];
+    ws["!cols"] = [{ wch: 26 }, { wch: 13 }, { wch: 10 }];
     XLSX.utils.book_append_sheet(wb, ws, "Students");
     XLSX.writeFile(wb, "Student_Upload_Template.xlsx");
   };
@@ -110,14 +110,13 @@ export function BulkStudentUpload({ onClose, onCreated }: { onClose: () => void;
     const ws = XLSX.utils.json_to_sheet(
       results.map((r) => ({
         Name: r.entry.name,
-        Class: r.entry.grade,
-        Section: r.entry.section,
-        "Student ID": r.uid ? studentCode({ id: r.uid, grade: r.entry.grade, section: r.entry.section }) : "",
+        "Roll Number": r.entry.rollNo,
+        Class: classText(r.entry.grade, r.entry.section),
         Status: r.status,
         Note: r.message || "",
       }))
     );
-    ws["!cols"] = [{ wch: 24 }, { wch: 7 }, { wch: 8 }, { wch: 16 }, { wch: 9 }, { wch: 50 }];
+    ws["!cols"] = [{ wch: 26 }, { wch: 13 }, { wch: 10 }, { wch: 9 }, { wch: 50 }];
     XLSX.utils.book_append_sheet(wb, ws, "Students");
     XLSX.writeFile(wb, `Students_Added_${new Date().toISOString().slice(0, 10)}.xlsx`);
   };
@@ -151,8 +150,9 @@ export function BulkStudentUpload({ onClose, onCreated }: { onClose: () => void;
         {step === "choose" && (
           <div className="space-y-4">
             <p className="text-sm text-slate-600">
-              Upload a <strong>CSV or Excel</strong> file with the columns <strong>Name, Class, Section</strong>. Students then sign
-              in by typing their name and choosing their class, with no password, so write each name the way the student will type it.
+              Upload a <strong>CSV or Excel</strong> file with the columns <strong>Name, Roll Number, Class</strong>, with class written like
+              &ldquo;6 Aura&rdquo; or &ldquo;6A&rdquo; (sections: {SCHOOL_SECTIONS.join(", ")}). Students then sign in with their name, roll number, class and
+              section, with no password, so write each name the way the student will type it.
             </p>
             <label className="block border-2 border-dashed border-slate-300 hover:border-[#2468B2] rounded-2xl p-8 text-center cursor-pointer transition-colors">
               <Upload className="w-8 h-8 text-[#2468B2] mx-auto" />
@@ -218,6 +218,7 @@ export function BulkStudentUpload({ onClose, onCreated }: { onClose: () => void;
                   <tr>
                     <th className="py-2 px-3">Row</th>
                     <th className="py-2 px-3">Name</th>
+                    <th className="py-2 px-3">Roll No.</th>
                     <th className="py-2 px-3">Class</th>
                   </tr>
                 </thead>
@@ -226,6 +227,7 @@ export function BulkStudentUpload({ onClose, onCreated }: { onClose: () => void;
                     <tr key={e.row}>
                       <td className="py-1.5 px-3 font-mono text-slate-400">{e.row}</td>
                       <td className="py-1.5 px-3 font-bold text-slate-900">{e.name}</td>
+                      <td className="py-1.5 px-3 font-mono">{e.rollNo}</td>
                       <td className="py-1.5 px-3 font-bold">{classText(e.grade, e.section)}</td>
                     </tr>
                   ))}
@@ -273,7 +275,7 @@ export function BulkStudentUpload({ onClose, onCreated }: { onClose: () => void;
             )}
             {counts.created + counts.skipped > 0 && (
               <p className="text-xs font-semibold text-blue-900 bg-blue-50 border border-blue-200 rounded-xl p-2.5">
-                Students sign in at <strong className="font-mono">{portalUrl()}</strong> by typing their name and choosing their class.
+                Students sign in at <strong className="font-mono">{portalUrl()}</strong> by typing their name and roll number and choosing their class and section.
                 They see only the papers you open to their class or allow them by name.
               </p>
             )}
@@ -282,6 +284,7 @@ export function BulkStudentUpload({ onClose, onCreated }: { onClose: () => void;
                 <thead className="bg-slate-50 text-slate-500 uppercase text-[10px] tracking-wider sticky top-0">
                   <tr>
                     <th className="py-2 px-3">Name</th>
+                    <th className="py-2 px-3">Roll No.</th>
                     <th className="py-2 px-3">Class</th>
                     <th className="py-2 px-3">Status</th>
                     <th className="py-2 px-3">Note</th>
@@ -291,6 +294,7 @@ export function BulkStudentUpload({ onClose, onCreated }: { onClose: () => void;
                   {results.map((r) => (
                     <tr key={r.entry.row}>
                       <td className="py-1.5 px-3 font-bold text-slate-900">{r.entry.name}</td>
+                      <td className="py-1.5 px-3 font-mono">{r.entry.rollNo}</td>
                       <td className="py-1.5 px-3 font-bold">{classText(r.entry.grade, r.entry.section)}</td>
                       <td className="py-1.5 px-3">
                         <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold capitalize ${STATUS_STYLE[r.status]}`}>{r.status}</span>

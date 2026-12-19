@@ -5,7 +5,7 @@ import Link from "next/link";
 import { UserProfile } from "@/lib/auth/rbac";
 import { Exam } from "@/types/exam";
 import { ExamAttempt } from "@/types/attempt";
-import { studentCode } from "@/lib/students/roster";
+import { studentRoll } from "@/lib/students/roster";
 import { sectionLabel, SCHOOL_SECTIONS } from "@/lib/classes";
 
 const orderOf = (sec: string) => {
@@ -97,7 +97,7 @@ export function TeacherClassRoster({
         !q ||
         s.name.toLowerCase().includes(q) ||
         s.id.toLowerCase().includes(q) ||
-        studentCode(s).toLowerCase().includes(q) ||
+        studentRoll(s).toLowerCase().includes(q) ||
         (s.email && s.email.toLowerCase().includes(q));
 
       return matchesClass && matchesSection && matchesSearch;
@@ -460,7 +460,7 @@ export function TeacherClassRoster({
 
                     <td className="py-3 px-3">
                       <span className="font-mono font-bold text-xs text-[#2468B2] bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-md inline-block">
-                        {studentCode(student)}
+                        {studentRoll(student)}
                       </span>
                     </td>
 

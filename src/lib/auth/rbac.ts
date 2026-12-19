@@ -160,6 +160,8 @@ export interface UserProfile {
   section?: string;
   /** Student's class, e.g. "6A". */
   classKey?: string;
+  /** Student's roll number in that class, as they type it at sign-in. */
+  rollNo?: string;
   /** Teacher's classes, e.g. ["6A", "6B"]. */
   classes?: string[];
   /** Teacher who covers every class (the coordinator). */

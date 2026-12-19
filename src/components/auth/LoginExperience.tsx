@@ -6,7 +6,7 @@ import { useAuth } from "@/context/AuthContext";
 import { UserRole } from "@/lib/auth/rbac";
 import { evaluateRouteAccess, homeFor } from "@/lib/auth/roleRoutes";
 import { safeNextPath } from "@/lib/routes";
-import { useClassList, classLabel, classKeyOf, SCHOOL_SECTIONS } from "@/lib/classes";
+import { useClassList, classLabel, classKeyOf, sectionLabel, SCHOOL_SECTIONS } from "@/lib/classes";
 import { SCHOOLS } from "@/lib/schools";
 import { AmbientField } from "@/components/ui/AmbientField";
 import { OlympiadBulb } from "@/components/auth/OlympiadBulb";
@@ -69,6 +69,8 @@ export function LoginExperience() {
   const [busy, setBusy] = useState(false);
 
   const [studentName, setStudentName] = useState("");
+  const [studentRoll, setStudentRoll] = useState("");
+  const [studentGrade, setStudentGrade] = useState("");
   const [studentClass, setStudentClass] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -122,7 +124,7 @@ export function LoginExperience() {
   const onStudent = (e: React.FormEvent) => {
     e.preventDefault();
     void run(async () => {
-      const outcome = await signInStudent(studentName, studentClass);
+      const outcome = await signInStudent(studentName, studentRoll, studentClass);
       if (outcome.ok) router.replace(destinationFor("STUDENT"));
       else setError(outcome.message);
     });
@@ -160,6 +162,13 @@ export function LoginExperience() {
   if (!isReady || isAuthenticated) return <AppLoading label="Opening your dashboard" />;
 
   const noClasses = !classesLoading && !classesError && classes.length === 0;
+  const grades = [...new Set(classes.map((c) => c.grade))];
+  const gradeSections = classes.filter((c) => String(c.grade) === studentGrade);
+  const pickGrade = (g: string) => {
+    setStudentGrade(g);
+    const only = classes.filter((c) => String(c.grade) === g);
+    setStudentClass(only.length === 1 ? only[0].key : "");
+  };
   // Classes on the list plus any the teacher typed in; an administrator confirms them on approval.
   const signUpClassKeys = [...new Set([...classes.map((c) => c.key), ...teachClasses])];
   const addTeachClass = () => {
@@ -228,25 +237,40 @@ export function LoginExperience() {
               <form onSubmit={onStudent} className="mt-6 space-y-4" noValidate>
                 <div>
                   <h1 className="text-[24px] font-black tracking-[-0.02em] text-[#182338]">Ready for your Olympiad?</h1>
-                  <p className="mt-1 text-[13px] text-[#667085] font-medium">Type your name the way your teacher wrote it, and choose your class.</p>
+                  <p className="mt-1 text-[13px] text-[#667085] font-medium">Type your name and roll number the way your teacher wrote them, then choose your class and section.</p>
                 </div>
                 <div>
                   <label htmlFor="student-name" className={label}>Your full name</label>
                   <input id="student-name" autoComplete="name" required value={studentName} onChange={(e) => setStudentName(e.target.value)} placeholder="e.g. Aarav Sharma" className={input} />
                 </div>
                 <div>
-                  <label htmlFor="student-class" className={label}>Your class</label>
-                  <select id="student-class" required value={studentClass} onChange={(e) => setStudentClass(e.target.value)} className={input} disabled={classesLoading || noClasses}>
-                    <option value="">{classesLoading ? "Loading classes…" : noClasses ? "No classes yet" : "Choose your class"}</option>
-                    {classes.map((c) => (
-                      <option key={c.key} value={c.key}>{classLabel(c.key)}</option>
-                    ))}
-                  </select>
+                  <label htmlFor="student-roll" className={label}>Roll number</label>
+                  <input id="student-roll" autoComplete="off" required value={studentRoll} onChange={(e) => setStudentRoll(e.target.value)} placeholder="e.g. 12" className={input} />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label htmlFor="student-grade" className={label}>Class</label>
+                    <select id="student-grade" required value={studentGrade} onChange={(e) => pickGrade(e.target.value)} className={input} disabled={classesLoading || noClasses}>
+                      <option value="">{classesLoading ? "Loading…" : noClasses ? "No classes yet" : "Choose class"}</option>
+                      {grades.map((g) => (
+                        <option key={g} value={g}>Class {g}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label htmlFor="student-section" className={label}>Section</label>
+                    <select id="student-section" required value={studentClass} onChange={(e) => setStudentClass(e.target.value)} className={input} disabled={!studentGrade}>
+                      <option value="">{studentGrade ? "Choose section" : "Choose class first"}</option>
+                      {gradeSections.map((c) => (
+                        <option key={c.key} value={c.key}>{c.section ? sectionLabel(c.section) : "No section"}</option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
                 {classesError && <Alert tone="error">{classesError}</Alert>}
                 {noClasses && <Alert tone="error">Your school hasn&apos;t added its class lists yet. Ask your teacher.</Alert>}
                 {error && <Alert tone="error">{error}</Alert>}
-                <button type="submit" disabled={busy || !studentName.trim() || !studentClass} className={primary}>
+                <button type="submit" disabled={busy || !studentName.trim() || !studentRoll.trim() || !studentClass} className={primary}>
                   {busy ? <><Spinner /> Finding you…</> : <>Start <ArrowRight className="w-4 h-4" /></>}
                 </button>
               </form>

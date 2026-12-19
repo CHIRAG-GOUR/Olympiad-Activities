@@ -40,7 +40,7 @@ import {
 } from "lucide-react";
 import { ExamLockService, MAX_ATTEMPT_CHOICES } from "@/services/exam/ExamLockService";
 
-import { studentCode } from "@/lib/students/roster";
+import { studentRoll } from "@/lib/students/roster";
 
 /** "6A" → 6. */
 const gradeOfKey = (key: string) => Number(/^\d{1,2}/.exec(key)?.[0]) || 0;
@@ -305,7 +305,7 @@ export default function ExamsScreen() {
       const matchesSearch =
         s.name.toLowerCase().includes(studentSearchTerm.toLowerCase()) ||
         s.id.toLowerCase().includes(studentSearchTerm.toLowerCase()) ||
-        studentCode(s).toLowerCase().includes(studentSearchTerm.toLowerCase()) ||
+        studentRoll(s).toLowerCase().includes(studentSearchTerm.toLowerCase()) ||
         (s.email && s.email.toLowerCase().includes(studentSearchTerm.toLowerCase())) ||
         (s.schoolName && s.schoolName.toLowerCase().includes(studentSearchTerm.toLowerCase()));
       return matchesClass && matchesSection && matchesSearch;
@@ -1083,7 +1083,7 @@ export default function ExamsScreen() {
                         <div className="min-w-0">
                           <span className="font-bold text-xs text-slate-900 block truncate">{s.name}</span>
                           <span className="text-[10px] text-slate-500 font-mono block">
-                            {studentCode(s)} &bull; Class {Number(s.grade) || 6}
+                            {studentRoll(s)} &bull; Class {Number(s.grade) || 6}
                             {s.section ? `-${s.section}` : ""}
                             {s.email ? <> &bull; {s.email}</> : null}
                           </span>
