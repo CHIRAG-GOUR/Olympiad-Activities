@@ -12,6 +12,7 @@ import { IMO_INTERACTIVE_G6_PLAY_ACTIVITY_MAP } from "./imo_interactive_g6-play/
 import { IEO_G6_SETA_PLAY_ACTIVITY_MAP } from "./ieo_g6_seta-play/registry";
 import { IEO_G6_SETB_P3_PLAY_ACTIVITY_MAP } from "./ieo_g6_setb_p3-play/registry";
 import { mathLabMap } from "./mathlab/registry";
+import { NSO_ACTIVITY_MAP } from "./nso-play/registry";
 
 const IMO2425_SETB_MAP = mathLabMap("imo2425_b_q", "IMO2425_B-Q");
 import { IEO_INTERACTIVE_G6_PLAY_ACTIVITY_MAP } from "./ieo_interactive_g6-play/registry";
@@ -206,6 +207,7 @@ export function getQuestionActivity(
   if (!questionIdOrCode) return undefined;
   // All Olympiad sets mapped: Master Interactive Edition, 10th IMO Set A, 2023-24 Set C, Set A, 3D Set B #2, Paper 3 (Set C), and Set B
   return (
+    NSO_ACTIVITY_MAP[questionIdOrCode] ??
     IEO_G6_SETB_P3_PLAY_ACTIVITY_MAP[questionIdOrCode] ??
     IMO2425_SETB_MAP[questionIdOrCode] ??
     IGKO_G6_SCITECH_ACTIVITY_MAP[questionIdOrCode] ??

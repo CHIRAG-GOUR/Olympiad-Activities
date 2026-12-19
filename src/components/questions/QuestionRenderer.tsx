@@ -272,7 +272,7 @@ export function QuestionRenderer({
 
       {/* 2. Exact Question Prompt */}
       <div className="space-y-2">
-        <h2 className="text-base sm:text-lg lg:text-[19px] font-extrabold text-[#182338] leading-snug tracking-tight">
+        <h2 className="text-base sm:text-lg lg:text-[19px] font-extrabold text-[#182338] leading-snug tracking-tight whitespace-pre-line">
           {question.questionText}
         </h2>
 

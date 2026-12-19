@@ -510,8 +510,8 @@ export default function AnalyticsAdminPage() {
               </span>
             </div>
 
-            <div className="grid grid-cols-3 gap-3">
-              {[6, 7, 8].map((grade) => {
+            <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-3">
+              {Array.from({ length: 12 }, (_, i) => i + 1).map((grade) => {
                 const stat = classwiseStats[String(grade)] || { totalAttempts: 0, totalScore: 0, passedCount: 0 };
                 const avg = stat.totalAttempts > 0 ? Math.round(stat.totalScore / stat.totalAttempts) : 0;
                 return (

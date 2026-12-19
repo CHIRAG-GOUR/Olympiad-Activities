@@ -20,6 +20,8 @@ import { IGKO_G6_INDIAWORLD_QUESTIONS, IGKO_G6_INDIAWORLD_EXAM } from "@/data/ig
 
 import { IEO_G6_SETB_P3_QUESTIONS, IEO_G6_SETB_P3_EXAM } from "@/data/ieo_g6_setb_p3";
 import { IMO2425_SETB_QUESTIONS, IMO2425_SETB_EXAM } from "@/data/imo2425_setb";
+import { NSO2_QUESTIONS, NSO2_EXAMS, NSO_SUBJECT } from "@/data/nso2";
+import { NSO3_QUESTIONS, NSO3_EXAMS } from "@/data/nso3";
 
 /**
  * Seeded content: SOF Olympiad papers for Class 6.
@@ -36,6 +38,8 @@ import { IMO2425_SETB_QUESTIONS, IMO2425_SETB_EXAM } from "@/data/imo2425_setb";
  *   • IMO Set B #2 (Practice Paper) — 50 mini-games (10 in 3D), keyed to Answer Key 2.
  *   • IMO Class 6 Paper 3 (Set C / Level 1) — 50 interactive mini-games.
  *   • IGKO Class 6 Science & Technology and India & World — interactive editions.
+ *   • NSO Class 2 — four science papers (Plants Exercise, NSO 2023, Self Tests, Sample Paper 2025-26).
+ *   • NSO Class 3 — one science paper (Plants, Animals and Food).
  */
 
 /** FNV-1a hash of a record's JSON, ignoring its own seedRev. */
@@ -91,6 +95,8 @@ export const SEED_QUESTIONS: Question[] = stamp([
   ...IMO2425_SETB_QUESTIONS,
   ...IGKO_G6_SCITECH_QUESTIONS,
   ...IGKO_G6_INDIAWORLD_QUESTIONS,
+  ...NSO2_QUESTIONS,
+  ...NSO3_QUESTIONS,
 ]);
 export const SEED_EXAMS: Exam[] = stamp([
   IEO_G6_SETB_P3_EXAM,
@@ -106,6 +112,8 @@ export const SEED_EXAMS: Exam[] = stamp([
   IMO6P3_EXAM,
   IGKO_G6_SCITECH_EXAM,
   IGKO_G6_INDIAWORLD_EXAM,
+  ...NSO2_EXAMS,
+  ...NSO3_EXAMS,
 ]);
 
 export const IEO_SUBJECT: Subject = {
@@ -157,6 +165,11 @@ export const SEED_SUBJECTS: Subject[] = [
     ...IGKO_SUBJECT,
     questionCount: SEED_QUESTIONS.filter((q) => q.subjectId === IGKO_SUBJECT.id).length,
     examCount: SEED_EXAMS.filter((e) => e.subjectId === IGKO_SUBJECT.id).length,
+  },
+  {
+    ...NSO_SUBJECT,
+    questionCount: SEED_QUESTIONS.filter((q) => q.subjectId === NSO_SUBJECT.id).length,
+    examCount: SEED_EXAMS.filter((e) => e.subjectId === NSO_SUBJECT.id).length,
   },
 ];
 

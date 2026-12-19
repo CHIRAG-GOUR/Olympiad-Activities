@@ -50,10 +50,11 @@ const openToGrade = (examId: string, grade: number) =>
   ExamLockService.getVisibleClasses(examId).some((k) => gradeOfKey(k) === grade);
 
 /** Grades this teacher teaches, from her classes. */
+const classesOfGrade = (keys: string[], grade: number) => keys.filter((k) => gradeOfKey(k) === grade);
 const myGrades = () => Array.from(new Set(ExamLockService.myClasses().map(gradeOfKey).filter(Boolean))).sort((a, b) => a - b);
 
 type MainViewTab = "table" | "access_control" | "catalogue";
-type SubjectTabKey = "all" | "math" | "english" | "gk";
+type SubjectTabKey = "all" | "math" | "english" | "gk" | "science";
 
 /** Which olympiad a paper belongs to, for the subject filter and badges. */
 function subjectOf(e: Exam): Exclude<SubjectTabKey, "all"> {
@@ -61,6 +62,7 @@ function subjectOf(e: Exam): Exclude<SubjectTabKey, "all"> {
   const name = (e.subjectName || "").toLowerCase();
   const code = (e.code || "").toLowerCase();
   if (id.includes("igko") || code.startsWith("igko") || name.includes("general knowledge")) return "gk";
+  if (id.includes("science") || code.startsWith("nso") || name.includes("science")) return "science";
   if (id.includes("eng") || name.includes("english") || code.includes("ieo")) return "english";
   return "math";
 }
@@ -69,8 +71,10 @@ const SUBJECT_BADGE: Record<Exclude<SubjectTabKey, "all">, { label: string; cls:
   math: { label: "Mathematics (IMO)", cls: "bg-blue-50 text-[#2468B2] border border-blue-200" },
   english: { label: "English (IEO)", cls: "bg-purple-50 text-purple-700 border border-purple-200" },
   gk: { label: "General Knowledge (IGKO)", cls: "bg-teal-50 text-teal-700 border border-teal-200" },
+  science: { label: "Science (NSO)", cls: "bg-green-50 text-green-800 border border-green-200" },
 };
-type ClassFilterKey = "all" | "6" | "7" | "8";
+type ClassFilterKey = string;
+const GRADES = Array.from({ length: 12 }, (_, i) => i + 1);
 
 const PREDEFINED_COHORTS = [
   { id: "class_6a", name: "Class 6-A", grade: 6, section: "A" },
@@ -151,7 +155,16 @@ export default function ExamsScreen() {
     }
   };
 
-  const handleToggleLock = (examId: string) => runLockChange(() => ExamLockService.toggleExamLocked(examId));
+  /** Unlocking opens the paper to its own class's sections, not to every class 1–12. */
+  const handleToggleLock = (exam: Exam) =>
+    runLockChange(() => {
+      const own = classesOfGrade(ExamLockService.myClasses(), Number(exam.grade) || 6);
+      return ExamLockService.isExamLocked(exam.id) && own.length
+        ? ExamLockService.setVisibleClasses(exam.id, own)
+        : ExamLockService.toggleExamLocked(exam.id);
+    });
+
+  const [expandedClasses, setExpandedClasses] = useState<string | null>(null);
 
   const handleToggleClass = (examId: string, classKey: string) =>
     runLockChange(() => ExamLockService.toggleExamClass(examId, classKey));
@@ -251,22 +264,22 @@ export default function ExamsScreen() {
   }, [exams, lockVersion]);
   const lockedCount = Math.max(0, exams.length - unlockedCount);
 
-  const class6Count = useMemo(() => {
-    return exams.filter((e) => openToGrade(e.id, 6)).length;
-  }, [exams, lockVersion]);
-
-  const class7Count = useMemo(() => {
-    return exams.filter((e) => openToGrade(e.id, 7)).length;
-  }, [exams, lockVersion]);
-
-  const class8Count = useMemo(() => {
-    return exams.filter((e) => openToGrade(e.id, 8)).length;
-  }, [exams, lockVersion]);
+  /** One card per class that has papers: how many papers it has, and how many are open to it. */
+  const gradeStats = useMemo(
+    () =>
+      GRADES.map((grade) => ({
+        grade,
+        papers: exams.filter((e) => Number(e.grade) === grade).length,
+        open: exams.filter((e) => openToGrade(e.id, grade)).length,
+      })).filter((g) => g.papers > 0 || g.open > 0),
+    [exams, lockVersion]
+  );
 
   // Subject splits
   const mathExams = useMemo(() => exams.filter((e) => subjectOf(e) === "math"), [exams]);
   const englishExams = useMemo(() => exams.filter((e) => subjectOf(e) === "english"), [exams]);
   const gkExams = useMemo(() => exams.filter((e) => subjectOf(e) === "gk"), [exams]);
+  const scienceExams = useMemo(() => exams.filter((e) => subjectOf(e) === "science"), [exams]);
 
   // Filtered list
   const filteredExams = useMemo(() => {
@@ -274,6 +287,7 @@ export default function ExamsScreen() {
     if (activeSubjectTab === "math") pool = mathExams;
     else if (activeSubjectTab === "english") pool = englishExams;
     else if (activeSubjectTab === "gk") pool = gkExams;
+    else if (activeSubjectTab === "science") pool = scienceExams;
 
     return pool.filter((e) => {
       const matchesSearch =
@@ -282,7 +296,8 @@ export default function ExamsScreen() {
         (e.subtitle && e.subtitle.toLowerCase().includes(searchTerm.toLowerCase())) ||
         (e.description && e.description.toLowerCase().includes(searchTerm.toLowerCase()));
 
-      const matchesClass = classFilter === "all" || openToGrade(e.id, Number(classFilter));
+      const matchesClass =
+        classFilter === "all" || Number(e.grade) === Number(classFilter) || openToGrade(e.id, Number(classFilter));
 
       const isLocked = ExamLockService.isExamLocked(e.id);
       const matchesStatus =
@@ -292,7 +307,7 @@ export default function ExamsScreen() {
 
       return matchesSearch && matchesClass && matchesStatus;
     });
-  }, [exams, mathExams, englishExams, gkExams, activeSubjectTab, searchTerm, classFilter, statusFilter, lockVersion]);
+  }, [exams, mathExams, englishExams, gkExams, scienceExams, activeSubjectTab, searchTerm, classFilter, statusFilter, lockVersion]);
 
   // Only students of the paper's class(es) can be assigned to it.
   const alignClasses = useMemo(() => (aligningExam ? myGrades() : []), [aligningExam, lockVersion]);
@@ -384,32 +399,18 @@ export default function ExamsScreen() {
           <span className="text-[10px] font-semibold text-emerald-700 block mt-0.5">Open for candidates</span>
         </div>
 
-        <div className="p-4 rounded-2xl bg-blue-50/60 border border-blue-200/80 shadow-2xs">
-          <span className="block text-[10px] font-bold text-blue-800 uppercase tracking-wider">Class 6 Open</span>
-          <span className="text-xl font-black text-blue-900 flex items-center gap-1.5 mt-0.5 font-mono">
-            <GraduationCap className="w-4 h-4 text-blue-600" />
-            {class6Count}
-          </span>
-          <span className="text-[10px] font-semibold text-blue-700 block mt-0.5">Visible to Class 6</span>
-        </div>
-
-        <div className="p-4 rounded-2xl bg-indigo-50/60 border border-indigo-200/80 shadow-2xs">
-          <span className="block text-[10px] font-bold text-indigo-800 uppercase tracking-wider">Class 7 Open</span>
-          <span className="text-xl font-black text-indigo-900 flex items-center gap-1.5 mt-0.5 font-mono">
-            <GraduationCap className="w-4 h-4 text-indigo-600" />
-            {class7Count}
-          </span>
-          <span className="text-[10px] font-semibold text-indigo-700 block mt-0.5">Visible to Class 7</span>
-        </div>
-
-        <div className="p-4 rounded-2xl bg-purple-50/60 border border-purple-200/80 shadow-2xs">
-          <span className="block text-[10px] font-bold text-purple-800 uppercase tracking-wider">Class 8 Open</span>
-          <span className="text-xl font-black text-purple-900 flex items-center gap-1.5 mt-0.5 font-mono">
-            <GraduationCap className="w-4 h-4 text-purple-600" />
-            {class8Count}
-          </span>
-          <span className="text-[10px] font-semibold text-purple-700 block mt-0.5">Visible to Class 8</span>
-        </div>
+        {gradeStats.map((g) => (
+          <div key={g.grade} className="p-4 rounded-2xl bg-blue-50/60 border border-blue-200/80 shadow-2xs">
+            <span className="block text-[10px] font-bold text-blue-800 uppercase tracking-wider">Class {g.grade}</span>
+            <span className="text-xl font-black text-blue-900 flex items-center gap-1.5 mt-0.5 font-mono">
+              <GraduationCap className="w-4 h-4 text-blue-600" />
+              {g.papers}
+            </span>
+            <span className="text-[10px] font-semibold text-blue-700 block mt-0.5">
+              {g.papers === 1 ? "paper" : "papers"} · {g.open} open to this class
+            </span>
+          </div>
+        ))}
       </div>
 
       {/* 3. Primary Mode Navigation Tabs */}
@@ -484,10 +485,11 @@ export default function ExamsScreen() {
             onChange={(e) => setActiveSubjectTab(e.target.value as SubjectTabKey)}
             className="h-9 px-3 text-xs font-bold bg-[#F4F7FB]/60 border border-[#E1E7EF] rounded-xl text-[#182338] focus:outline-none focus:border-[#2468B2] cursor-pointer"
           >
-            <option value="all">All Subjects (Mathematics, English, GK)</option>
+            <option value="all">All Subjects</option>
             <option value="math">Mathematics (IMO)</option>
             <option value="english">English (IEO)</option>
             <option value="gk">General Knowledge (IGKO)</option>
+            <option value="science">Science (NSO)</option>
           </select>
 
           {/* Class Dropdown */}
@@ -496,10 +498,12 @@ export default function ExamsScreen() {
             onChange={(e) => setClassFilter(e.target.value as ClassFilterKey)}
             className="h-9 px-3 text-xs font-bold bg-[#F4F7FB]/60 border border-[#E1E7EF] rounded-xl text-[#182338] focus:outline-none focus:border-[#2468B2] cursor-pointer"
           >
-            <option value="all">All Classes (6, 7, 8)</option>
-            <option value="6">Class 6</option>
-            <option value="7">Class 7</option>
-            <option value="8">Class 8</option>
+            <option value="all">All Classes (1–12)</option>
+            {GRADES.map((g) => (
+              <option key={g} value={String(g)}>
+                Class {g}
+              </option>
+            ))}
           </select>
 
           {/* Status Dropdown */}
@@ -609,7 +613,7 @@ export default function ExamsScreen() {
                         <td className="py-3 px-2.5 text-center">
                           <button
                             type="button"
-                            onClick={() => handleToggleLock(exam.id)}
+                            onClick={() => handleToggleLock(exam)}
                             className={`px-2.5 py-1 rounded-full text-[10.5px] font-black uppercase flex items-center justify-center gap-1 mx-auto border transition-all cursor-pointer ${
                               isLocked
                                 ? "bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100"
@@ -762,38 +766,11 @@ export default function ExamsScreen() {
                       </div>
                     </div>
 
-                    {/* Middle: Class Selector Matrix */}
-                    <div className="flex items-center gap-2 shrink-0 bg-slate-50 p-2 rounded-xl border border-slate-200">
-                      <span className="text-[11px] font-bold text-slate-500 uppercase px-1">Open to:</span>
-                      {ExamLockService.myClasses().length === 0 && (
-                        <span className="text-[11px] text-slate-500 px-1">No classes on your account</span>
-                      )}
-                      {ExamLockService.myClasses().map((c) => {
-                        const active = visibleClasses.includes(c);
-                        return (
-                          <button
-                            key={c}
-                            type="button"
-                            aria-pressed={active}
-                            onClick={() => handleToggleClass(exam.id, c)}
-                            className={`min-w-9 h-9 px-2 rounded-lg font-bold text-xs flex items-center justify-center transition-all cursor-pointer border ${
-                              active
-                                ? "bg-[#2468B2] text-white border-[#2468B2] shadow-2xs"
-                                : "bg-white text-slate-400 border-slate-200 hover:text-slate-700 hover:bg-slate-100"
-                            }`}
-                            title={`Toggle visibility for Class ${c}`}
-                          >
-                            {c}
-                          </button>
-                        );
-                      })}
-                    </div>
-
                     {/* Right: Actions */}
                     <div className="flex items-center gap-2 shrink-0">
                       <button
                         type="button"
-                        onClick={() => handleToggleLock(exam.id)}
+                        onClick={() => handleToggleLock(exam)}
                         className={`h-11 px-4 rounded-xl font-black text-xs flex items-center gap-2 transition-all cursor-pointer border shadow-2xs ${
                           isLocked
                             ? "bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100/80"
@@ -831,6 +808,59 @@ export default function ExamsScreen() {
                       </Link>
                     </div>
                   </div>
+                  {/* Class sections this paper is open to: its own class first, the rest on request. */}
+                  {(() => {
+                    const all = ExamLockService.myClasses();
+                    const grade = Number(exam.grade) || 6;
+                    const expanded = expandedClasses === exam.id;
+                    const shown = expanded
+                      ? all
+                      : all.filter((c) => gradeOfKey(c) === grade || visibleClasses.includes(c));
+                    const hidden = all.length - shown.length;
+                    return (
+                      <div className="mt-4 flex flex-wrap items-center gap-1.5 bg-slate-50 p-2 rounded-xl border border-slate-200">
+                        <span className="text-[11px] font-bold text-slate-500 uppercase px-1">Open to:</span>
+                        {all.length === 0 && (
+                          <span className="text-[11px] text-slate-500 px-1">No classes on your account</span>
+                        )}
+                        {all.length > 0 && shown.length === 0 && (
+                          <span className="text-[11px] text-slate-500 px-1">You teach no Class {grade} sections</span>
+                        )}
+                        {shown.map((c, i) => {
+                          const active = visibleClasses.includes(c);
+                          const newGrade = expanded && i > 0 && gradeOfKey(shown[i - 1]) !== gradeOfKey(c);
+                          return (
+                            <React.Fragment key={c}>
+                              {newGrade && <span className="w-px h-6 bg-slate-200 mx-1" aria-hidden />}
+                              <button
+                                type="button"
+                                aria-pressed={active}
+                                onClick={() => handleToggleClass(exam.id, c)}
+                                className={`min-w-11 h-11 px-2 rounded-lg font-bold text-xs flex items-center justify-center transition-all cursor-pointer border ${
+                                  active
+                                    ? "bg-[#2468B2] text-white border-[#2468B2] shadow-2xs"
+                                    : "bg-white text-slate-500 border-slate-200 hover:text-slate-700 hover:bg-slate-100"
+                                }`}
+                                title={`${active ? "Close" : "Open"} this paper for Class ${c}`}
+                              >
+                                {c}
+                              </button>
+                            </React.Fragment>
+                          );
+                        })}
+                        {(hidden > 0 || expanded) && (
+                          <button
+                            type="button"
+                            aria-expanded={expanded}
+                            onClick={() => setExpandedClasses(expanded ? null : exam.id)}
+                            className="h-11 px-3 rounded-lg text-xs font-bold text-[#2468B2] hover:bg-blue-50 cursor-pointer"
+                          >
+                            {expanded ? "Show Class " + grade + " only" : `More classes (${hidden})`}
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })()}
                 </div>
               );
             })}
@@ -858,7 +888,7 @@ export default function ExamsScreen() {
                     </span>
                     <button
                       type="button"
-                      onClick={() => handleToggleLock(exam.id)}
+                      onClick={() => handleToggleLock(exam)}
                       className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase flex items-center gap-1 border cursor-pointer ${
                         isLocked
                           ? "bg-rose-50 text-rose-700 border-rose-200"

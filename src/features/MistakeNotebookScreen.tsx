@@ -195,6 +195,7 @@ export default function MistakeNotebookScreen() {
       if (selectedSubject === "math") return sub.includes("math");
       if (selectedSubject === "english") return sub.includes("english") || sub.includes("ieo");
       if (selectedSubject === "gk") return sub.includes("gk") || sub.includes("knowledge") || sub.includes("igko");
+      if (selectedSubject === "science") return sub.includes("science");
       return true;
     });
   }, [mistakes, selectedSubject]);
@@ -221,6 +222,10 @@ export default function MistakeNotebookScreen() {
           (m.subjectName || "").toLowerCase().includes("knowledge") ||
           (m.subjectName || "").toLowerCase().includes("igko")
       ).length,
+    [mistakes]
+  );
+  const scienceCount = useMemo(
+    () => mistakes.filter((m) => (m.subjectName || "").toLowerCase().includes("science")).length,
     [mistakes]
   );
   const masteredCount = useMemo(
@@ -676,6 +681,18 @@ export default function MistakeNotebookScreen() {
             }`}
           >
             General Knowledge ({gkCount})
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setSelectedSubject("science")}
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              selectedSubject === "science"
+                ? "bg-[#2468B2] text-white shadow-2xs"
+                : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+            }`}
+          >
+            Science ({scienceCount})
           </button>
         </div>
 

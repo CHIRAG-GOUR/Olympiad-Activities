@@ -1,0 +1,62 @@
+"use client";
+
+import React, { Suspense, lazy } from "react";
+import type { ActivityComponentProps, ActivityComponentType } from "../kit/types";
+import { NSO2_QUESTIONS } from "@/data/nso2";
+import { NSO3_QUESTIONS } from "@/data/nso3";
+
+/**
+ * NSO activity registry. Each question names its activity kind in
+ * `customConfig.activityType`; each kind is its own chunk, loaded when first needed.
+ */
+
+function Loading() {
+  return (
+    <div className="h-[260px] rounded-[20px] border border-[#E1E7EF] bg-white grid place-items-center" role="status">
+      <span className="text-sm font-semibold text-[#475467]">Getting the activity ready…</span>
+    </div>
+  );
+}
+
+type Mod = Promise<{ default: React.ComponentType<ActivityComponentProps> }>;
+function lazyKind(load: () => Mod): ActivityComponentType {
+  const Lazy = lazy(load);
+  function NsoActivity(props: ActivityComponentProps) {
+    return (
+      <Suspense fallback={<Loading />}>
+        <Lazy {...props} />
+      </Suspense>
+    );
+  }
+  return NsoActivity;
+}
+
+const KINDS: Record<string, ActivityComponentType> = {
+  sort: lazyKind(() => import("./Sort")),
+  judge: lazyKind(() => import("./Judge")),
+  slots: lazyKind(() => import("./Slots")),
+  circle: lazyKind(() => import("./Circle")),
+  clues: lazyKind(() => import("./Clues")),
+  chop: lazyKind(() => import("./Chop")),
+  grid: lazyKind(() => import("./Grid")),
+  unscramble: lazyKind(() => import("./Unscramble")),
+  flow: lazyKind(() => import("./Flow")),
+  trunk: lazyKind(() => import("./Figures").then((m) => ({ default: m.NsoTrunk }))),
+  plantParts: lazyKind(() => import("./Figures").then((m) => ({ default: m.NsoPlantParts }))),
+  partPick: lazyKind(() => import("./Figures").then((m) => ({ default: m.NsoPartPick }))),
+  days: lazyKind(() => import("./Reasoning").then((m) => ({ default: m.NsoDays }))),
+  queue: lazyKind(() => import("./Reasoning").then((m) => ({ default: m.NsoQueue }))),
+  squares: lazyKind(() => import("./Reasoning").then((m) => ({ default: m.NsoSquares }))),
+  wind: lazyKind(() => import("./Scenes").then((m) => ({ default: m.NsoWind }))),
+  sign: lazyKind(() => import("./Scenes").then((m) => ({ default: m.NsoSign }))),
+  lightBox: lazyKind(() => import("./Scenes").then((m) => ({ default: m.NsoLightBox }))),
+  web: lazyKind(() => import("./Web").then((m) => ({ default: m.NsoWeb }))),
+  effect: lazyKind(() => import("./Web").then((m) => ({ default: m.NsoEffect }))),
+};
+
+export const NSO_ACTIVITY_MAP: Record<string, ActivityComponentType> = Object.fromEntries(
+  [...NSO2_QUESTIONS, ...NSO3_QUESTIONS].flatMap((q) => {
+    const kind = KINDS[q.customConfig?.activityType as string];
+    return kind ? [[q.id, kind], [q.questionId, kind]] : [];
+  })
+);

@@ -402,7 +402,10 @@ export default function DashboardView() {
                 const code = (ex.code || "").toLowerCase();
                 const isGk = subId.includes("igko") || code.startsWith("igko") || (ex.subjectName || "").toLowerCase().includes("general knowledge");
                 const isEng = subId.includes("eng") || (ex.subjectName || "").toLowerCase().includes("english") || code.includes("ieo");
-                const badge = isGk
+                const isSci = subId.includes("science") || code.startsWith("nso");
+                const badge = isSci
+                  ? { label: "Science (NSO)", cls: "bg-green-50 text-green-800 border-green-200" }
+                  : isGk
                   ? { label: "General Knowledge (IGKO)", cls: "bg-teal-50 text-teal-800 border-teal-200" }
                   : isEng
                   ? { label: "English (IEO)", cls: "bg-purple-50 text-purple-800 border-purple-200" }

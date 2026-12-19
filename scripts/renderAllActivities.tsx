@@ -30,6 +30,8 @@ import { IMO6P3_QUESTIONS } from "../src/data/imo6p3";
 import { IMO23_24_C_QUESTIONS } from "../src/data/imo23_24_c";
 import { IMO10_G6_SETA_QUESTIONS } from "../src/data/imo10_g6_seta";
 import { IMO_INTERACTIVE_G6_QUESTIONS } from "../src/data/imo_interactive_g6";
+import { NSO2_QUESTIONS } from "../src/data/nso2";
+import { NSO3_QUESTIONS } from "../src/data/nso3";
 import { getQuestionActivity } from "../src/components/activities/ActivityRegistry";
 import { reviveNestedArrays } from "../src/repositories/firebase/decodeFirestore";
 import type { Question } from "../src/types/question";
@@ -73,9 +75,47 @@ interface Paper {
   prefix?: string;
   /** Papers whose activities are registered statically resolve through the registry. */
   viaRegistry?: boolean;
+  /** Resolves each question's component itself (used where the registry is lazy). */
+  direct?: (questions: Question[]) => Promise<Map<number, { name: string; comp: Comp }>>;
   /** Games that live outside the paper's own modules: [question number, loader, export]. */
   extra?: [number, () => Promise<Record<string, unknown>>, string][];
 }
+
+// The NSO registry is lazy (Suspense), which server rendering never resolves, so each
+// question's kind is loaded straight from its module here.
+const nsoDirect: Paper["direct"] = async (questions) => {
+  const mods: Record<string, Mod> = {
+    Sort: await import("../src/components/activities/nso-play/Sort"),
+    Judge: await import("../src/components/activities/nso-play/Judge"),
+    Slots: await import("../src/components/activities/nso-play/Slots"),
+    Circle: await import("../src/components/activities/nso-play/Circle"),
+    Clues: await import("../src/components/activities/nso-play/Clues"),
+    Chop: await import("../src/components/activities/nso-play/Chop"),
+    Grid: await import("../src/components/activities/nso-play/Grid"),
+    Unscramble: await import("../src/components/activities/nso-play/Unscramble"),
+    Flow: await import("../src/components/activities/nso-play/Flow"),
+    Figures: await import("../src/components/activities/nso-play/Figures"),
+    Reasoning: await import("../src/components/activities/nso-play/Reasoning"),
+    Scenes: await import("../src/components/activities/nso-play/Scenes"),
+    Web: await import("../src/components/activities/nso-play/Web"),
+  };
+  const where: Record<string, [string, string]> = {
+    sort: ["Sort", "default"], judge: ["Judge", "default"], slots: ["Slots", "default"], circle: ["Circle", "default"],
+    clues: ["Clues", "default"], chop: ["Chop", "default"], grid: ["Grid", "default"], unscramble: ["Unscramble", "default"],
+    flow: ["Flow", "default"], trunk: ["Figures", "NsoTrunk"], plantParts: ["Figures", "NsoPlantParts"],
+    partPick: ["Figures", "NsoPartPick"], days: ["Reasoning", "NsoDays"], queue: ["Reasoning", "NsoQueue"],
+    squares: ["Reasoning", "NsoSquares"], wind: ["Scenes", "NsoWind"], sign: ["Scenes", "NsoSign"],
+    lightBox: ["Scenes", "NsoLightBox"], web: ["Web", "NsoWeb"], effect: ["Web", "NsoEffect"],
+  };
+  const out = new Map<number, { name: string; comp: Comp }>();
+  questions.forEach((q, i) => {
+    const [mod, name] = where[q.customConfig?.activityType as string] ?? [];
+    const comp = mod ? mods[mod][name] : undefined;
+    if (typeof comp === "function") out.set(i + 1, { name: `${mod}.${name}`, comp: comp as Comp });
+    else throw new Error(`${q.id}: no NSO activity for ${q.customConfig?.activityType}`);
+  });
+  return out;
+};
 
 const PAPERS: Paper[] = [
   {
@@ -135,10 +175,18 @@ const PAPERS: Paper[] = [
   { label: "Set C (2023-24)", questions: IMO23_24_C_QUESTIONS, viaRegistry: true },
   { label: "10th SOF Set A", questions: IMO10_G6_SETA_QUESTIONS, viaRegistry: true },
   { label: "Interactive Edition", questions: IMO_INTERACTIVE_G6_QUESTIONS, viaRegistry: true },
+  {
+    label: "NSO Class 2",
+    questions: NSO2_QUESTIONS,
+    direct: nsoDirect,
+  },
+  { label: "NSO Class 3", questions: NSO3_QUESTIONS, direct: nsoDirect },
 ];
 
 async function componentsFor(paper: Paper): Promise<Map<number, { name: string; comp: Comp }>> {
   const out = new Map<number, { name: string; comp: Comp }>();
+
+  if (paper.direct) return paper.direct(paper.questions);
 
   if (paper.viaRegistry) {
     paper.questions.forEach((q, i) => {
