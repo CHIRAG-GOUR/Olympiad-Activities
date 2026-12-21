@@ -2,7 +2,7 @@
 
 import React from "react";
 import { Question } from "@/types/question";
-import { User, HelpCircle, X } from "lucide-react";
+import { CheckCircle2, User, HelpCircle, X } from "lucide-react";
 
 export type NtaQuestionStatus =
   | "answered"
@@ -19,7 +19,8 @@ interface QuestionPaletteProps {
   markedForReviewIndices: Set<number>;
   activeSectionId?: string;
   onSelectIndex: (index: number) => void;
-  onSubmitExam: () => void;
+  /** Left out in the small-screen drawer, where the bottom bar carries Save & Next. */
+  onSaveAndNext?: () => void;
   candidateName?: string;
   candidateId?: string;
   /** Opens the guide that explains every control on the screen. */
@@ -36,7 +37,7 @@ export function QuestionPalette({
   markedForReviewIndices,
   activeSectionId,
   onSelectIndex,
-  onSubmitExam,
+  onSaveAndNext,
   candidateName = "Candidate",
   candidateId = "STU-10492",
   onOpenGuide,
@@ -219,16 +220,19 @@ export function QuestionPalette({
 
       </div>
 
-      {/* Submit Button */}
-      <div className="shrink-0 px-3.5 py-2.5 bg-slate-50 border-t border-slate-300">
-        <button
-          type="button"
-          onClick={onSubmitExam}
-          className="w-full h-[46px] bg-[#2468B2] hover:bg-[#1C5190] active:bg-[#163F71] text-white rounded-lg text-sm font-bold shadow transition-all cursor-pointer flex items-center justify-center gap-2"
-        >
-          <span>Submit Question Paper</span>
-        </button>
-      </div>
+      {onSaveAndNext && (
+        <div className="shrink-0 px-3.5 py-2.5 bg-slate-50 border-t border-slate-300">
+          <button
+            type="button"
+            onClick={onSaveAndNext}
+            title="Confirm your answer and move to the next question."
+            className="w-full h-[46px] bg-[#55B987] hover:bg-[#3E9E6F] active:bg-[#33875C] text-white rounded-lg text-sm font-black uppercase tracking-wide shadow transition-all cursor-pointer flex items-center justify-center gap-2"
+          >
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>Save &amp; Next</span>
+          </button>
+        </div>
+      )}
     </div>
   );
 }

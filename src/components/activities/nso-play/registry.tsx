@@ -60,9 +60,16 @@ const KINDS: Record<string, ActivityComponentType> = {
   venn: lazyKind(() => import("./Venn")),
 };
 
+/** Papers rebuilt as worlds: every question has its own station, by question id. */
+const world = (load: () => Promise<unknown>, name: string) => lazyKind(() => load().then((m) => ({ default: (m as Record<string, React.ComponentType<ActivityComponentProps>>)[name] })));
+const electric = [() => import("./electric/stationsA"), () => import("./electric/stationsB"), () => import("./electric/stationsC")];
+const WORLDS: Record<string, ActivityComponentType> = Object.fromEntries(
+  Array.from({ length: 10 }, (_, i) => [`nso7_ec_q${String(i + 1).padStart(2, "0")}`, world(electric[i < 5 ? 0 : i < 8 ? 1 : 2], `Station${i + 1}`)])
+);
+
 export const NSO_ACTIVITY_MAP: Record<string, ActivityComponentType> = Object.fromEntries(
   [...NSO2_QUESTIONS, ...NSO3_QUESTIONS, ...NSO5_QUESTIONS, ...NSO6_QUESTIONS, ...NSO7_QUESTIONS, ...NSO8_QUESTIONS, ...NSO9_QUESTIONS].flatMap((q) => {
-    const kind = KINDS[q.customConfig?.activityType as string];
+    const kind = WORLDS[q.id] ?? KINDS[q.customConfig?.activityType as string];
     return kind ? [[q.id, kind], [q.questionId, kind]] : [];
   })
 );

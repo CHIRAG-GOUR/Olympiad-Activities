@@ -2,17 +2,16 @@
 
 import React, { useCallback, useState } from "react";
 import { LayoutGroup, MotionConfig, motion, type Variants } from "framer-motion";
-import { Box, Check, FlaskConical, RotateCcw, Undo2 } from "lucide-react";
+import { Box, FlaskConical, RotateCcw, Undo2 } from "lucide-react";
 import type { Question } from "@/types/question";
 import type { ActivityComponentProps } from "../kit/types";
 import { usePlay, type Derived } from "../imo6a-play/engine";
-import type { NsoActivity, OptId } from "./types";
+import type { NsoActivity } from "./types";
 
 /**
  * Workbench shared by every NSO activity, laid out to the owner's design standard:
  * a white workbench with a title and one-line task, the student's work in the middle,
- * and a footer reading back the result and the printed option it matches, never
- * whether it is right. Undo, Reset and Save answer are always on screen.
+ * and a footer with Undo and Reset. The answer is picked from the options below it.
  *
  * Motion follows the reel-editor rules: springs for objects that move, eases for
  * reveals, short staggers, nothing bouncing for its own sake, and nothing that moves
@@ -46,23 +45,24 @@ export function cfgOf<T extends NsoActivity>(question?: Question): T {
   return (question?.customConfig?.activity ?? {}) as T;
 }
 
-export function optionText(question: Question | undefined, id?: string) {
-  return question?.multipleChoiceConfig?.options?.find((o) => o.id === id)?.text;
-}
 
-/** Play state plus an undo history of the student's own moves. */
+/**
+ * Play state plus an undo history of the student's own moves. The activity only helps: its
+ * state is saved, but the answer is always the option the student picks below it.
+ */
 export function useNso<W>(props: ActivityComponentProps, initial: W | (() => W), derive: (w: W) => Derived) {
+  const { onChange, value } = props;
   const play = usePlay<W>({
     question: props.question,
     initial,
     derive,
     activityState: props.activityState,
-    value: props.value,
-    onChange: props.onChange,
+    value,
+    onChange: (_, state) => (onChange as (answer: unknown, state: unknown, source: string, result: unknown) => void)(value, state, "manual", null),
     readOnly: props.readOnly,
   });
   const [history, setHistory] = useState<W[]>([]);
-  const { world, set, reset } = play;
+  const { world, set } = play;
 
   const act = useCallback(
     (next: W | ((w: W) => W)) => {
@@ -78,10 +78,11 @@ export function useNso<W>(props: ActivityComponentProps, initial: W | (() => W),
       return h.slice(0, -1);
     });
   }, [set]);
-  const clear = useCallback(() => {
+  // Not the engine's reset: that would also wipe the option the student has picked.
+  const clear = () => {
     setHistory([]);
-    reset();
-  }, [reset]);
+    set(typeof initial === "function" ? (initial as () => W)() : initial);
+  };
 
   return { ...play, act, undo, clear, canUndo: history.length > 0 };
 }
@@ -92,7 +93,6 @@ export function Workbench<W>({
   title,
   task,
   play,
-  question,
   status,
   three = false,
   children,
@@ -107,16 +107,7 @@ export function Workbench<W>({
   status?: React.ReactNode;
   children: React.ReactNode;
 }) {
-  const { derived, locked, readOnly } = play;
-  const opt = derived.optionId as OptId | undefined;
-  const text = optionText(question, opt);
-  const hasValue = !!derived.value;
-  const steps = [
-    { label: "World", on: true },
-    { label: "Work it out", on: play.canUndo || hasValue },
-    { label: "Answer found", on: !!opt },
-    { label: "Saved", on: locked },
-  ];
+  const { readOnly } = play;
 
   return (
     <MotionConfig reducedMotion="user">
@@ -156,20 +147,6 @@ export function Workbench<W>({
                 </p>
               </div>
             </div>
-            <ol className="flex flex-wrap items-center gap-1.5" aria-label="Progress">
-              {steps.map((st, i) => (
-                <li key={st.label} className="flex items-center gap-1.5">
-                  {i > 0 && <span className="w-3 h-px" style={{ background: C.line }} />}
-                  <motion.span
-                    animate={{ backgroundColor: st.on ? C.blue : "#FFFFFF", color: st.on ? "#FFFFFF" : C.muted, borderColor: st.on ? C.blue : C.line }}
-                    transition={{ duration: 0.3, ease }}
-                    className="rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide"
-                  >
-                    {st.label}
-                  </motion.span>
-                </li>
-              ))}
-            </ol>
             {status && (
               <p className="text-sm font-semibold" style={{ color: C.blue }} aria-live="polite">
                 {status}
@@ -191,36 +168,9 @@ export function Workbench<W>({
             className="mx-5 sm:mx-7 py-4 border-t flex flex-wrap items-center justify-between gap-3"
             style={{ borderColor: C.line }}
           >
-            <div className="min-w-0" aria-live="polite">
-              <p className="text-xs font-bold tracking-[0.06em] uppercase" style={{ color: C.muted }}>
-                {locked ? "Answer saved" : "Your answer"}
-              </p>
-              {hasValue ? (
-                <motion.p
-                  key={derived.value + (opt ?? "")}
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.35, ease }}
-                  className="text-[17px] font-semibold leading-snug"
-                >
-                  {derived.value}
-                  {opt ? (
-                    <span className="block text-sm font-semibold" style={{ color: C.blue }}>
-                      Matches option {opt}
-                      {text ? ` — ${text}` : ""}
-                    </span>
-                  ) : (
-                    <span className="block text-sm font-semibold" style={{ color: C.muted }}>
-                      {derived.note ?? "This matches none of the printed options."}
-                    </span>
-                  )}
-                </motion.p>
-              ) : (
-                <p className="text-[15px]" style={{ color: C.muted }}>
-                  {derived.note ?? "Do the activity and your answer shows here."}
-                </p>
-              )}
-            </div>
+            <p className="text-[15px]" style={{ color: C.muted }}>
+              Worked it out? Choose your answer from the options below.
+            </p>
             <div className="flex gap-2.5">
               <FootBtn onClick={play.undo} disabled={readOnly || !play.canUndo} label="Undo">
                 <Undo2 className="w-4 h-4" />
@@ -228,16 +178,6 @@ export function Workbench<W>({
               <FootBtn onClick={play.clear} disabled={readOnly} label="Reset">
                 <RotateCcw className="w-4 h-4" />
               </FootBtn>
-              <button
-                type="button"
-                onClick={play.submit}
-                disabled={readOnly || !opt || locked}
-                className="h-11 px-5 rounded-xl text-[15px] font-bold text-white inline-flex items-center gap-1.5 transition-colors disabled:cursor-not-allowed"
-                style={{ background: locked ? "#1C5190" : opt && !readOnly ? C.blue : "#A9C3E3" }}
-              >
-                {locked && <Check className="w-4 h-4" />}
-                {locked ? "Saved" : "Save answer"}
-              </button>
             </div>
           </footer>
         </section>

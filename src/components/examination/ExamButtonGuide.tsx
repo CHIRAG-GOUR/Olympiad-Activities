@@ -138,10 +138,10 @@ export function ExamButtonGuide({ open, onClose }: { open: boolean; onClose: () 
                 <b className="text-slate-900">Interactive / Standard</b>: switch between the question&apos;s activity and the plain lettered options. Both record the same answer.
               </li>
               <li>
-                <b className="text-slate-900">Activity submit button</b>: inside an activity, your answer is recorded only after you press its violet submit button. Changing the activity afterwards withdraws the answer until you submit again.
+                <b className="text-slate-900">Activity submit button</b>: if an activity has a violet submit button, your answer is recorded only after you press it, and changing the activity afterwards withdraws the answer. If it has no such button, the activity is there to help you: choose your answer from the options below it.
               </li>
               <li>
-                <b className="text-slate-900">Reset</b> (inside an activity): puts that activity back to its starting state and clears its answer.
+                <b className="text-slate-900">Reset</b> (inside an activity): puts that activity back to its starting state and clears any answer the activity itself recorded.
               </li>
               <li>
                 <b className="text-slate-900">Time Left</b>: the paper submits itself when the clock reaches zero. It turns red in the last three minutes.

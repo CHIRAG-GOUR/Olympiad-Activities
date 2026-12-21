@@ -473,7 +473,7 @@ export function Board3D({
   const target: V3 = [0, 0, (front + back) / 2];
 
   return (
-    <Stage3D
+    <Stage3D zoom={false}
       camera={{ position: [0, 8, 5], fov: 40 }}
       target={target}
       height="clamp(280px, 34vw, 400px)"

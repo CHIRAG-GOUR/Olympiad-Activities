@@ -159,7 +159,7 @@ function Venn3D({ cfg, w, readOnly }: { cfg: VennCfg; w: World; readOnly?: boole
     return [(i - (subs.length - 1) / 2) * (size[0] + 0.25), 0.32, cfg.sets.length === 3 ? 3.6 : 2.9] as [number, number, number];
   });
   return (
-    <Stage3D
+    <Stage3D zoom={false}
       camera={{ position: [0, 8, 5], fov: 40 }}
       target={[0, 0, 0.35]}
       height="clamp(280px, 34vw, 420px)"

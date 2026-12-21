@@ -1528,7 +1528,7 @@ export default function ExamSessionClient({ examId }: { examId: string }) {
                 markedForReviewIndices={markedForReviewIndices}
                 activeSectionId={currentSection.id}
                 onSelectIndex={goTo}
-                onSubmitExam={() => setShowConfirmModal(true)}
+                onSaveAndNext={handleSaveAndNext}
                 candidateName={candidateName}
                 candidateId={rollNumber}
               />
@@ -1561,10 +1561,6 @@ export default function ExamSessionClient({ examId }: { examId: string }) {
               onSelectIndex={(idx) => {
                 goTo(idx);
                 setPaletteOpen(false);
-              }}
-              onSubmitExam={() => {
-                setPaletteOpen(false);
-                setShowConfirmModal(true);
               }}
               onOpenGuide={() => setGuideOpen(true)}
               onClose={() => setPaletteOpen(false)}

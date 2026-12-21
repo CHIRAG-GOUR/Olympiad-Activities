@@ -166,8 +166,8 @@ export function build(p: PaperDef): { questions: Question[]; exam: Exam } {
       instructions: [
         "Only 4 hints can be used: 1-mark questions will only get 1/2 mark, and 3-mark questions cut 1 & half mark for taking a hint",
         `This paper has ${ids.length} questions. There is no negative marking.`,
-        "Every question has an activity. Do the activity: sort, tick, build or tap. What you make shows which printed option it matches.",
-        "You can also tap a printed option below the activity.",
+        "Every question has an activity. Use it to try things out and work out the answer.",
+        "Then choose your answer from the options below the activity. Only the option you choose is marked.",
         "Your work is saved as you go. You can move between questions using the question palette.",
       ],
     },

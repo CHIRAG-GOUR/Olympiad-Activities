@@ -16,8 +16,8 @@ import { clues, judge } from "@/data/nso6";
  *               (5 images over 6 m at 12 images a second).
  *   Motion Q7   the printed options were missing; written as the four 5-second intervals,
  *               so the key letter is C (10 s to 15 s), not the sheet's (b).
- *   Electric Q9 no printed option is right (statements 1 and 3 are true); the sheet's C is kept
- *               and flagged.
+ *   Electric Q9 no printed option was right (statement 4 is false: a magnet works through
+ *               paper), so option C "1, 3 and 4 only" is corrected to "1 and 3 only".
  * Pictures are crops of the paper in /public/papers/nso7/.
  */
 
@@ -220,13 +220,13 @@ const electric = build({
     {
       n: 9, part: PQ, topic: "Magnets",
       text: "Which of the following statement(s) is/are correct?\n1. A bar magnet becomes weak if broken along its length.\n2. If a bar magnet is broken into two pieces, total number of north poles becomes 4.\n3. Magnetism is induced in an iron nail placed near a magnet.\n4. Magnetic effect can’t pass through non-magnetic substance.",
-      options: ["2 and 4 only", "1 only", "1, 3 and 4 only", "1, 2, 3 and 4"], key: "C",
+      options: ["2 and 4 only", "1 only", "1 and 3 only", "1, 2, 3 and 4"], key: "C",
       act: falseSet("Check each statement", "Mark each statement true or false.", [
         ["1", "1. A bar magnet becomes weak if broken along its length."],
         ["2", "2. If a bar magnet is broken into two pieces, total number of north poles becomes 4."],
         ["3", "3. Magnetism is induced in an iron nail placed near a magnet."],
         ["4", "4. Magnetic effect can’t pass through non-magnetic substance."],
-      ], { A: "1,3", B: "2,3,4", C: "2", D: "" }),
+      ], { A: "1,3", B: "2,3,4", C: "2,4", D: "" }),
       hint: "Each broken piece has one north pole. A magnet works through paper.",
     },
     {

@@ -262,7 +262,7 @@ function Castle3D({ marked, onTap, readOnly }: { marked: Record<string, boolean>
   const reduced = useReducedMotion();
   const order = SHAPES.filter((x) => marked[x.id]).map((x) => x.id);
   return (
-    <Stage3D
+    <Stage3D zoom={false}
       camera={{ position: [0, 2.3, 8], fov: 40 }}
       target={[0, 2.3, 0]}
       height="clamp(280px, 34vw, 420px)"

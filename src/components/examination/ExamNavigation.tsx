@@ -87,7 +87,8 @@ export function ExamNavigation({
           )}
         </div>
 
-        {/* Right: Save & Mark for Review, Save & Next, and Submit Paper */}
+        {/* Right: Save & Mark for Review and Submit Paper. Save & Next sits under the palette on
+            large screens, so it shows here only where the palette is hidden. */}
         <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
           <button
             type="button"
@@ -103,7 +104,7 @@ export function ExamNavigation({
             type="button"
             onClick={onSaveAndNext}
             title="Confirm your answer and move to the next question."
-            className="min-h-[42px] px-4 sm:px-6 bg-[#55B987] hover:bg-[#3E9E6F] active:bg-[#33875C] text-white rounded-lg text-xs font-black flex items-center gap-1.5 shadow-md shadow-emerald-600/20 transition-all cursor-pointer tracking-wide uppercase whitespace-nowrap"
+            className="lg:hidden min-h-[42px] px-4 sm:px-6 bg-[#55B987] hover:bg-[#3E9E6F] active:bg-[#33875C] text-white rounded-lg text-xs font-black flex items-center gap-1.5 shadow-md shadow-emerald-600/20 transition-all cursor-pointer tracking-wide uppercase whitespace-nowrap"
           >
             <CheckCircle2 className="w-4 h-4 shrink-0" />
             <span>Save &amp; Next</span>

@@ -191,7 +191,7 @@ export function Tiles3D({
   const at = (r: number, c: number): V3 => [x0 + c * (cell[0] + gap), 0, z0 + r * (cell[1] + gap)];
 
   return (
-    <Stage3D
+    <Stage3D zoom={false}
       camera={{ position: [0, 8, 5], fov: 40 }}
       target={[0, 0, 0]}
       height="clamp(280px, 34vw, 420px)"

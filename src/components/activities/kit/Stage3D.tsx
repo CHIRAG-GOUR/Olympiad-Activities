@@ -93,8 +93,11 @@ export interface Stage3DProps {
   /**
    * "studio": scenes that bring their own image-based lighting get a softer base rig, so
    * metals and glass are lit by reflections rather than flat fill light.
+   * "none": the scene brings every light itself (dark worlds).
    */
-  lighting?: "default" | "studio";
+  lighting?: "default" | "studio" | "none";
+  /** false: one fixed size, and the mouse wheel scrolls the page instead of the scene. */
+  zoom?: boolean;
   /** Orbit target and limits, for scenes not centred on the origin. */
   orbit?: { target?: [number, number, number]; minDistance?: number; maxDistance?: number; maxPolarAngle?: number };
 }
@@ -111,6 +114,7 @@ export function Stage3D({
   className = "",
   readOnly = false,
   lighting = "default",
+  zoom = true,
   orbit,
 }: Stage3DProps) {
   const studio = lighting === "studio";
@@ -144,6 +148,8 @@ export function Stage3D({
             camera={{ position: camera.position, fov: camera.fov ?? 45 }}
             style={{ background: background ?? "transparent" }}
             shadows
+            // Dashboard cards shrink the activity with a CSS scale; measure the unscaled size.
+            resize={{ offsetSize: true }}
             // Match the display's pixel density, capped at 2 so a 3× phone does not
             // render nine times the pixels for no visible gain.
             dpr={readOnly ? 1 : [1, 2]}
@@ -151,18 +157,22 @@ export function Stage3D({
           >
             {background && <color attach="background" args={[background]} />}
 
-            <ambientLight intensity={studio ? 0.18 : 0.75} />
-            <hemisphereLight intensity={studio ? 0.3 : 0.55} groundColor="#e0e7ff" />
-            <directionalLight
-              position={[10, 15, 10]}
-              intensity={studio ? 1.1 : 1.2}
-              castShadow
-              shadow-mapSize-width={studio ? 2048 : 1024}
-              shadow-mapSize-height={studio ? 2048 : 1024}
-              shadow-bias={-0.0004}
-            />
-            {/* Cool rim light, so edges read against the pale background. */}
-            <directionalLight position={[-10, 8, -5]} intensity={studio ? 0.25 : 0.4} color="#818cf8" />
+            {lighting !== "none" && (
+              <>
+                <ambientLight intensity={studio ? 0.18 : 0.75} />
+                <hemisphereLight intensity={studio ? 0.3 : 0.55} groundColor="#e0e7ff" />
+                <directionalLight
+                  position={[10, 15, 10]}
+                  intensity={studio ? 1.1 : 1.2}
+                  castShadow
+                  shadow-mapSize-width={studio ? 2048 : 1024}
+                  shadow-mapSize-height={studio ? 2048 : 1024}
+                  shadow-bias={-0.0004}
+                />
+                {/* Cool rim light, so edges read against the pale background. */}
+                <directionalLight position={[-10, 8, -5]} intensity={studio ? 0.25 : 0.4} color="#818cf8" />
+              </>
+            )}
 
             <Suspense fallback={null}>{children}</Suspense>
 
@@ -173,6 +183,7 @@ export function Stage3D({
                 enableDamping
                 dampingFactor={0.05}
                 enablePan={false}
+                enableZoom={zoom}
                 autoRotate={autoRotate && !reducedMotion}
                 autoRotateSpeed={1}
                 maxPolarAngle={orbit?.maxPolarAngle ?? Math.PI / 2 + 0.1}

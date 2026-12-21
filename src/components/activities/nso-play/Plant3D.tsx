@@ -98,7 +98,7 @@ export function Plant3D({
   const where: Record<Part, V3> = { Flower: [0, 2.45, 0], Leaf: [0.55, 1.75, 0], Stem: [0, 1.1, 0], Root: [0.4, -0.8, 0], Fruit: [0.75, 1.3, 0] };
 
   return (
-    <Stage3D
+    <Stage3D zoom={false}
       camera={{ position: [0, 3, 8], fov: 40 }}
       target={[0.4, 0.55, 0]}
       height="clamp(300px, 36vw, 440px)"
@@ -269,7 +269,7 @@ export function Tree3D({ cut, onSaw, word, onLabel, active, readOnly }: { cut: b
   const reduced = useReducedMotion();
   const ro = !!readOnly;
   return (
-    <Stage3D
+    <Stage3D zoom={false}
       camera={{ position: [0, 3, 8], fov: 40 }}
       target={[0.2, 1.5, 0]}
       height="clamp(300px, 36vw, 440px)"

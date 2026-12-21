@@ -160,7 +160,7 @@ export function Web3D({
   const size: [number, number] = wide ? [1.75, 0.6] : [0.7, 0.6];
   const at = (id: string) => pos(nodes.find((n) => n.id === id)!);
   return (
-    <Stage3D
+    <Stage3D zoom={false}
       camera={{ position: [0, 8, 5], fov: 40 }}
       target={[0, 0, 0]}
       height="clamp(260px, 32vw, 380px)"

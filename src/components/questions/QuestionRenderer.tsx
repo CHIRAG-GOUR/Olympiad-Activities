@@ -66,6 +66,9 @@ export function QuestionRenderer({
   const requestedView = controlledActiveView !== undefined ? controlledActiveView : internalActiveView;
   const activeView = activityOnly ? "activity" : requestedView;
 
+  // NSO papers: the figure sits beside the text on wide screens, so the activity starts higher.
+  const figureBeside = question.id.startsWith("nso");
+
   // Question numbering display
   const qNum = questionNumber ?? question.customConfig?.questionNumber ?? 1;
 
@@ -271,19 +274,19 @@ export function QuestionRenderer({
       </div>
 
       {/* 2. Exact Question Prompt */}
-      <div className="space-y-2">
+      <div className={figureBeside ? "space-y-2 lg:flex lg:items-start lg:justify-between lg:gap-6 lg:space-y-0" : "space-y-2"}>
         <h2 className="text-base sm:text-lg lg:text-[19px] font-extrabold text-[#182338] leading-snug tracking-tight whitespace-pre-line">
           {question.questionText}
         </h2>
 
         {/* Optional Question Diagram or Media */}
         {question.media?.url && (
-          <div className="my-2 p-2 bg-slate-50 border border-slate-200 rounded-xl inline-block max-w-full">
+          <div className={`my-2 p-2 bg-slate-50 border border-slate-200 rounded-xl inline-block max-w-full ${figureBeside ? "lg:my-0 lg:max-w-[50%] lg:shrink-0" : ""}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={question.media.url}
               alt={question.media.caption || "Question Diagram"}
-              className="max-h-64 object-contain rounded-lg"
+              className={`max-h-64 object-contain rounded-lg ${figureBeside ? "lg:max-h-52" : ""}`}
             />
             {question.media.caption && (
               <p className="text-[11px] text-slate-500 font-medium text-center mt-1">

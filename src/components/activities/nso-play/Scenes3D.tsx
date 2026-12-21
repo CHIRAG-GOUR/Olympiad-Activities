@@ -164,7 +164,7 @@ function Windmill({ blow, reduced }: { blow: boolean; reduced: boolean }) {
 export function Wind3D({ blowing, readOnly }: { blowing: boolean; readOnly?: boolean }) {
   const reduced = useReducedMotion();
   return (
-    <Stage3D
+    <Stage3D zoom={false}
       camera={{ position: [0, 2, 10], fov: 40 }}
       target={[0, 1.5, 0]}
       height="clamp(260px, 30vw, 360px)"
@@ -248,7 +248,7 @@ export function Sign3D({ tilt, face, readOnly }: { tilt: number; face: "left" | 
   const reduced = useReducedMotion();
   const tex = useSignTexture();
   return (
-    <Stage3D
+    <Stage3D zoom={false}
       camera={{ position: [0, 2, 9], fov: 40 }}
       target={[0, 1.2, 0]}
       height="clamp(260px, 30vw, 360px)"
@@ -422,7 +422,7 @@ export function LightBox3D({ dir, days, onPick, readOnly }: { dir: number; days:
   const R = SX(250);
   const T = SY(30);
   return (
-    <Stage3D
+    <Stage3D zoom={false}
       camera={{ position: [0, 3, 10], fov: 40 }}
       target={[0, 3, 0]}
       height="clamp(300px, 34vw, 420px)"

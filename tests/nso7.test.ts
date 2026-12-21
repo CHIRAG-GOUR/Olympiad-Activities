@@ -83,9 +83,9 @@ test("doing the working lands on the key", () => {
   for (const [qid, run] of Object.entries(WORK)) assert.equal(run().optionId, q(qid).multipleChoiceConfig!.correctOptionId, qid);
 });
 
-test("Electric Q9 has no right option, so honest work names none", () => {
-  // Statements 2 and 4 are false; no option is "1 and 3 only". Flagged for the owner.
-  assert.equal(marks(E(9), "2,4").optionId, undefined);
+test("Electric Q9: statements 2 and 4 are false, and the corrected option C says so", () => {
+  assert.equal(marks(E(9), "2,4").optionId, "C");
+  assert.equal(opts(E(9)).find((o) => o.id === "C")?.text, "1 and 3 only");
 });
 
 test("wrong work never lands on the key", () => {
