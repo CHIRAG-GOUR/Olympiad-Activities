@@ -69,6 +69,7 @@ const paper = (key: string, count: number, parts: [number, () => Promise<unknown
     return [`${key}_q${String(i + 1).padStart(2, "0")}`, world(load, `Station${i + 1}`)];
   });
 const WORLDS: Record<string, ActivityComponentType> = Object.fromEntries([
+  ...paper("nso2_ex", 20, [[1, () => import("./garden/stationsA")], [11, () => import("./garden/stationsB")]]),
   ...paper("nso7_mt", 10, [[1, () => import("./track/stationsA")], [6, () => import("./track/stationsB")]]),
   ...paper("nso7_ec", 10, [[1, () => import("./electric/stationsA")], [6, () => import("./electric/stationsB")], [9, () => import("./electric/stationsC")]]),
 ]);
