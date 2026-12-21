@@ -21,6 +21,11 @@ import { chart, falseSet, sentence } from "@/data/nso7";
  *                   "Scattered" (the answer) and "Transmitted unchanged".
  *   Biology Q7      "The correct common to both plant and animal cells are" → "The correct sequence is";
  *                   (iv) "Rinsing the mount" → "Rinsing the mouth".
+ *   Chemistry Q2    options now give the full order of all three gases, so only one is right.
+ *   Chemistry Q16, Q20, Q23  a second right option replaced (oxalic acid also sublimes, butter is
+ *                   often called an emulsion, steel is iron and carbon).
+ *   Biology Q1, Q15 reworded so only one option is right.
+ *   Biology Q6      concentrated glycerin draws water out of a living cell, so the answer is exosmosis.
  *   Biology Q9      (c) "Definite shape of cell wall." → "Plant cells have a definite shape due to the cell wall."
  *   Biology Q13     vacuole and lysosome both have a single membrane; (d) "plastids" → "Both vacuole and lysosome".
  *   Tissues         Tissues.pdf is study notes with no questions; all 10 questions are written from those notes.
@@ -86,8 +91,8 @@ const physics = build({
     {
       n: 6, part: PQ, topic: "Conservation of momentum",
       text: "When a bullet is fired from a gun, it recoils. This is due to",
-      options: ["Conservation of Energy", "Mass", "Momentum", "None"], key: "C",
-      act: judge("Kick of the gun", "The bullet goes forward, so the gun moves back. Mark each.", ["Conservation of Energy", "Mass", "Momentum", "None"], ["Explains the recoil", "Does not"]),
+      options: ["Conservation of energy", "Mass", "Conservation of momentum", "None"], key: "C",
+      act: judge("Kick of the gun", "The bullet goes forward, so the gun moves back. Mark each.", ["Conservation of energy", "Mass", "Conservation of momentum", "None"], ["Explains the recoil", "Does not"]),
       hint: "Before firing the total momentum is zero; after, it must still be zero.",
     },
     {
@@ -220,8 +225,8 @@ const matter = build({
     {
       n: 2, part: PQ, topic: "Separating air",
       text: "When liquid air is heated then out of argon, nitrogen and oxygen:",
-      options: ["Nitrogen evaporates first then argon.", "Oxygen evaporates first then argon.", "Argon evaporates first then oxygen.", "Nitrogen evaporates first then oxygen."], key: "A",
-      act: sentence("Lowest boiling point first", "Boiling points: nitrogen −196 °C, argon −186 °C, oxygen −183 °C. Drop the first two gases to boil off.", "{first} evaporates first, then {second}.", ["first", "second"], ["Nitrogen", "Argon", "Oxygen"], { A: "Nitrogen|Argon", B: "Oxygen|Argon", C: "Argon|Oxygen" }),
+      options: ["Nitrogen evaporates first, then argon, then oxygen.", "Oxygen evaporates first, then argon, then nitrogen.", "Argon evaporates first, then oxygen, then nitrogen.", "Nitrogen evaporates first, then oxygen, then argon."], key: "A",
+      act: sentence("Lowest boiling point first", "Boiling points: nitrogen −196 °C, argon −186 °C, oxygen −183 °C. Drop the first two gases to boil off.", "{first} evaporates first, then {second}.", ["first", "second"], ["Nitrogen", "Argon", "Oxygen"], { A: "Nitrogen|Argon", B: "Oxygen|Argon", C: "Argon|Oxygen", D: "Nitrogen|Oxygen" }),
       hint: "Argon boils between nitrogen and oxygen.",
     },
     {
@@ -318,8 +323,8 @@ const matter = build({
     {
       n: 16, part: PQ, topic: "Sublimation",
       text: "Which of the following is a sublimate?",
-      options: ["Iodine", "Oxalic acid", "Wax", "Sand"], key: "A",
-      act: sort("Solid straight to vapour", "Put each one in a box.", ["Sublimes on heating", "Melts or stays solid"], ["Iodine", "Oxalic acid", "Wax", "Sand"], 0),
+      options: ["Iodine", "Common salt", "Wax", "Sand"], key: "A",
+      act: sort("Solid straight to vapour", "Put each one in a box.", ["Sublimes on heating", "Melts or stays solid"], ["Iodine", "Common salt", "Wax", "Sand"], 0),
       hint: "It gives violet vapour when warmed.",
     },
     {
@@ -346,9 +351,9 @@ const matter = build({
     {
       n: 20, part: PQ, topic: "Colloids",
       text: "Which of the following is an emulsion?",
-      options: ["Butter", "Milk", "Curd", "Smoke"], key: "B",
-      act: sort("Liquid in liquid", "An emulsion is a liquid spread through another liquid. Put each one in a box.", ["Emulsion", "Something else"], ["Butter", "Milk", "Curd", "Smoke"], 0),
-      hint: "Butter and curd are gels; smoke is solid in gas.",
+      options: ["Cheese", "Milk", "Curd", "Smoke"], key: "B",
+      act: sort("Liquid in liquid", "An emulsion is a liquid spread through another liquid. Put each one in a box.", ["Emulsion", "Something else"], ["Cheese", "Milk", "Curd", "Smoke"], 0),
+      hint: "Cheese and curd are gels; smoke is solid in gas.",
     },
     {
       n: 21, part: PQ, topic: "Colloids",
@@ -367,8 +372,8 @@ const matter = build({
     {
       n: 23, part: PQ, topic: "Mixtures",
       text: "Which of the following is a binary mixture?",
-      options: ["Air", "Soft drinks", "Steel", "Saline solution"], key: "D",
-      act: judge("Just two parts", "A binary mixture has exactly two components. Mark each.", ["Air", "Soft drinks", "Steel", "Saline solution"], ["Two parts", "More than two"]),
+      options: ["Air", "Soft drinks", "Blood", "Saline solution"], key: "D",
+      act: judge("Just two parts", "A binary mixture has exactly two components. Mark each.", ["Air", "Soft drinks", "Blood", "Saline solution"], ["Two parts", "More than two"]),
       hint: "Salt + water.",
     },
     {
@@ -410,7 +415,7 @@ const cells = build({
   questions: [
     {
       n: 1, part: PQ, topic: "Cell mounts",
-      text: "To prepare a temporary mount of onion peel, which of the following stain is used?",
+      text: "Which stain is used to colour the cell walls and nuclei of an onion peel mount pink-red?",
       options: ["Safranin", "Methylene blue", "Iodine", "None of the above"], key: "A",
       act: blank("Stain the peel", "Drop the stain in the blank.", "Onion peel cells are stained red with {x}; methylene blue is for cheek cells.", ["Safranin", "Methylene blue", "Iodine", "None of the above"]),
       hint: "It turns the cell walls pink-red.",
@@ -445,10 +450,10 @@ const cells = build({
     },
     {
       n: 6, part: PQ, topic: "Cell mounts",
-      text: "When a cell is mounted in glycerin:",
-      options: ["Endosmosis takes place", "Exosmosis takes place", "Neither exosmosis nor endosmosis takes place", "None of the above"], key: "C",
-      act: judge("Why glycerin?", "Glycerin keeps the mount from drying or changing. Mark each.", ["Endosmosis takes place", "Exosmosis takes place", "Neither exosmosis nor endosmosis takes place", "None of the above"]),
-      hint: "Glycerin is used so the cells stay as they are.",
+      text: "When a living cell is placed in concentrated glycerin:",
+      options: ["Endosmosis takes place", "Exosmosis takes place", "Neither exosmosis nor endosmosis takes place", "None of the above"], key: "B",
+      act: judge("Which way does water go?", "Concentrated glycerin has less water in it than the cell. Mark each.", ["Endosmosis takes place", "Exosmosis takes place", "Neither exosmosis nor endosmosis takes place", "None of the above"]),
+      hint: "Water moves from where there is more of it to where there is less.",
     },
     {
       n: 7, part: PQ, topic: "Cell mounts",
@@ -510,7 +515,7 @@ const cells = build({
     },
     {
       n: 15, part: PQ, topic: "Starch test",
-      text: "Which food sample will you select to test the presence of starch?",
+      text: "Which food sample has the most starch, so gives the clearest starch test?",
       options: ["Grape", "Coconut", "Gram seed", "Potato"], key: "D",
       act: judge("Pick the sample", "Which one is best for showing starch? Mark each.", ["Grape", "Coconut", "Gram seed", "Potato"], ["Best for starch", "Not the best"]),
       hint: "Grapes are sugar, coconut is fat, gram is rich in protein.",

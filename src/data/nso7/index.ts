@@ -122,12 +122,12 @@ const motion = build({
     },
     {
       n: 10, part: PQ, topic: "Distance-time graphs", media: fig("mt10"),
-      text: "Study the displacement-time graph of a toy car given here and choose the correct statement from the following:\n1. The toy car is the fastest during the first 10 second.\n2. The toy car is the slower in between 10 sec. and 20 sec.\n3. Distance travelled by the car is 3 m during the time interval 30 sec. to 40 sec.\n4. Total distance covered by the toy car is 10 m.",
+      text: "Study the displacement-time graph of a toy car given here and choose the correct statement from the following:\n1. The toy car is the fastest during the first 10 seconds.\n2. The toy car is the slowest between 10 seconds and 20 seconds.\n3. Distance travelled by the car is 3 m during the time interval 30 seconds to 40 seconds.\n4. Total distance covered by the toy car is 10 m.",
       options: ["1 and 2 only", "3 and 4 only", "1, 2 and 3 only", "1, 2, 3 and 4"], key: "C",
       act: falseSet("Check each statement", "Use the graph. Mark each statement true or false.", [
-        ["1", "1. The toy car is the fastest during the first 10 second."],
-        ["2", "2. The toy car is the slower in between 10 sec. and 20 sec."],
-        ["3", "3. Distance travelled by the car is 3 m during the time interval 30 sec. to 40 sec."],
+        ["1", "1. The toy car is the fastest during the first 10 seconds."],
+        ["2", "2. The toy car is the slowest between 10 seconds and 20 seconds."],
+        ["3", "3. Distance travelled by the car is 3 m during the time interval 30 seconds to 40 seconds."],
         ["4", "4. Total distance covered by the toy car is 10 m."],
       ], { A: "3,4", B: "1,2", C: "4", D: "" }),
       hint: "The car goes 5 m, then 2 m, then 3 m, then comes back 3 m.",

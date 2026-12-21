@@ -15,6 +15,9 @@ import { build, items, picItems, statements } from "@/data/nso2";
  * Wording and options are the printed ones. Keys changed from the supplied sheet:
  *   Sorting Q5  A → C  (wood that will not bend shows rigidity, not elasticity)
  *   Set 2   Q9  C → D  (filtration is a method; insolubility is the property asked for)
+ * Reworded so that exactly one option is right: Sorting Q6, Q12, Q18; Separation Q5, Q13, Q15, Q18, Q25;
+ * Magnets Q1, Q8, Q10, Q16, Q20, Q22 (broken ends of a magnet attract); Food Q9 (heat fades the
+ * starch-iodine colour). The key letters did not change.
  * Set 2 Q2's printed graph put water at 2 and plastic at 0, so both wood and plastic floated;
  * it is redrawn with real densities. Pictures are in /public/papers/nso6/.
  */
@@ -109,11 +112,11 @@ const sorting = build({
     {
       n: 6, part: PQ, topic: "Solubility",
       text: "Which pair shows opposite properties in terms of solubility in water?",
-      options: ["Salt and chalk", "Oil and vinegar", "Lemon juice and sugar", "Tea and coffee"], key: "B",
+      options: ["Salt and sugar", "Oil and vinegar", "Lemon juice and sugar", "Tea and coffee"], key: "B",
       act: {
         type: "sort", title: "Dissolves or not?", task: "Put each one in a box.", bins: ["Dissolves or mixes in water", "Does not dissolve or mix"],
-        items: ["Salt", "Chalk", "Oil", "Vinegar", "Lemon juice", "Sugar", "Tea", "Coffee"].map((w, i) => ({ id: `w${i}`, label: w })),
-        rule: { type: "split", table: { A: "Salt|Chalk", B: "Vinegar|Oil", C: "Lemon juice|Sugar", D: "Tea|Coffee" } },
+        items: ["Salt", "Oil", "Vinegar", "Lemon juice", "Sugar", "Tea", "Coffee"].map((w, i) => ({ id: `w${i}`, label: w })),
+        rule: { type: "split", table: { A: "Salt|Sugar", B: "Vinegar|Oil", C: "Lemon juice|Sugar", D: "Tea|Coffee" } },
       },
       hint: "Look for a pair where one goes in each box.",
     },
@@ -154,7 +157,7 @@ const sorting = build({
     },
     {
       n: 12, part: PQ, topic: "Transparency",
-      text: "Which test will best help a student identify a transparent but brittle material?",
+      text: "A student wants to find out whether a brittle material is transparent. Which test should be used?",
       options: ["Try to bend it", "Check if light passes through", "Drop it to see if it breaks", "Feel its weight"], key: "B",
       act: judge("Pick the test", "Mark each test: does it show the material is transparent?", ["Try to bend it", "Check if light passes through", "Drop it to see if it breaks", "Feel its weight"], ["Shows transparency", "Does not"]),
       hint: "Transparent means light goes through.",
@@ -197,9 +200,9 @@ const sorting = build({
     {
       n: 18, part: PQ, topic: "Transparency",
       text: "A student needs a material that allows light but not water to pass through. Which one should they choose?",
-      options: ["Plastic sheet", "Cotton cloth", "Net curtain", "Transparent glass"], key: "D",
-      act: clues("Two clues", "Tick every clue that fits each material.", ["Lets light pass through clearly", "Stops water"], ["Plastic sheet", "Cotton cloth", "Net curtain", "Transparent glass"]),
-      hint: "Water soaks through cloth and runs through a net.",
+      options: ["Aluminium foil", "Cotton cloth", "Net curtain", "Transparent glass"], key: "D",
+      act: clues("Two clues", "Tick every clue that fits each material.", ["Lets light pass through clearly", "Stops water"], ["Aluminium foil", "Cotton cloth", "Net curtain", "Transparent glass"]),
+      hint: "Water soaks through cloth and runs through a net. Foil blocks light.",
     },
     {
       n: 19, part: PQ, topic: "Density",
@@ -295,9 +298,9 @@ const sepa = build({
     },
     {
       n: 5, part: PQ, topic: "Filtration",
-      text: "What is the most indirect reason why we filter tap water at home?",
+      text: "Tap water is poured through a simple cloth filter at home. What is the main reason?",
       options: ["To remove salt", "To remove bacteria", "To remove large visible impurities", "To improve taste"], key: "C",
-      act: judge("What can a filter catch?", "Mark each one: can filtering through a filter do it?", ["To remove salt", "To remove bacteria", "To remove large visible impurities", "To improve taste"], ["A filter does this", "A filter cannot"]),
+      act: judge("What can a filter catch?", "Mark each one: can a cloth filter do it?", ["To remove salt", "To remove bacteria", "To remove large visible impurities", "To improve taste"], ["A filter does this", "A filter cannot"]),
       hint: "A filter holds back bits that do not dissolve and are big enough to stop.",
     },
     {
@@ -351,9 +354,9 @@ const sepa = build({
     },
     {
       n: 13, part: PQ, topic: "Filtration and evaporation",
-      text: "Which of the following can be separated by using both filtration and evaporation?",
-      options: ["Sand and salt", "Salt and sugar", "Salt and water", "Sugar and chalk"], key: "A",
-      act: clues("Filter, then evaporate", "Stir each mixture into water. Tick every step that gets one part out.", ["Filtration holds back one part", "Evaporation leaves the other part"], ["Sand and salt", "Salt and sugar", "Salt and water", "Sugar and chalk"]),
+      text: "Which of the following can be separated by dissolving in water, then filtration and evaporation?",
+      options: ["Sand and salt", "Salt and sugar", "Salt and water", "Sand and chalk"], key: "A",
+      act: clues("Filter, then evaporate", "Stir each mixture into water. Tick every step that gets one part out.", ["Filtration holds back one part", "Evaporation leaves the other part"], ["Sand and salt", "Salt and sugar", "Salt and water", "Sand and chalk"]),
       hint: "One part must not dissolve and the other must dissolve.",
     },
     {
@@ -365,7 +368,7 @@ const sepa = build({
     },
     {
       n: 15, part: PQ, topic: "Sieving",
-      text: "What property of salt makes it hard to separate using a sieve?",
+      text: "What property of salt makes it impossible to separate from salt water using a sieve?",
       options: ["It is magnetic", "It is soluble", "It is sticky", "It is transparent"], key: "B",
       act: blank("Through the sieve", "Drop a property into the blank.", "Salt in water cannot be held back by a sieve because {x}.", ["It is magnetic", "It is soluble", "It is sticky", "It is transparent"]),
       hint: "Once it is in water, are there any grains left to catch?",
@@ -386,7 +389,7 @@ const sepa = build({
     },
     {
       n: 18, part: PQ, topic: "Winnowing",
-      text: "Why is winnowing not effective for separating iron nails and sawdust?",
+      text: "Why is a magnet a better choice than winnowing for separating iron nails from sawdust?",
       options: ["They are the same color", "Iron nails are too small", "Magnetic separation is faster", "Their weight difference is not useful in wind"], key: "C",
       act: judge("Wind or magnet?", "Mark each sentence true or false.", ["They are the same color", "Iron nails are too small", "Magnetic separation is faster", "Their weight difference is not useful in wind"]),
       hint: "Which method pulls every nail out at once?",
@@ -440,7 +443,7 @@ const sepa = build({
     },
     {
       n: 25, part: PQ, topic: "Mixtures",
-      text: "Which of these mixtures cannot be separated using any physical method?",
+      text: "Which of these mixtures cannot be separated by a magnet, by settling and pouring, or by simply evaporating the water?",
       options: ["Salt and iron", "Oil and water", "Milk and water", "Sugar and water"], key: "C",
       act: {
         type: "sort", title: "Find a method for each", task: "Put each mixture in the box of the way it can be separated.",
@@ -467,8 +470,8 @@ const magnets = build({
     {
       n: 1, part: PQ, topic: "Magnets in daily life",
       text: "Which of these situations shows magnetism being used in daily life indirectly?",
-      options: ["A fridge door staying shut", "A mobile phone heating up", "A fan rotating", "A plant growing toward sunlight"], key: "A",
-      act: judge("Held by a magnet", "Mark each one: is something held in place by a magnet?", ["A fridge door staying shut", "A mobile phone heating up", "A fan rotating", "A plant growing toward sunlight"], ["A magnet holds it", "No magnet holds it"]),
+      options: ["A fridge door staying shut", "A mobile phone heating up", "A candle burning", "A plant growing toward sunlight"], key: "A",
+      act: judge("Held by a magnet", "Mark each one: is something held in place by a magnet?", ["A fridge door staying shut", "A mobile phone heating up", "A candle burning", "A plant growing toward sunlight"], ["A magnet holds it", "No magnet holds it"]),
       hint: "There is a magnetic strip inside the rubber seal of a fridge door.",
     },
     {
@@ -516,8 +519,8 @@ const magnets = build({
     {
       n: 8, part: PQ, topic: "Magnetic materials",
       text: "Why can magnets pick up pins even through a plastic box?",
-      options: ["Plastic increases magnetism", "Plastic is magnetic", "Magnetism can pass through non-magnetic materials", "Pins are sticks"], key: "C",
-      act: judge("Through the box", "Mark each sentence true or false.", ["Plastic increases magnetism", "Plastic is magnetic", "Magnetism can pass through non-magnetic materials", "Pins are sticks"]),
+      options: ["Plastic increases magnetism", "Plastic is magnetic", "Magnetism can pass through non-magnetic materials", "Pins are sticky"], key: "C",
+      act: judge("Through the box", "Mark each sentence true or false.", ["Plastic increases magnetism", "Plastic is magnetic", "Magnetism can pass through non-magnetic materials", "Pins are sticky"]),
       hint: "Is plastic attracted to a magnet?",
     },
     {
@@ -529,9 +532,9 @@ const magnets = build({
     },
     {
       n: 10, part: PQ, topic: "Magnets in daily life",
-      text: "Which is the most unexpected place to find magnets being used?",
-      options: ["MRI machine", "Washing machine door", "Notebook", "Speaker"], key: "C",
-      act: sort("Magnet inside?", "Put each thing in a box.", ["Usually has a magnet inside", "Usually has no magnet"], ["MRI machine", "Washing machine door", "Notebook", "Speaker"], 1),
+      text: "Which of these does NOT normally have a magnet in it?",
+      options: ["MRI machine", "Washing machine door", "Paper notebook", "Speaker"], key: "C",
+      act: sort("Magnet inside?", "Put each thing in a box.", ["Usually has a magnet inside", "Usually has no magnet"], ["MRI machine", "Washing machine door", "Paper notebook", "Speaker"], 1),
       hint: "Three of these need magnets to work.",
     },
     {
@@ -572,8 +575,8 @@ const magnets = build({
     {
       n: 16, part: PQ, topic: "Magnetic materials",
       text: "A student finds that some coins are attracted to a magnet, and others are not. Why?",
-      options: ["All coins are magnetic", "All coins are non-magnetic", "Only iron-containing coins are magnetic", "All coins have plastic"], key: "C",
-      act: judge("Coins and a magnet", "Mark each sentence true or false.", ["All coins are magnetic", "All coins are non-magnetic", "Only iron-containing coins are magnetic", "All coins have plastic"]),
+      options: ["All coins are magnetic", "All coins are non-magnetic", "Only coins with a magnetic metal, such as iron, are attracted", "All coins have plastic"], key: "C",
+      act: judge("Coins and a magnet", "Mark each sentence true or false.", ["All coins are magnetic", "All coins are non-magnetic", "Only coins with a magnetic metal, such as iron, are attracted", "All coins have plastic"]),
       hint: "Some coins stick and some do not, so 'all' cannot be right.",
     },
     {
@@ -600,8 +603,8 @@ const magnets = build({
     {
       n: 20, part: PQ, topic: "Poles",
       text: "A piece of metal attracts a pin and also repels another similar piece. What does this prove?",
-      options: ["It’s a conductor", "It’s a temporary magnet", "It’s a piece of plastic", "It is non-metallic"], key: "B",
-      act: judge("Pull and push", "Mark each one: does it fit what the metal does?", ["It’s a conductor", "It’s a temporary magnet", "It’s a piece of plastic", "It is non-metallic"], ["Fits", "Does not fit"]),
+      options: ["It’s a conductor", "It’s a magnet", "It’s a piece of plastic", "It is non-metallic"], key: "B",
+      act: judge("Pull and push", "Mark each one: does it fit what the metal does?", ["It’s a conductor", "It’s a magnet", "It’s a piece of plastic", "It is non-metallic"], ["Fits", "Does not fit"]),
       hint: "Only a magnet can push another magnet away.",
     },
     {
@@ -613,7 +616,7 @@ const magnets = build({
     },
     {
       n: 22, part: PQ, topic: "Poles",
-      text: "If a magnet is broken in half and the two pieces repel each other at the broken ends, what can you conclude?",
+      text: "A magnet is broken in half. When two ends of the pieces are brought together, they repel each other. What can you conclude?",
       options: ["North pole was lost", "Both pieces have similar poles facing each other", "One piece is no longer magnetic", "Poles no longer exist"], key: "B",
       act: judge("Broken magnet", "Mark each sentence true or false.", ["North pole was lost", "Both pieces have similar poles facing each other", "One piece is no longer magnetic", "Poles no longer exist"]),
       hint: "Which poles push each other away?",
@@ -874,9 +877,9 @@ const food = build({
     {
       n: 9, part: PQ, topic: "Food tests",
       text: "Two students test for starch in boiled rice using iodine. One student adds iodine before boiling and the other after boiling. Who is more likely to get the correct result and why?",
-      options: ["First, because heat makes starch visible", "Second, because starch test needs to be done after cooking", "First, as boiling removes impurities", "Second, as iodine reacts after heat"], key: "B",
-      act: judge("Before or after?", "Mark each answer right or wrong.", ["First, because heat makes starch visible", "Second, because starch test needs to be done after cooking", "First, as boiling removes impurities", "Second, as iodine reacts after heat"], ["Right", "Wrong"]),
-      hint: "The question is about testing boiled rice.",
+      options: ["First, because heat makes starch visible", "Second, because the blue-black colour fades when it is heated", "First, as boiling removes impurities", "Both, as heat makes no difference"], key: "B",
+      act: judge("Before or after?", "Mark each answer right or wrong.", ["First, because heat makes starch visible", "Second, because the blue-black colour fades when it is heated", "First, as boiling removes impurities", "Both, as heat makes no difference"], ["Right", "Wrong"]),
+      hint: "Think about what heat does to the blue-black colour.",
     },
     {
       n: 10, part: PQ, topic: "Minerals",

@@ -43,6 +43,7 @@ const WORK: Record<string, () => { optionId?: string }> = {
   [M(3)]: () => clues(M(3), "B:0,B:1,C:0,D:0"),
   [M(4)]: () => clues(M(4), "A:0,C:0,C:1"),
   [M(5)]: () => blank(M(5), "Rigidity"),
+  [M(6)]: () => sortAt(M(6), { Salt: 0, Oil: 1, Vinegar: 0, "Lemon juice": 0, Sugar: 0, Tea: 0, Coffee: 0 }),
   [M(7)]: () => judge(M(7), "B"),
   [M(8)]: () => judge(M(8), "B"),
   [M(9)]: () => clues(M(9), "B:0,B:1,C:0,D:0"),
@@ -54,7 +55,7 @@ const WORK: Record<string, () => { optionId?: string }> = {
   [M(15)]: () => judge(M(15), "C"),
   [M(16)]: () => clues(M(16), "A:0,A:1,B:0,C:0,D:1"),
   [M(17)]: () => blank(M(17), "Reaction to air (rusting)"),
-  [M(18)]: () => clues(M(18), "B:0,C:0,D:0,D:1"),
+  [M(18)]: () => clues(M(18), "A:1,B:0,C:0,D:0,D:1"),
   [M(19)]: () => judge(M(19), "C"),
   [M(20)]: () => blank(M(20), "Flexibility"),
   [M(21)]: () => clues(M(21), "C:0,C:1,A:1"),
@@ -75,6 +76,7 @@ const WORK: Record<string, () => { optionId?: string }> = {
   [S(10)]: () => judge(S(10), "D"),
   [S(11)]: () => blank(S(11), "Sugar is soluble"),
   [S(12)]: () => sortAt(S(12), { "Chaff and grain": 2, "Stones in rice": 0, "Flour and bran": 1, "Water over settled mud": 3 }),
+  [S(13)]: () => clues(S(13), "A:0,A:1,B:1,C:1,D:0"),
   [S(14)]: () => judge(S(14), "C"),
   [S(15)]: () => blank(S(15), "It is soluble"),
   [S(16)]: () => clues(S(16), "C:0,C:1,B:0"),
@@ -97,7 +99,7 @@ const WORK: Record<string, () => { optionId?: string }> = {
   [G(7)]: () => judge(G(7), "B"),
   [G(8)]: () => judge(G(8), "C"),
   [G(9)]: () => judge(G(9), "B"),
-  [G(10)]: () => sortAt(G(10), { Notebook: 1 }, 0),
+  [G(10)]: () => sortAt(G(10), { "Paper notebook": 1 }, 0),
   [G(11)]: () => blank(G(11), "to preserve their magnetic strength"),
   [G(12)]: () => judge(G(12), "C"),
   [G(13)]: () => judge(G(13), "B"),
@@ -165,14 +167,6 @@ const WORK: Record<string, () => { optionId?: string }> = {
   [F(25)]: () => sortAt(F(25), { "Eating more green leafy vegetables": 0 }),
 };
 
-/** Two printed options are both right; honest work names neither. Flagged for the owner. */
-const TWO_RIGHT: Record<string, () => { optionId?: string; note?: string }> = {
-  // Salt/chalk and vinegar/oil both split soluble and insoluble. Key B as supplied.
-  [M(6)]: () => sortAt(M(6), { Salt: 0, Chalk: 1, Oil: 1, Vinegar: 0, "Lemon juice": 0, Sugar: 0, Tea: 0, Coffee: 0 }),
-  // Sand + salt and sugar + chalk can both be filtered then evaporated. Key A.
-  [S(13)]: () => clues(S(13), "A:0,A:1,B:1,C:1,D:0,D:1"),
-};
-
 test("five Class 6 papers in the exam bank", () => {
   assert.deepEqual(NSO6_EXAMS.map((e) => e.questionIds.length), [25, 25, 25, 20, 25]);
   for (const e of NSO6_EXAMS) {
@@ -204,16 +198,8 @@ test("every question has an activity and every picture exists", () => {
 });
 
 test("doing the working lands on the key", () => {
-  assert.equal(Object.keys(WORK).length + Object.keys(TWO_RIGHT).length, 120);
+  assert.equal(Object.keys(WORK).length, 120);
   for (const [qid, run] of Object.entries(WORK)) assert.equal(run().optionId, q(qid).multipleChoiceConfig!.correctOptionId, qid);
-});
-
-test("questions with two right options say so instead of picking one", () => {
-  for (const [qid, run] of Object.entries(TWO_RIGHT)) {
-    const r = run();
-    assert.equal(r.optionId, undefined, qid);
-    assert.ok(r.note, qid);
-  }
 });
 
 test("wrong work never lands on the key", () => {

@@ -80,7 +80,7 @@ const WORK: Record<string, () => { optionId?: string }> = {
   [B(3)]: () => only(B(3), "B"),
   [B(4)]: () => x(B(4), "Protoplast"),
   [B(5)]: () => x(B(5), "Tonoplast"),
-  [B(6)]: () => only(B(6), "C"),
+  [B(6)]: () => only(B(6), "B"),
   [B(7)]: () => fill(B(7), { "Step 1": CHEEK[3], "Step 2": CHEEK[0], "Step 3": CHEEK[2], "Step 4": CHEEK[1] }),
   [B(8)]: () => sortAt(B(8), { "Cell wall": 1 }, 0),
   [B(9)]: () => only(B(9), "A", true),
@@ -121,7 +121,7 @@ test("answer keys (worked out; no sheet had one)", () => {
   const keys = (p: string) => NSO9_QUESTIONS.filter((s) => s.id.startsWith(`nso9_${p}_`)).map((s) => s.multipleChoiceConfig!.correctOptionId).join("");
   assert.equal(keys("mf"), "DABAACCADDBAABCAAAAAB");
   assert.equal(keys("mm"), "AACBCCCBCDBACACADBCBCDDCAC");
-  assert.equal(keys("cl"), "ACBBCCBBABBBDADCCBCD");
+  assert.equal(keys("cl"), "ACBBCBBBABBBDADCCBCD");
   assert.equal(keys("ts"), "ABCBDBDACB");
 });
 

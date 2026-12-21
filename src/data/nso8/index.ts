@@ -91,8 +91,8 @@ const crop = build({
     {
       n: 7, part: PQ, topic: "Weedicides and pesticides", media: fig("cp07"),
       text: "Refer to the given Venn diagram and select the correct option.",
-      options: ["P: Butachlor, Q: Gammaxane", "P: Disyston, Q: Dalapon", "P: Gammaxane, Q: Siniazine", "P: MCPA, Q: Metolachlor"], key: "A",
-      act: chart("Name the chemicals", "P is a chemical that removes weeds. Q is a chemical that protects the crop from pests. Drop one on each.", ["P", "Q"], ["Butachlor", "Gammaxane", "Disyston", "Dalapon", "Siniazine", "MCPA", "Metolachlor"], { A: "Butachlor|Gammaxane", B: "Disyston|Dalapon", C: "Gammaxane|Siniazine", D: "MCPA|Metolachlor" }),
+      options: ["P: Butachlor, Q: Gammaxane", "P: Disyston, Q: Dalapon", "P: Gammaxane, Q: Simazine", "P: MCPA, Q: Metolachlor"], key: "A",
+      act: chart("Name the chemicals", "P is a chemical that removes weeds. Q is a chemical that protects the crop from pests. Drop one on each.", ["P", "Q"], ["Butachlor", "Gammaxane", "Disyston", "Dalapon", "Simazine", "MCPA", "Metolachlor"], { A: "Butachlor|Gammaxane", B: "Disyston|Dalapon", C: "Gammaxane|Simazine", D: "MCPA|Metolachlor" }),
       hint: "Butachlor kills weeds; Gammaxane kills insects.",
     },
     {
