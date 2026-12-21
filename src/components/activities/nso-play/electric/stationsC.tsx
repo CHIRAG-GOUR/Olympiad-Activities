@@ -9,8 +9,8 @@ import type { ActivityComponentProps } from "../../kit/types";
 import { Push, WorldFrame } from "../world/Frame";
 import { BarMagnet, BoardSwitch, Bulb, Cell, Glass, Label3D, Matte, Metal, Wire, approach, type V3 } from "../world/parts";
 import { SHOP, Post, Workshop } from "./Workshop";
-import { useStation } from "./useStation";
-import { AIM, Board, CAM, CLOSE, useJudged } from "./stationsA";
+import { useJudged, useStation } from "../world/useStation";
+import { AIM, Board, CAM, CLOSE } from "./stationsA";
 import * as L from "./logic";
 
 /* ── Station 9: the magnet bench ──────────────────────────────── */

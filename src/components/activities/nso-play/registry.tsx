@@ -62,10 +62,16 @@ const KINDS: Record<string, ActivityComponentType> = {
 
 /** Papers rebuilt as worlds: every question has its own station, by question id. */
 const world = (load: () => Promise<unknown>, name: string) => lazyKind(() => load().then((m) => ({ default: (m as Record<string, React.ComponentType<ActivityComponentProps>>)[name] })));
-const electric = [() => import("./electric/stationsA"), () => import("./electric/stationsB"), () => import("./electric/stationsC")];
-const WORLDS: Record<string, ActivityComponentType> = Object.fromEntries(
-  Array.from({ length: 10 }, (_, i) => [`nso7_ec_q${String(i + 1).padStart(2, "0")}`, world(electric[i < 5 ? 0 : i < 8 ? 1 : 2], `Station${i + 1}`)])
-);
+/** One paper's stations, `Station1…N`, split over a few chunks: `[first question, module]` in order. */
+const paper = (key: string, count: number, parts: [number, () => Promise<unknown>][]) =>
+  Array.from({ length: count }, (_, i): [string, ActivityComponentType] => {
+    const [, load] = parts.filter(([from]) => from <= i + 1).pop()!;
+    return [`${key}_q${String(i + 1).padStart(2, "0")}`, world(load, `Station${i + 1}`)];
+  });
+const WORLDS: Record<string, ActivityComponentType> = Object.fromEntries([
+  ...paper("nso7_mt", 10, [[1, () => import("./track/stationsA")], [6, () => import("./track/stationsB")]]),
+  ...paper("nso7_ec", 10, [[1, () => import("./electric/stationsA")], [6, () => import("./electric/stationsB")], [9, () => import("./electric/stationsC")]]),
+]);
 
 export const NSO_ACTIVITY_MAP: Record<string, ActivityComponentType> = Object.fromEntries(
   [...NSO2_QUESTIONS, ...NSO3_QUESTIONS, ...NSO5_QUESTIONS, ...NSO6_QUESTIONS, ...NSO7_QUESTIONS, ...NSO8_QUESTIONS, ...NSO9_QUESTIONS].flatMap((q) => {

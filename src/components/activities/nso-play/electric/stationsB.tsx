@@ -9,7 +9,7 @@ import type { ActivityComponentProps } from "../../kit/types";
 import { Meter, Push, WorldFrame, useTheme } from "../world/Frame";
 import { BarMagnet, BoardSwitch, Bulb, Compass, Glass, Halo, Label3D, Metal, Plastic, Wire, approach, press } from "../world/parts";
 import { SHOP, Workshop } from "./Workshop";
-import { useStation } from "./useStation";
+import { useStation } from "../world/useStation";
 import { AIM, Board, CAM, Probe } from "./stationsA";
 import * as L from "./logic";
 

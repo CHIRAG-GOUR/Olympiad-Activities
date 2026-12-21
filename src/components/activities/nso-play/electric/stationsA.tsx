@@ -7,12 +7,10 @@ import { RoundedBox } from "@react-three/drei";
 import { BatteryFull, Compass as CompassIcon, Magnet, MoveUp, Power, RefreshCw } from "lucide-react";
 import type { ActivityComponentProps } from "../../kit/types";
 import { usePlaneDrag } from "../../imo6a-play/three";
-import { cfgOf } from "../Shell";
-import type { JudgeCfg } from "../types";
-import { Meter, Push, Verdicts, WorldFrame, useTheme } from "../world/Frame";
+import { Meter, Push, WorldFrame, useTheme } from "../world/Frame";
 import { BoardSwitch, Bulb, Cell, Compass, Halo, Knife, Label3D, Matte, Metal, POLE_COLOR, Plastic, Wire, approach, cursor, press, type V3 } from "../world/parts";
 import { SHOP, Post, Workshop } from "./Workshop";
-import { useStation } from "./useStation";
+import { useJudged, useStation } from "../world/useStation";
 import * as L from "./logic";
 
 export const CAM = { position: [0, 2.1, 7.4] as V3, fov: 38 };
@@ -41,23 +39,6 @@ export function Board({ position = [0, 0, 0], size, color = "#3F9C86", title }: 
       {title && <Label3D text={title} position={[-w / 2 + 0.36, 0.42, -0.06]} size={[0.5, 0.36]} style={{ bg: null, fg: "#FFFFFF", scale: 0.95 }} />}
     </group>
   );
-}
-
-export function useJudged<W extends { v: Record<string, 0 | 1> }>(props: ActivityComponentProps, initial: W) {
-  const cfg = cfgOf<JudgeCfg>(props.question);
-  const play = useStation<W>(props, initial);
-  const labels = cfg.labels ?? (["True", "False"] as [string, string]);
-  const verdicts = (
-    <Verdicts
-      name={props.questionId ?? cfg.title}
-      statements={cfg.statements}
-      labels={labels}
-      marks={play.world.v}
-      disabled={play.ro}
-      onMark={(id, v) => play.patch({ v: { ...play.world.v, [id]: v } } as Partial<W>)}
-    />
-  );
-  return { play, verdicts };
 }
 
 /* ── Station 1: two boards of bulbs ───────────────────────────── */
