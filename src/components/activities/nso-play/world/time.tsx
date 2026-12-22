@@ -90,7 +90,7 @@ export function TimeBar({ clock, label, disabled, start = "Start" }: { clock: Cl
   const reading = useMoment(clock, label);
   const pos = useMoment(clock, (t) => Math.round((t / clock.end) * 1000));
   return (
-    <div className="flex min-h-[52px] min-w-0 flex-1 basis-[300px] items-center gap-3 rounded-2xl border p-1.5 pr-4" style={{ background: theme.panel, borderColor: theme.line }}>
+    <div className="flex min-h-[52px] min-w-[min(100%,300px)] flex-1 basis-[300px] items-center gap-3 rounded-2xl border p-1.5 pr-4" style={{ background: theme.panel, borderColor: theme.line }}>
       <button type="button" onClick={clock.toggle} disabled={disabled} className="inline-flex h-11 shrink-0 items-center gap-2 rounded-xl px-4 text-[16px] font-bold disabled:opacity-60" style={{ background: theme.accent, color: theme.onAccent }}>
         {running ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}
         {running ? "Pause" : start}

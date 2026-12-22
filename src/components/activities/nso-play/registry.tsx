@@ -1,6 +1,7 @@
 "use client";
 
 import React, { Suspense, lazy } from "react";
+import type { Question } from "@/types/question";
 import type { ActivityComponentProps, ActivityComponentType } from "../kit/types";
 import { NSO2_QUESTIONS } from "@/data/nso2";
 import { NSO3_QUESTIONS } from "@/data/nso3";
@@ -11,8 +12,9 @@ import { NSO8_QUESTIONS } from "@/data/nso8";
 import { NSO9_QUESTIONS } from "@/data/nso9";
 
 /**
- * NSO activity registry. Each question names its activity kind in
- * `customConfig.activityType`; each kind is its own chunk, loaded when first needed.
+ * NSO activity registry. Each question carries its activity in
+ * `customConfig.activity`: papers with hand-built stations use those, the rest are built from
+ * the question's own data inside their paper's world.
  */
 
 function Loading() {
@@ -36,30 +38,6 @@ function lazyKind(load: () => Mod): ActivityComponentType {
   return NsoActivity;
 }
 
-const KINDS: Record<string, ActivityComponentType> = {
-  sort: lazyKind(() => import("./Sort")),
-  judge: lazyKind(() => import("./Judge")),
-  slots: lazyKind(() => import("./Slots")),
-  circle: lazyKind(() => import("./Circle")),
-  clues: lazyKind(() => import("./Clues")),
-  chop: lazyKind(() => import("./Chop")),
-  grid: lazyKind(() => import("./Grid")),
-  unscramble: lazyKind(() => import("./Unscramble")),
-  flow: lazyKind(() => import("./Flow")),
-  trunk: lazyKind(() => import("./Figures").then((m) => ({ default: m.NsoTrunk }))),
-  plantParts: lazyKind(() => import("./Figures").then((m) => ({ default: m.NsoPlantParts }))),
-  partPick: lazyKind(() => import("./Figures").then((m) => ({ default: m.NsoPartPick }))),
-  days: lazyKind(() => import("./Reasoning").then((m) => ({ default: m.NsoDays }))),
-  queue: lazyKind(() => import("./Reasoning").then((m) => ({ default: m.NsoQueue }))),
-  squares: lazyKind(() => import("./Reasoning").then((m) => ({ default: m.NsoSquares }))),
-  wind: lazyKind(() => import("./Scenes").then((m) => ({ default: m.NsoWind }))),
-  sign: lazyKind(() => import("./Scenes").then((m) => ({ default: m.NsoSign }))),
-  lightBox: lazyKind(() => import("./Scenes").then((m) => ({ default: m.NsoLightBox }))),
-  web: lazyKind(() => import("./Web").then((m) => ({ default: m.NsoWeb }))),
-  effect: lazyKind(() => import("./Web").then((m) => ({ default: m.NsoEffect }))),
-  venn: lazyKind(() => import("./Venn")),
-};
-
 /** Papers rebuilt as worlds: every question has its own station, by question id. */
 const world = (load: () => Promise<unknown>, name: string) => lazyKind(() => load().then((m) => ({ default: (m as Record<string, React.ComponentType<ActivityComponentProps>>)[name] })));
 /** One paper's stations, `Station1…N`, split over a few chunks: `[first question, module]` in order. */
@@ -70,13 +48,18 @@ const paper = (key: string, count: number, parts: [number, () => Promise<unknown
   });
 const WORLDS: Record<string, ActivityComponentType> = Object.fromEntries([
   ...paper("nso2_ex", 20, [[1, () => import("./garden/stationsA")], [11, () => import("./garden/stationsB")]]),
+  ...paper("nso2_y23", 10, [[1, () => import("./farm/stations")]]),
+  ...paper("nso2_st", 10, [[1, () => import("./vineyard/stations")]]),
   ...paper("nso7_mt", 10, [[1, () => import("./track/stationsA")], [6, () => import("./track/stationsB")]]),
   ...paper("nso7_ec", 10, [[1, () => import("./electric/stationsA")], [6, () => import("./electric/stationsB")], [9, () => import("./electric/stationsC")]]),
 ]);
 
+/** A station built from the question's own data, in its paper's world. */
+const built = (q: Question) => lazyKind(() => import("./worlds/stations").then((m) => m.stationFor(q)));
+
 export const NSO_ACTIVITY_MAP: Record<string, ActivityComponentType> = Object.fromEntries(
   [...NSO2_QUESTIONS, ...NSO3_QUESTIONS, ...NSO5_QUESTIONS, ...NSO6_QUESTIONS, ...NSO7_QUESTIONS, ...NSO8_QUESTIONS, ...NSO9_QUESTIONS].flatMap((q) => {
-    const kind = WORLDS[q.id] ?? KINDS[q.customConfig?.activityType as string];
-    return kind ? [[q.id, kind], [q.questionId, kind]] : [];
+    const kind = WORLDS[q.id] ?? built(q);
+    return [[q.id, kind], [q.questionId, kind]];
   })
 );
