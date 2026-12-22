@@ -4,7 +4,7 @@ import React from "react";
 import { Block } from "../world/blocks";
 import { Meter, Push } from "../world/Frame";
 import { Glide, type StationSpec } from "../world/make";
-import { press, type V3 } from "../world/parts";
+import { press } from "../world/parts";
 import { Piece, Tag } from "../world/things";
 import type { World } from "./places";
 

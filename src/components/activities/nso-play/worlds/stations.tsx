@@ -194,7 +194,7 @@ function judge(w: World, c: JudgeCfg, demo?: Demo): Spec {
     ));
   }
   return make<Ran>({
-    title: c.title, goal: demo.goal, start: { m: 0, v: {}, out: [] }, judged: true, time: timed(demo),
+    title: c.title, goal: demo.goal, start: { m: 0, v: {}, out: [] }, judged: !!c.statements?.length, time: timed(demo),
     ui: ({ world, ro, patch, clock }) => ({ scene: demo.scene(() => clock.t, world.m), controls: modes(demo, world.m, ro, (m) => { clock.set(0); patch({ m }); }) }),
   });
 }
@@ -394,6 +394,8 @@ function specOf(q: Question, w: World): Spec | null {
   const c = cfgOf<NsoActivity>(q), demo = EXPERIMENTS[q.id];
   const k = Number(q.id.slice(-2));
   if (FAIR[c.type]) return FAIR[c.type](c as never, w);
+  // An experiment replaces the cards for any kind except clues, which keeps its rule-out chips.
+  if (demo && c.type !== "clues") return judge(w, c as JudgeCfg, demo);
   switch (c.type) {
     case "sort": return sorter(w, (c as SortCfg).title, BIN_GOAL[k % 3], c.bins, c.items);
     case "slots": return slots(w, c);

@@ -1,11 +1,14 @@
 import type { Solid } from "../world/things";
 import * as D from "./demos";
+import * as L from "./labs";
+import * as M from "./labs2";
 
-/** Which experiment belongs to which question. Questions not listed work with cards only. */
+/** Which experiment belongs to which question, of any kind. Questions not listed work with cards only. */
 const IRON = "#8794A1", WOOD = "#C98F52", GLASS = "#CBE9F7", PLASTIC = "#F2779A", SALT = "#FFFFFF", SAND = "#D9A760", OIL = "#F2C230", COPPER = "#D9793D", CLOTH = "#F4F1E6";
 
 const seed = (turn: number, c = "#7A4A25"): Solid[] => [["s", 0, 0, 0, 0.34, 0.5, 0.26, c, 0, 0, turn], ["s", Math.sin(turn) * 0.22, -Math.cos(turn) * 0.22, 0.05, 0.1, 0.1, 0.1, "#FFF3D6"]];
 const stick: Solid[] = [["c", 0, 0.25, 0, 0.14, 0.9, 0.14, "#6FA04A"], ["s", 0.16, 0.6, 0, 0.36, 0.14, 0.1, "#4FA85A", 0, 0, 0.5]];
+const potato: Solid[] = [["s", 0, 0.05, 0, 0.6, 0.42, 0.45, "#C9A06B"], ["s", 0.18, 0.2, 0.15, 0.08, 0.08, 0.06, "#7A5A2A"]];
 const leafBit: Solid[] = [["s", 0, 0.12, 0, 0.7, 0.42, 0.1, "#4FA85A", 0, 0, 0.4]];
 
 const MIXED: [string, number, number, number] = ["Mixed plate", 0.85, 0.8, 0.85];
@@ -95,6 +98,60 @@ export const EXPERIMENTS: Record<string, D.Demo> = {
   nso6_cf_q22: D.plate([["Rice", 0.95, 0.15, 0.08], ["Ghee", 1, 0.05, 0.25], ["Carrots", 0.2, 0.08, 0.95], ["Pulses", 0.45, 0.95, 0.3]]),
   nso6_cf_q24: D.plate([["Rice and oil", 1, 0.15, 0.08], ["Butter and bread", 0.95, 0.25, 0.15], ["Dal and vegetables", 0.75, 0.8, 0.95], ["Pickle and curd", 0.3, 0.45, 0.35]]),
 
+  nso6_sm_q02: D.beakers([["Water", IRON, "sink"], ["Oil", IRON, "sink"], ["Vinegar", IRON, "sink"], ["Strong acid", IRON, "dissolve"]], "Drop bits of the same metal key into four liquids and stir. What happens in each one?"),
+  nso6_sm_q05: D.strips([["Wood", WOOD, 0, 0], ["Rubber", "#38424D", 1, 1]], "Try to bend each strip. Which one keeps its shape, and which one gives way?"),
+  nso6_sm_q06: D.beakers([["Salt", SALT, "dissolve"], ["Sugar", "#FFF9EC", "dissolve"], ["Oil", OIL, "layer"], ["Vinegar", "#F3E3B5", "mix"], ["Tea", "#B5651D", "mix"]], "Stir each one into water. Which ones vanish or mix in, and which stay apart?"),
+  nso6_sm_q14: L.scratch([["Piece A", "#E8F4FA", 1], ["Piece B", "#E8F4FA", 0]]),
+  nso6_sm_q17: D.rust(),
+  nso6_sm_q20: D.strips([["Chalk", "#F4F4F0", 0, 0], ["Copper wire", COPPER, 1, 1]], "Bend the chalk and the copper wire. Which one snaps, and which one bends?"),
+  nso6_sm_q25: L.soak([["Sponge", "#F2D544", 1], ["Stone", "#8B8F94", 0], ["Plastic block", PLASTIC, 0]]),
+
+  nso6_ss_q01: L.separate([["Iron nails and sawdust", [["Iron nails", IRON, "mb"], ["Sawdust", WOOD, "l"]]]], [["Pick by hand"], ["Magnet"], ["Settle and pour"], ["Filter"]], "Try each way on the same heap. Which ones work, and which one is quickest?"),
+  nso6_ss_q02: D.beakers([["Salt", SALT, "dissolve"], ["Oil", OIL, "layer"], ["Sand", SAND, "sink"], ["Milk", "#FFFFFF", "mix"]], "Stir each into water, then leave it still. In which one does something settle at the bottom first?"),
+  nso6_ss_q03: D.funnel([["Salt in water", SALT, 0.06, 1], ["Sand", SAND, 0.15, 0]], "Pour salty, sandy water through the filter. Taste-test in your mind: where is the salt now?"),
+  nso6_ss_q04: L.separate([["Rice and small stones", [["Rice", "#F7F3E6", ""], ["Stones", "#8B8F94", "b"]]]], [["Filter"], ["Winnow"], ["Pick by hand"], ["Magnet"]], "Try each way on the rice. Which one gets the stones out?"),
+  nso6_ss_q06: L.separate([["Sand and iron filings", [["Sand", SAND, ""], ["Iron filings", IRON, "m"]]]], [["Pick by hand"], ["Filter"], ["Magnet"], ["Sieve"]], "Try each way on the same heap. Which one gets the iron out cleanly?"),
+  nso6_ss_q08: L.separate([["Wheat and husk", [["Wheat", "#D9A441", ""], ["Husk", "#E8D9A0", "l"]]], ["Oil and water", [["Water", "#9FD4EE", "w"], ["Oil", OIL, "f"]]], ["Sea water", [["Water", "#9FD4EE", "w"], ["Salt", SALT, "d"]]], ["Iron and sulphur", [["Iron", IRON, "m"], ["Sulphur", "#F2D544", ""]]]], [["Winnow"], ["Settle and pour"], ["Heat"], ["Magnet"]], "Try each way on all four mixtures. Watch what each way does to each one."),
+  nso6_ss_q09: L.separate([["Pebbles, sand and iron bits", [["Pebbles", "#8B8F94", "b"], ["Sand", SAND, ""], ["Iron bits", IRON, "m"]]]], [["Pick by hand"], ["Sieve"], ["Magnet"], ["Heat"]], "Try each way. What does each one look at: size, iron or something else?"),
+  nso6_ss_q11: D.funnel([["Sugar in water", "#FFF9EC", 0.06, 1]], "Pour the sugar water through the filter. Is any sugar left on the paper?"),
+  nso6_ss_q12: L.separate([["Grain and chaff", [["Grain", "#D9A441", ""], ["Chaff", "#E8D9A0", "l"]]]], [["Pick by hand"], ["Sieve"], ["Winnow"], ["Settle and pour"]], "Try each way on the harvest. Which one clears the chaff away?"),
+  nso6_ss_q15: L.separate([["Salt water", [["Water", "#9FD4EE", "w"], ["Salt", SALT, "d"]]]], [["Sieve"], ["Filter"], ["Heat"]], "Try a sieve, a filter and heat on salt water. When do you see the salt again?"),
+  nso6_ss_q20: L.separate([["Salt, sand and iron in water", [["Iron filings", IRON, "m"], ["Sand", SAND, "s"], ["Salt", SALT, "d"], ["Water", "#9FD4EE", "w"]]]], [["Magnet", "Filter", "Heat"], ["Sieve", "Pick by hand", "Settle and pour"], ["Filter", "Settle and pour", "Sieve"], ["Magnet", "Settle and pour", "Heat"]], "Run each order of steps. At the end, is every part on its own?"),
+  nso6_ss_q23: L.separate([["Muddy salt water with iron bits", [["Iron bits", IRON, "m"], ["Mud", "#8A5A34", "s"], ["Salt", SALT, "d"], ["Water", "#9FD4EE", "w"]]]], [["Sieve"], ["Filter"], ["Heat"], ["Magnet"]], "Try each way. In which one does something turn into something else, like a liquid into a gas?"),
+  nso6_ss_q25: L.separate([["Salt and iron", [["Salt", SALT, ""], ["Iron", IRON, "m"]]], ["Oil and water", [["Water", "#9FD4EE", "w"], ["Oil", OIL, "f"]]], ["Milk and water", [["Milk and water", "#F4F1E6", "x"]]], ["Sugar and water", [["Water", "#9FD4EE", "w"], ["Sugar", "#FFF9EC", "d"]]]], [["Magnet"], ["Settle and pour"], ["Heat"]], "Try a magnet, settling and pouring, and heat on all four. Which mixture never comes apart?"),
+
+  nso6_mg_q03: L.detect(["Thermometer", "Compass", "Stethoscope", "Measuring tape"]),
+  nso6_mg_q05: D.lift([["Iron nail", IRON, 1], ["Glass marble", GLASS, 0], ["Rubber", "#38424D", 0], ["Steel spoon", "#A7B2BC", 1]], undefined, "Lower the magnet over each thing. Watch closely what the magnetic ones do."),
+  nso6_mg_q06: D.swing(),
+  nso6_mg_q10: L.scan([["MRI machine", "#E8EEF3", 1], ["Washing machine door", "#CFD8E0", 1], ["Paper notebook", "#FFF3D6", 0], ["Speaker", "#38424D", 1]]),
+  nso6_mg_q11: L.keeper(),
+  nso6_mg_q15: L.pins("bar"),
+  nso6_mg_q18: L.pins("horseshoe"),
+  nso6_mg_q23: L.tv(),
+  nso6_mg_q24: D.lift([["Aluminium foil", "#D5DCE2", 0], ["Iron clip", IRON, 1]], undefined, "Lower the magnet over the foil. The iron clip is there to show the magnet is working."),
+  nso6_mg_q25: D.lift([["Wood block", WOOD, 0], ["Iron bar", IRON, 1], ["Wood stroked with a magnet", WOOD, 0]], undefined, "Stroke one wood block with a magnet first. Then lower the magnet over all three."),
+
+  nso6_s2_q02: D.tank([["Iron", IRON, 7.8], ["Plastic", PLASTIC, 1.3], ["Wood", WOOD, 0.6]], "These are the materials from the graph, as cubes of the same size. Drop them in and compare with the bars."),
+  nso6_s2_q03: D.torch([["Glass", GLASS, 0.15], ["Wood", WOOD, 1], ["Frosted glass", "#E9F2F5", 0.7], ["Metal", IRON, 1]]),
+  nso6_s2_q08: D.lamps([["Iron", IRON, 1], ["Copper", COPPER, 1], ["Aluminium", "#D5DCE2", 1], ["Wood", WOOD, 0]]),
+  nso6_s2_q12: D.torch([["Brick", "#B5523B", 1], ["Frosted plastic", "#F0F4F7", 0.68], ["Paper sheet", "#FFFFFF", 0.95], ["Clear glass", GLASS, 0.15]]),
+  nso6_s2_q13: D.lift([["Iron", IRON, 1], ["Nickel", "#C9C3A8", 1], ["Plastic", PLASTIC, 0], ["Cobalt", "#7C8AA5", 1]]),
+  nso6_s2_q14: D.tank([["Cork", "#C9A27A", 0.24], ["Ice", "#E3F4FB", 0.92], ["Stone", "#8B8F94", 2.6], ["Iron", IRON, 7.8]], "Each cube is the same size. Cork and ice weigh less than the same cube of water; stone and iron weigh more. Drop them in."),
+  nso6_s2_q18: D.torch([["Butter paper", "#F6EFD9", 0.7], ["Clean water", "#A9DDF3", 0.2], ["Oiled paper", "#F2E3B0", 0.65], ["Frosted glass", "#E9F2F5", 0.7]]),
+  nso6_s2_q19: D.beakers([["Sugar", "#FFF9EC", "dissolve"], ["Sand", SAND, "sink"], ["Oil", OIL, "layer"], ["Chalk", "#EDEDE6", "sink"]]),
+
+  nso6_cf_q01: L.absorb("calcium", "#F4EEDC", "sunlight", "bones"),
+  nso6_cf_q04: L.blood([["Iodine capsule", 0.05], ["Zinc capsule", 0.1], ["Iron capsule", 1], ["Magnesium capsule", 0.1]]),
+  nso6_cf_q05: L.cook([["Raw", 1], ["Boiled, water poured away", 0.35]]),
+  nso6_cf_q08: L.cook([["Deep fried", 0.4], ["Boiled, water poured away", 0.35], ["Steamed", 0.85], ["Roasted", 0.5]]),
+  nso6_cf_q12: L.lack([["Low in vitamin A", "eyes"], ["Low in vitamin D", "legs"], ["Low in iodine", "neck"], ["Low in vitamin C", "gums"]]),
+  nso6_cf_q14: L.absorb("iron", "#8A3B2B", "vitamin C", "blood"),
+  nso6_cf_q15: L.lack([["Low in iodine", "neck"], ["Low in protein", "tired"], ["Low in vitamin A", "eyes"], ["Low in iron", "tired"]]),
+  nso6_cf_q17: D.tubes([["Water", ["#F3E9C9", "#F3E9C9"]], ["Iodine", ["#F3E9C9", "#1F2A6B"]], ["Copper sulphate + soda", ["#F3E9C9", "#BFD3EE"]]], "Crush some potato chip into each tube and add the drops. Watch each colour."),
+  nso6_cf_q20: L.lack([["Low in roughage", "gut"], ["Low in calcium", "bones"], ["Low in vitamin C", "gums"], ["Low in iron", "tired"]]),
+  nso6_cf_q23: L.lack([["Low in vitamin B", "tired"], ["Low in vitamin C", "gums"], ["Low in vitamin D", "legs"], ["Low in iron", "tired"]]),
+  nso6_cf_q25: L.blood([["Fruit juice only", 0.2], ["Fried food", 0.1], ["Green leafy vegetables", 0.9], ["No milk", 0.05]]),
+
   nso8_cp_q02: D.tools(),
   nso8_cp_q03: D.soils(),
   nso8_cp_q04: D.tank([["Healthy seeds", "#C98F3C", 1.25], ["Damaged seeds", "#8A7A5A", 0.6]], "Tip both kinds of seed into water. Cut open, the damaged ones are hollow."),
@@ -125,4 +182,57 @@ export const EXPERIMENTS: Record<string, D.Demo> = {
   nso9_cl_q18: D.coverslip(),
   nso9_ts_q06: D.cells([["Hard shell slide", 0, 0.62, "#FFF3DA", "#8A5A2B"], ["Soft stem slide", 0.3, 0.1, "#BFE39A", "#6FA53A", "vacuole"]], "Compare a slide from a hard shell with one from a soft stem. Look at the walls and the middles."),
   nso9_ts_q10: D.cells([["", 0.02, 0.1, "#E3F2BE", "#6FA53A", "divide"]], "Watch the young cells for a day. Look at the walls, the gaps and the middles."),
+
+  nso3_pa_q05: M.dig([["Carrot", "root", "#F28C28"], ["Ginger", "stem", "#E3C27A"], ["Spinach", "leaf", "#3E8E3A"], ["Mango", "fruit", "#F2B134"]]),
+  nso3_pa_q14: M.breathe([["Tiger", "lungs", "#E89B3C", "four"], ["Ant", "spiracles", "#5A3A2A", "insect"], ["Fish", "gills", "#F28C38", "fish"], ["Butterfly", "spiracles", "#F2A81D", "wing"], ["Gorilla", "lungs", "#4A4A4A", "ape"]]),
+  nso3_pa_q17: M.jar(),
+
+  nso5_an_q02: M.blend([["Scarlet kingsnake", "#D7263D", 0], ["Chameleon", "#7CC242", 1], ["Ant", "#3A2A1A", 0], ["Viceroy butterfly", "#F28C28", 0]]),
+  nso5_an_q07: D.bites([["Cow", "flat", "#6FB04F"], ["Lion", "sharp", "#C2553F"], ["Tiger", "sharp", "#C2553F"], ["Rabbit", "front", "#8CBF5A"]], "Choose an animal and watch its teeth at work. Which teeth are long and pointed, and who has them?"),
+  nso5_an_q11: M.breathe([["Bat", "lungs", "#5B4B5E", "wing"], ["Fish", "gills", "#F28C38", "fish"], ["Turtle", "lungs", "#8FB56A", "shell"], ["Lizard", "lungs", "#6FA04A", "four"], ["Butterfly", "spiracles", "#F2A81D", "wing"], ["Mouse", "lungs", "#9C8E84", "four"], ["Earthworm", "skin", "#D98C7A", "worm"], ["Cockroach", "spiracles", "#8A4A1F", "insect"]]),
+  nso5_an_q17: M.comfort([["Reduced sweating", 0, 1], ["Thick layer of fur", 1, 0], ["Climbs trees easily", 0, 0], ["Gills", 0, -0.3]]),
+  nso5_an_q18: M.comfort([["Large ears", -1, 0], ["Thick layer of fur", 1, 0], ["Breathes through moist skin", 0, -0.6]]),
+  nso5_rp_q04: M.disperse([["Lotus", "#6B4427", "float"], ["Maple", "#C98F52", "wing"], ["Xanthium", "#8A6A3A", "hook"], ["Mango", "#E3A72F", "heavy"]]),
+  nso5_rp_q07: D.pots([["Leaf with buds on its edge", "Herb", 0, leafBit], ["Leaf with no buds", "Herb", 1, leafBit]], "Lay two leaves on wet soil and let the weeks pass. Look closely at the edges."),
+  nso5_rp_q08: D.pots([["Potato piece with an eye", "Potato", 0, potato], ["Potato piece with no eye", "Potato", 1, potato]], "Plant two pieces of potato and let the weeks pass. Which part of the potato grows?"),
+  nso5_rp_q09: M.disperse([["Maple", "#C98F52", "wing"], ["Cotton", "#F4F4F0", "hair"], ["Xanthium", "#8A6A3A", "hook"], ["Dandelion", "#E8E0C0", "hair"]]),
+  nso5_rp_q11: M.disperse([["Coconut", "#8A5A34", "float"], ["Maple", "#C98F52", "wing"], ["Lotus", "#6B4427", "float"], ["Xanthium", "#8A6A3A", "hook"]]),
+
+  nso8_cp_q01: M.seasons([["Cotton", 5, 5], ["Mustard", 9, 5], ["Groundnut", 5, 4], ["Maize", 5, 4], ["Pea", 10, 4], ["Gram", 9, 5], ["Wheat", 10, 5], ["Paddy", 5, 5]]),
+  nso8_fr_q04: M.drag(),
+  nso8_fr_q07: D.pull([["Rough floor", "#A9784A", 0.5]], "Pull the box along the rough floor. Follow the green pull arrow and the red arrow under the box. Which way does each point?"),
+  nso8_fr_q09: M.ramp(),
+
+  nso9_mf_q01: M.forceToy(),
+  nso9_mf_q03: M.momentum(10, 30, 4, "Push the cart steadily. Watch how fast the momentum bar rises each second while the green push stays on."),
+  nso9_mf_q04: M.momentum(20, 40, 5, "The push makes the cart's momentum rise from 20 to 40 kg m/s in 5 seconds. Watch the bar and the clock."),
+  nso9_mf_q07: D.pull([["Sliding on the floor", "#B98A5A", 0.55], ["Rolling on wheels", "#B98A5A", 0.12, "wheels"]]),
+  nso9_mf_q08: D.pull([["Sliding on the floor", "#B98A5A", 0.55], ["On rollers", "#B98A5A", 0.12, "wheels"]]),
+  nso9_mf_q09: D.pull([["Rough floor", "#A9784A", 0.6], ["Polished floor", "#CDEBFA", 0.25], ["On ball bearings", "#B98A5A", 0.1, "wheels"]]),
+  nso9_mf_q12: D.tank([["Rel. density 5", IRON, 2.5], ["Rel. density 1.5", WOOD, 0.75]], "This liquid is twice as dense as water. Drop both blocks in and compare."),
+  nso9_mf_q13: M.drive(10, 15, 5, 1, "The car speeds up steadily from 10 m/s to 15 m/s between the first and last post, 5 m apart. Watch the dial and the posts."),
+  nso9_mf_q15: M.roundabout(),
+  nso9_mf_q18: M.drive(0, 20, 100, 10, "The car starts from rest and covers 100 m in 10 s, speeding up steadily. A flag drops every second."),
+  nso9_mf_q19: M.drive(5, 5, 20, 1, "The car drives at a steady 18 km/h. A flag drops every second. Count the metres between two flags.", true),
+  nso9_mf_q21: M.toss(),
+
+  nso9_mm_q02: M.still([["Nitrogen", -196, "#7FB3D5"], ["Argon", -186, "#C9A8D8"], ["Oxygen", -183, "#8FD19E"]]),
+  nso9_mm_q06: D.tubes([["Barium chloride + sodium sulphate", ["#EAF4FA", "#EAF4FA", "#FFFFFF"]]], "Pour one clear solution into the other and look closely at the tube."),
+  nso9_mm_q08: M.syringe([["Air", "#FFFFFF", 0.75], ["Water", "#2E86DE", 0.02], ["Sand", SAND, 0.05]]),
+  nso9_mm_q09: M.gasBox([["Squeeze only", 1, 0], ["Cool only", 0, 1], ["Squeeze and cool", 1, 1], ["Let it spread out", -0.3, 0]]),
+  nso9_mm_q12: M.tyndall([["Blood", "#9B1B30", 1], ["Dust in water", "#C9B28A", 1, 1], ["Sea water", "#BFE6F7", 0], ["Tincture of iodine", "#B5651D", 0]]),
+  nso9_mm_q13: M.tyndall([["Milk in water", "#F4F1E6", 1], ["Salt water", "#DDF1F8", 0], ["Starch in water", "#EEF3F6", 1], ["Plain water", "#CBE9F7", 0]]),
+  nso9_mm_q14: M.tyndall([["Soda water", "#E3F2F8", 0], ["Milk", "#F4F1E6", 1], ["Ink", "#2B3FA0", 1], ["Soil in water", "#A9784A", 1, 1]]),
+  nso9_mm_q16: M.sublime([["Iodine", "#6A3F8A", 1], ["Common salt", "#FFFFFF", 0], ["Wax", "#F7E7A6", 0], ["Sand", SAND, 0]]),
+  nso9_mm_q17: M.tyndall([["Soil in water", "#A9784A", 1, 1], ["Blood", "#9B1B30", 1], ["Dirt in water", "#8A7A5A", 1, 1], ["Saline water", "#DDF1F8", 0]]),
+  nso9_mm_q18: D.tubes([["Soft drink gas into lime water", ["#EAF4FA", "#EAF4FA", "#F1F1EC"]], ["Air into lime water", ["#EAF4FA", "#EAF4FA"]]], "Bubble the gas from a soft drink through lime water, and plain air through another tube. Compare them.", "Bubble the gases"),
+  nso9_mm_q25: M.hammer([["Gold", "#E8C24A", 1], ["Silver", "#D5DCE2", 0.75], ["Aluminium", "#C4CCD3", 0.55], ["Copper", COPPER, 0.65]]),
+
+  nso9_cl_q02: M.scope(),
+  nso9_cl_q11: M.engulf(),
+  nso9_cl_q12: D.osmosis(),
+  nso9_cl_q16: D.tubes([["Protein", ["#F3E9C9", "#C9A86A"]], ["Oil", ["#F2D78A", "#C9A86A"]], ["Starch", ["#F3E9C9", "#17205C"]], ["Sucrose", ["#FBFAF3", "#C9A86A"]]], "Add a few drops of iodine to each one. Which turns blue-black?"),
+  nso9_cl_q20: D.cells([["", 0.03, 0.24, "#F3E9B8", "#8A9A3B", "nucleus"]], "Focus on the onion peel. Look at the edges, the gaps between cells and the nuclei."),
+  nso9_ts_q04: D.tank([["Water plant stem, full of air spaces", "#7CB342", 0.5], ["Land plant stem", "#8A6A3A", 1.15]], "Drop a piece of each stem into the pond water. Which one stays up?"),
+  nso9_ts_q08: M.flow(),
 };
