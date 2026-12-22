@@ -1,7 +1,7 @@
 "use client";
 
 import { setViewer } from "@/lib/auth/viewer";
-import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from "react";
+import React, { createContext, useContext, useState, useEffect, useLayoutEffect, useMemo, useCallback } from "react";
 import {
   UserRole,
   Permission,
@@ -50,22 +50,23 @@ export interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  // Synchronously initialize with cached session if present in browser
-  const [account, setAccount] = useState<UserProfile | null>(() => {
-    const cached = authService.getCachedSession?.();
-    return cached?.profile ?? null;
-  });
-  const [activeRole, setActiveRole] = useState<UserRole>(() => {
-    const cached = authService.getCachedSession?.();
-    return cached?.activeRole ?? cached?.profile?.role ?? "STUDENT";
-  });
+  // Start exactly as the static HTML did (no session) so hydration matches, then pick up
+  // the cached session in a layout effect, before the first paint.
+  const [account, setAccount] = useState<UserProfile | null>(null);
+  const [activeRole, setActiveRole] = useState<UserRole>("STUDENT");
   // Set during render, not in an effect: child screens start loading data before the
   // provider's effects run, and their queries must already be scoped to this account.
   setViewer(account);
 
-  const [isReady, setIsReady] = useState(() => {
-    return authService.getCachedSession?.() !== null && authService.getCachedSession?.() !== undefined;
-  });
+  const [isReady, setIsReady] = useState(false);
+
+  useLayoutEffect(() => {
+    const cached = authService.getCachedSession?.();
+    if (!cached) return;
+    setAccount(cached.profile);
+    setActiveRole(cached.activeRole ?? cached.profile.role);
+    setIsReady(true);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;

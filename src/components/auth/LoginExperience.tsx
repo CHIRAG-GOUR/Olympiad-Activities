@@ -84,6 +84,11 @@ export function LoginExperience() {
   const [focused, setFocused] = useState(false);
   const engaged = hovered || focused;
 
+  // Fetch the student dashboard's code while the student types, so "Start" lands at once.
+  useEffect(() => {
+    router.prefetch(destinationFor("STUDENT"));
+  }, [router]);
+
   useEffect(() => {
     if (isReady && isAuthenticated) router.replace(destinationFor(sessionRole));
   }, [isReady, isAuthenticated, sessionRole, router]);

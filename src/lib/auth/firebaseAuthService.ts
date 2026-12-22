@@ -267,7 +267,7 @@ export class FirebaseAuthService implements AuthService {
       await setPersistence(auth, browserLocalPersistence);
       const user = (await signInWithCustomToken(auth, token)).user;
       const profile = await this.profileFor(user);
-      await this.touchUserDoc(profile);
+      void this.touchUserDoc(profile); // last-login stamp only; don't make the student wait for it
       this.startSession(profile, "STUDENT");
       return { ok: true, profile, activeRole: "STUDENT" };
     } catch (err) {
