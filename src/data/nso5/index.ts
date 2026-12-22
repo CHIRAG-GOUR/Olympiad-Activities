@@ -4,10 +4,11 @@ import type { OptId } from "@/components/activities/nso-play/types";
 import { build, items, picItems, picOpts, statements } from "@/data/nso2";
 
 /**
- * SOF National Science Olympiad (NSO) · Class 5 — two papers from the school's NSO pack.
+ * SOF National Science Olympiad (NSO) · Class 5 — three papers from the school's NSO pack.
  *
  *   1. NSO Practice – Class 5: Animals                 20 questions (Q16–20 Achievers)
  *   2. NSO Practice – Class 5: Reproduction in Plants  11 questions
+ *   3. NSO Practice – Class 5: Logical Reasoning      5 questions (worked out; the sheet has no key)
  *
  * Wording and options are the printed ones. Neither came with a key; every answer below was
  * worked out from the question. The Reproduction worksheet printed Q4 twice (as Q4 and Q12),
@@ -334,6 +335,57 @@ const reproduction = build({
   ],
 });
 
-export const NSO5_PAPERS = [animals, reproduction];
+/* ───────────────────────── 3 · Logical Reasoning ───────────────────────── */
+
+const LR = "Logical Reasoning";
+const reasoning = build({
+  key: "lr",
+  grade: 5,
+  examId: "nso-class5-reasoning",
+  code: "NSO-G5-REASONING",
+  title: "NSO Practice – Class 5: Logical Reasoning",
+  subtitle: "National Science Olympiad • Practice Paper",
+  description: "Five NSO Logical Reasoning puzzles: symbols in a row, a calendar, words from letters, a mirror image and a hidden figure.",
+  minutesPerQuestion: 3,
+  questions: [
+    {
+      n: 1, part: LR, topic: "Alphanumeric series",
+      text: "If all the symbols are removed from the given arrangement, then how many elements will be left?\nS # A 1 P @ R ! 4 T U $ K O 5 © L N * H 8",
+      options: ["16", "14", "15", "18"], key: "C",
+      act: { type: "reason", game: "symbols", title: "Knock out the symbols", task: "Knock every symbol off the shelves, then count what is left." },
+      hint: "Letters and numbers stay. Count the symbols first.",
+    },
+    {
+      n: 2, part: LR, topic: "Calendar",
+      text: "Neha took leave only from 5th March to 21st March 20XX from her office. If every Sunday and second Saturday is a holiday, then for how many days was she present in her office in March 20XX? (1st March 20XX is a Tuesday.)",
+      options: ["13", "12", "15", "14"], key: "A",
+      act: { type: "reason", game: "calendar", title: "Neha's March", task: "Mark the leave days and the days the office is closed." },
+      hint: "Count only the days she was not on leave, and leave out the Sundays and the second Saturday.",
+    },
+    {
+      n: 3, part: LR, topic: "Word formation",
+      text: "Find the word that CANNOT be formed from the letters of the given word.\nCHOCOLATE",
+      options: ["CATCH", "CLOTH", "CHEAT", "CLASH"], key: "D",
+      act: { type: "reason", game: "letters", title: "Words from CHOCOLATE", task: "Spell each option with the letter blocks." },
+      hint: "Check every letter of each option against CHOCOLATE.",
+    },
+    {
+      n: 4, part: LR, topic: "Mirror images", media: "nso5/lr4",
+      text: "Select the correct mirror image of the given figure.",
+      options: picOpts("nso5/lr4", ["Figure A", "Figure B", "Figure C", "Figure D"]), key: "D",
+      act: { type: "reason", game: "mirror", title: "A copy you can flip", task: "Flip a copy of the figure and compare it with the options." },
+      hint: "A mirror at the side swaps left and right, but not top and bottom.",
+    },
+    {
+      n: 5, part: LR, topic: "Embedded figures", media: "nso5/lr5",
+      text: "Which of the following figures is not exactly embedded in the given figure as one of its parts?",
+      options: picOpts("nso5/lr5", ["Figure A", "Figure B", "Figure C", "Figure D"]), key: "C",
+      act: { type: "reason", game: "embed", title: "Colour the lines", task: "Colour the lines that make each option's shape." },
+      hint: "Look for two lines that cross each other inside the triangle.",
+    },
+  ],
+});
+
+export const NSO5_PAPERS = [animals, reproduction, reasoning];
 export const NSO5_QUESTIONS: Question[] = NSO5_PAPERS.flatMap((p) => p.questions);
 export const NSO5_EXAMS: Exam[] = NSO5_PAPERS.map((p) => p.exam);

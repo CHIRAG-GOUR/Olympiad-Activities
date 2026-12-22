@@ -66,8 +66,8 @@ const WORK: Record<string, () => string | undefined> = {
   [R(11)]: () => deriveSlots(cfg(R(11)), { fill: { co: "Water", ma: "Wind", lo: "Water", xa: "Animals" } }).optionId,
 };
 
-test("two Class 5 papers in the exam bank", () => {
-  assert.deepEqual(NSO5_EXAMS.map((e) => e.questionIds.length), [20, 11]);
+test("three Class 5 papers in the exam bank", () => {
+  assert.deepEqual(NSO5_EXAMS.map((e) => e.questionIds.length), [20, 11, 5]);
   for (const e of NSO5_EXAMS) {
     assert.equal(e.grade, 5);
     assert.ok(SEED_EXAMS.some((x) => x.id === e.id));

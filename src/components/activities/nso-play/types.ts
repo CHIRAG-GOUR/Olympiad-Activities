@@ -175,6 +175,12 @@ export interface VennCfg extends Base {
   target?: string;
 }
 
+/** A Logical Reasoning puzzle; `game` names the toy. */
+export interface ReasonCfg extends Base {
+  type: "reason";
+  game: "symbols" | "calendar" | "letters" | "mirror" | "embed";
+}
+
 export type NsoActivity =
   | SortCfg
   | JudgeCfg
@@ -189,6 +195,7 @@ export type NsoActivity =
   | PartPickCfg
   | WebCfg
   | EffectCfg
-  | VennCfg;
+  | VennCfg
+  | ReasonCfg;
 
 export const OPTS: OptId[] = ["A", "B", "C", "D"];

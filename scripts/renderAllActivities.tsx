@@ -118,7 +118,7 @@ const nsoDirect: Paper["direct"] = async (questions) => {
     const [mod, name] = where[q.customConfig?.activityType as string] ?? [];
     const comp = mod ? mods[mod][name] : undefined;
     if (typeof comp === "function") out.set(i + 1, { name: `${mod}.${name}`, comp: comp as Comp });
-    else throw new Error(`${q.id}: no NSO activity for ${q.customConfig?.activityType}`);
+    else if (q.customConfig?.activityType !== "reason") throw new Error(`${q.id}: no NSO activity for ${q.customConfig?.activityType}`);
   });
   return out;
 };

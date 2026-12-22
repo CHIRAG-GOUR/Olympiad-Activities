@@ -15,6 +15,7 @@ import { Piece, Tag, Thing, type Solid } from "../world/things";
 import type { Demo } from "./demos";
 import { EXPERIMENTS } from "./experiments";
 import { FAIR } from "./funfair";
+import { REASON } from "./reasoning";
 import { WORLD, placeOf, type World } from "./places";
 
 /** Builds the station for one question from its own data, inside its paper's world. */
@@ -403,6 +404,7 @@ function specOf(q: Question, w: World): Spec | null {
     case "web": case "effect": return web(w, c);
     case "unscramble": return unscramble(q, c);
     case "lightBox": return lightBox();
+    case "reason": return REASON[c.game](w);
     default: return null;
   }
 }

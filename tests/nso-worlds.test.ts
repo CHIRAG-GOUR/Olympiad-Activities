@@ -9,7 +9,7 @@ import { NSO9_QUESTIONS } from "@/data/nso9";
 import { EXPERIMENTS } from "@/components/activities/nso-play/worlds/experiments";
 import { WORLD } from "@/components/activities/nso-play/worlds/places";
 
-const BUILT = ["sort", "slots", "judge", "clues", "venn", "circle", "web", "effect", "unscramble", "lightBox", "days", "queue", "squares", "wind", "sign", "chop", "grid"];
+const BUILT = ["sort", "slots", "judge", "clues", "venn", "circle", "web", "effect", "unscramble", "lightBox", "days", "queue", "squares", "wind", "sign", "chop", "grid", "reason"];
 const HAND = ["nso2_ex", "nso2_y23", "nso2_st"];
 const all = [...NSO2_QUESTIONS, ...NSO3_QUESTIONS, ...NSO5_QUESTIONS, ...NSO6_QUESTIONS, ...NSO8_QUESTIONS, ...NSO9_QUESTIONS];
 const paper = (id: string) => id.slice(0, id.lastIndexOf("_q"));
