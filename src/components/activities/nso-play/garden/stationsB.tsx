@@ -169,7 +169,7 @@ export const Station13 = station<{ at: Record<string, string>; on: string }>(13,
 const INSIDE: Record<string, Solid[]> = {
   Garlic: [["s", 0, 0.42, 0, 0.9, 0.84, 0.3, "#F1E7DB"], ...[-0.24, 0, 0.24].map((x): Solid => ["s", x, 0.44, 0.1, 0.24, 0.6, 0.2, "#FFFDF6"]), ["b", 0, 0.08, 0.12, 0.34, 0.08, 0.12, "#C9B08A"], ...[-0.12, -0.04, 0.04, 0.12].map((x): Solid => ["c", x, -0.05, 0.1, 0.02, 0.22, 0.02, "#B89C72", 0, 0, x * 3])],
   Ginger: [["s", 0, 0.3, 0, 1.1, 0.52, 0.3, "#C99C5A"], ["s", 0, 0.3, 0.05, 0.98, 0.42, 0.26, "#F3DC8E"], ["s", 0.42, 0.52, 0, 0.3, 0.34, 0.26, "#C99C5A"], ["k", 0.44, 0.74, 0.03, 0.12, 0.22, 0.1, "#9CCB4E"], ["k", -0.36, 0.62, 0.03, 0.12, 0.24, 0.1, "#9CCB4E"], ...[-0.2, 0, 0.2].map((x): Solid => ["b", x, 0.3, 0.18, 0.015, 0.36, 0.01, "#D9BA66"])],
-  "Lady's finger": [["k", -0.3, 0.42, 0, 0.3, 0.84, 0.3, "#5E9E3F"], ["c", 0.28, 0.36, 0.05, 0.62, 0.12, 0.62, "#6BAD4A", 1.4], ["c", 0.28, 0.37, 0.09, 0.52, 0.1, 0.52, "#DCEFB9", 1.4], ...Array.from({ length: 5 }, (_, i): Solid => ["s", 0.28 + Math.cos(i * 1.257) * 0.15, 0.38 + Math.sin(i * 1.257) * 0.15, 0.16, 0.1, 0.1, 0.06, "#FFFFFF"])],
+  "Lady's finger": [["k", -0.15, 0.14, 0.05, 0.3, 0.7, 0.3, "#5E9E3F", 0, 0, -1.5708], ["c", -0.52, 0.14, 0.05, 0.26, 0.08, 0.26, "#3F7A2C", 0, 0, 1.5708], ["c", 0.45, 0.36, 0.05, 0.62, 0.12, 0.62, "#6BAD4A", 1.4], ["c", 0.45, 0.37, 0.09, 0.5, 0.1, 0.5, "#DCEFB9", 1.4], ...Array.from({ length: 5 }, (_, i): Solid => ["s", 0.45 + Math.cos(i * 1.257) * 0.14, 0.38 + Math.sin(i * 1.257) * 0.14, 0.16, 0.1, 0.1, 0.06, "#FFFFFF"])],
   Cabbage: [["s", 0, 0.46, 0, 1, 0.92, 0.3, "#7AB653"], ...[0.86, 0.7, 0.54, 0.38].map((w, i): Solid => ["s", 0, 0.46 - i * 0.03, 0.04 + i * 0.035, w, w * 0.92, 0.28, i % 2 ? "#C9E59E" : "#F1F9DC"]), ["k", 0, 0.2, 0.2, 0.2, 0.4, 0.1, "#FFFFFF"]],
 };
 const Q14 = ["Garlic", "Ginger", "Lady's finger", "Cabbage"];
@@ -192,7 +192,7 @@ export const Station14 = station<{ v: Record<string, 0 | 1>; cut: string[] }>(14
               {open ? <Thing solids={INSIDE[n]} p={[0, 0.2, 0]} r={[-0.15, 0, 0]} scale={1.35} /> : <Thing name={n} p={[0, 0.1, 0]} scale={1.45} />}
               <Glide p={open ? [0.85, 0.16, 0.45] : [0.8, 0.9, 0.2]} r={open ? [0, 0.4, 1.5] : [0, 0, 0.3]}>
                 <Piece d={["b", 0, 0.2, 0, 0.16, 0.5, 0.02, "#DCE4EA"]} />
-                <Piece d={["b", 0, -0.16, 0, 0.1, 0.26, 0.05, "#33270F"]} />
+                <Piece d={["r", 0, -0.16, 0, 0.1, 0.26, 0.06, "#8A5A34"]} />
               </Glide>
             </group>
           );
@@ -476,7 +476,7 @@ export const Station19 = station<{ at: Record<string, string>; push: number }>(1
     return {
       scene: (
         <>
-          <Piece d={["b", -4.5, 0.4, -0.4, 3.4, 0.8, 0.8, "#D9A05F"]} />
+          <Piece d={["b", -4.5, 0.4, -0.55, 3.6, 0.8, 0.6, "#D9A05F"]} />
           {/* The chart, laid out as a path. */}
           {path(["b", -0.4, 0.02, 0.6, 3.4, 0.03, 0.5, "#EBD3A0"])}
           {path(["b", 2.6, 0.02, 0.6, 2.8, 0.03, 0.5, "#EBD3A0"])}
@@ -489,7 +489,7 @@ export const Station19 = station<{ at: Record<string, string>; push: number }>(1
           {([["P", 0.6, 2.35], ["Q", 3, 2.35], ["R", 5, 0.9]] as const).map(([l, x, z]) => (
             <group key={l} position={[x, 0, z]}>
               <Piece d={["c", 0, 0.05, 0, 1.7, 0.1, 1.1, "#B87A45"]} />
-              <Tag text={l} p={[-0.72, 0.3, 0.3]} h={0.4} bg="#A84A08" fg="#FFFFFF" />
+              <Tag text={l} p={[-1.05, 0.3, 0]} h={0.4} bg="#A84A08" fg="#FFFFFF" />
             </group>
           ))}
           <Piece d={["c", -1.7, 0.14, 0.4, 1.8, 0.28, 1.6, "#C9A06A"]} />
@@ -498,18 +498,19 @@ export const Station19 = station<{ at: Record<string, string>; push: number }>(1
         </>
       ),
       carry: {
-        items: Q19.map((n, i) => ({ id: n, name: n, home: (i < 3 ? [-5.6 + i * 1.1, 0.8, -0.4] : [-5.6 + (i - 3) * 1.1, 0.02, 1]) as V3, node: (
+        items: Q19.map((n, i) => ({ id: n, name: n, home: (i < 3 ? [-5.7 + i * 1.2, 0.8, -0.6] : [-5.7 + (i - 3) * 1.2, 0.02, 1]) as V3, node: (
           <group>
-            <Piece d={["k", 0, 0.12, 0, 0.36, 0.3, 0.36, "#C4643A", 3.1416]} />
-            <Plant name={n} p={[0, 0.2, 0]} scale={0.22} stick={n === "Bougainvillea"} />
-            <Tag text={n} p={[0, 0, 0.25]} h={0.2} />
+            <Piece d={["k", 0, 0.16, 0, 0.48, 0.38, 0.48, "#C4643A", 3.1416]} />
+            <Piece d={["c", 0, 0.34, 0, 0.5, 0.06, 0.5, "#B0552F"]} />
+            <Plant name={n} p={[0, 0.34, 0]} scale={0.3} stick={n === "Bougainvillea"} />
+            <Tag text={n} p={[0, 0.04, 0.36]} h={0.22} />
           </group>
         ) })),
         spots: [
           { id: "stand", name: "Test stand", at: [-1.05, 0.3, 1.05], one: true, hit: [2.2, 2, 1.4] },
-          { id: "P", name: "P", at: [0.75, 0.1, 2.3], cols: 3, gap: 0.42, row: [0, 0.3, -0.2], hit: [1.7, 0.9, 1] },
-          { id: "Q", name: "Q", at: [3.15, 0.1, 2.3], cols: 3, gap: 0.42, row: [0, 0.3, -0.2], hit: [1.7, 0.9, 1] },
-          { id: "R", name: "R", at: [5.15, 0.1, 0.85], cols: 3, gap: 0.42, row: [0, 0.3, -0.2], hit: [1.7, 0.9, 1] },
+          { id: "P", name: "P", at: [0.75, 0.1, 2.3], cols: 3, gap: 0.55, row: [0, 0.3, -0.25], hit: [1.7, 0.9, 1] },
+          { id: "Q", name: "Q", at: [3.15, 0.1, 2.3], cols: 3, gap: 0.55, row: [0, 0.3, -0.25], hit: [1.7, 0.9, 1] },
+          { id: "R", name: "R", at: [5.15, 0.1, 0.85], cols: 3, gap: 0.55, row: [0, 0.3, -0.25], hit: [1.7, 0.9, 1] },
         ],
         at: world.at,
         onPlace: (at) => patch({ at }),

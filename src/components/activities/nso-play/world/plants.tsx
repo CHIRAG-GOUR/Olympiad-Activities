@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import { approach, type V3 } from "./parts";
+import { Tree3D, treeShape } from "./tree";
 
 /**
  * Real plants by name. Each grows, sways and gives way to a push as its own kind of stem does, so a
@@ -138,6 +139,29 @@ function Stalk({ n, len, r, c, lean, at }: { n: number; len: number; r: number; 
         {at?.(n)}
         {n > 1 && <Stalk n={n - 1} len={len} r={r * 0.85} c={c} lean={lean} at={at} />}
       </group>
+    </group>
+  );
+}
+
+/** A broad tree that leans as one piece from its foot, with fruit or flowers hanging on the front of the crown. */
+function TreeBody({ name, sp, lean }: { name: string; sp: Species; lean: React.RefObject<number> }) {
+  const ref = useRef<THREE.Group>(null);
+  useFrame(() => {
+    if (ref.current) ref.current.rotation.z = -(lean.current ?? 0) * 2;
+  });
+  const { h } = sp;
+  const acacia = name === "Acacia";
+  const shape = useMemo(() => treeShape(h, { flat: acacia ? 0.55 : 1, wide: acacia ? 1.3 : 0.85, seed: name.length }), [h, name, acacia]);
+  const at = (j: number): V3 => {
+    const q = shape.hang[j % shape.hang.length];
+    const k = Math.floor(j / shape.hang.length);
+    return [q[0] + k * 0.1 * h, q[1] + k * 0.09 * h, q[2] - k * 0.04 * h];
+  };
+  return (
+    <group ref={ref}>
+      <Tree3D h={h} leaf={sp.leaf} shape={shape} />
+      {[sp.fruit, sp.flower].map((b, w) => b && Array.from({ length: b.n ?? 5 }, (_, j) => <Fruit key={`${w}${j}`} bit={b} p={at(j * 2 + w)} />))}
+      {sp.props && [-0.3, -0.17, 0.16, 0.28].map((x) => <Rod key={x} h={h * 0.5} r={0.025} c="#8A6A48" p={[x * h, 0, 0.1 * h]} />)}
     </group>
   );
 }
@@ -277,32 +301,7 @@ export function Plant({
       />
     );
   } else if (sp.form === "tree") {
-    const crown: [number, number, number, number][] = [[0, 0.3, 0, 0.5], [0.42, 0.1, 0.1, 0.36], [-0.42, 0.12, 0, 0.38], [0.12, 0.05, 0.34, 0.34], [-0.1, 0.55, -0.05, 0.36]];
-    const flat = name === "Acacia" ? 0.5 : 1;
-    body = (
-      <Stalk
-        n={2}
-        len={h * 0.3}
-        r={0.13}
-        c="#8A5A34"
-        lean={lean}
-        at={(i) =>
-          i === 1 && (
-            <>
-              {crown.map(([x, y, z, r], k) => (
-                <Blob key={k} p={[x * h * 0.4, y * h * 0.4 * flat, z * h * 0.4]} s={[r * h * 0.44, r * h * 0.4 * flat, r * h * 0.44]} c={leaf} />
-              ))}
-              {[fruit, flower].map((b, w) => b && Array.from({ length: b.n ?? 5 }, (_, j) => {
-                const a = -0.5 + (j / (b.n ?? 5)) * 4.1;
-                const q: V3 = [Math.cos(a) * h * 0.3, h * (0.02 + 0.2 * rnd(j, 4)), Math.abs(Math.sin(a)) * h * 0.2 + h * 0.08];
-                return <Fruit key={`${w}${j}`} bit={b} p={q} />;
-              }))}
-              {sp.props && [-0.55, -0.32, 0.3, 0.52].map((x) => <Rod key={x} h={h * 0.62} r={0.025} c="#8A6A48" p={[x * h * 0.55, -h * 0.6, 0.12]} />)}
-            </>
-          )
-        }
-      />
-    );
+    body = <TreeBody name={name} sp={sp} lean={lean} />;
   } else if (sp.form === "pine") {
     body = (
       <Stalk n={2} len={h * 0.22} r={0.11} c="#7A4E2B" lean={lean} at={(i) => i === 1 && [0, 1, 2, 3].map((k) => (

@@ -7,6 +7,7 @@ import { Meter, Push } from "../world/Frame";
 import { Glide, Live } from "../world/make";
 import { Halo, press, type V3 } from "../world/parts";
 import { Plant, isWoody } from "../world/plants";
+import { Clump, Limb, Tree3D, shadesOf } from "../world/tree";
 import { Basket, Piece, Tag, Thing, ring, type Solid } from "../world/things";
 import { Bed, FOUR, TOP, station } from "./Garden";
 
@@ -15,8 +16,32 @@ const seedDays = { end: 1, rate: 0.28, start: "Let them grow", label: (t: number
 
 /* ── 1: name tags for a tree ──────────────────────────────────── */
 
-const PARTS1: V3[] = [[-1.35, 0.75, 1.1], [0.15, 0.55, 1.4], [2.5, 2.4, 0.7], [3.6, 1.5, 0.6]];
+const PARTS1: V3[] = [[-1.05, 0.95, 0.62], [1.55, 0.44, 1.78], [0.45, 1.33, 0.42], [2.95, 1.42, 0.6]];
+const CARDS1: V3[] = [[-1.05, 0.5, 0.85], [0.45, 0.32, 1.7], [0.45, 0.9, 0.62], [2.95, 0.98, 0.8]];
 const FEEL = ["", "1 is rough and hard, like armour", "2 is smooth, pale wood with rings", "3 bends a little and carries the leaves", "4 is tiny and opens into new leaves"];
+const BARK = "#6E4626";
+
+/** A sawn log lying on the grass, its cut end turned to us so the rings show. */
+function Log({ p }: { p: V3 }) {
+  return (
+    <group position={p}>
+      <mesh rotation={[Math.PI / 2, 0, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[0.44, 0.46, 1.25, 14]} />
+        <meshStandardMaterial color={BARK} roughness={0.95} flatShading />
+      </mesh>
+      <mesh position={[0, 0, 0.627]}>
+        <circleGeometry args={[0.4, 32]} />
+        <meshStandardMaterial color="#EAC48E" roughness={0.7} />
+      </mesh>
+      {[0.07, 0.15, 0.23, 0.31, 0.37].map((r) => (
+        <mesh key={r} position={[0, 0, 0.629]}>
+          <ringGeometry args={[r, r + 0.013, 40]} />
+          <meshStandardMaterial color="#C4904F" roughness={0.7} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
 
 export const Station1 = station<{ at: Record<string, string>; feel: number }>(1, {
   title: "Dress the tree",
@@ -27,25 +52,26 @@ export const Station1 = station<{ at: Record<string, string>; feel: number }>(1,
     readout: world.feel ? <Meter label="" value={FEEL[world.feel]} /> : null,
     scene: (
       <group position={[0, 0, 0]}>
-        {/* A thick trunk, sawn across so the inside shows. */}
-        <Live move={(g, t) => { g.position.x = world.feel === 1 ? Math.sin(t * 40) * 0.008 : 0; }}>
-          <Piece d={["c", -0.6, 1.1, 0, 2, 2.2, 2, "#7A4E2B"]} />
-          {ring(16, 1, (x, z) => ["b", x - 0.6, 1.1, z, 0.16, 2.2, 0.16, "#64401F", 0, 0.6, 0]).map((d, i) => <Piece key={i} d={d} />)}
-          <Piece d={["b", 0.1, 0.62, 0.95, 1.05, 0.9, 0.5, "#E8C08A", 0, 0.5, 0]} />
-          {[0.4, 0.62, 0.84].map((y) => <Piece key={y} d={["b", 0.22, y, 1.18, 0.86, 0.03, 0.06, "#C9955A", 0, 0.5, 0]} />)}
-        </Live>
-        <Live move={(g, t) => { g.rotation.z = world.feel === 3 ? Math.sin(t * 5) * 0.06 : 0; }} p={[0.2, 1.9, 0]}>
-          <Piece d={["c", 1.35, 0.3, 0, 0.24, 2.9, 0.24, "#7A4E2B", 0, 0, -1.35]} />
-          {[1.5, 2, 2.6].map((x, i) => <Piece key={x} d={["s", x, 0.75 - i * 0.05, 0, 0.8, 0.55, 0.7, "#8DBB4F"]} />)}
-          <Piece d={["c", 3.05, 0.2, 0.2, 0.08, 0.9, 0.08, "#8A5A34", 0, 0, 0.5]} />
-          <Glide p={[3.3, -0.24, 0.3]} s={world.feel === 4 ? 0.1 : 1}>
-            <Piece d={["s", 0, 0, 0, 0.2, 0.32, 0.2, "#C9D86A"]} />
+        <group position={[-1.05, 0, 0]}>
+          <Live move={(g, t) => { g.position.x = world.feel === 1 ? Math.sin(t * 40) * 0.008 : 0; }}>
+            <Tree3D h={3.45} girth={1.9} wide={1} seed={3} leaf="#5FA544" bark={BARK} />
+          </Live>
+        </group>
+        <Log p={[1.55, 0.44, 1.15]} />
+        {/* A low side branch: it bends when touched, and its bud opens into leaves. */}
+        <Live move={(g, t) => { g.rotation.z = world.feel === 3 ? Math.sin(t * 5) * 0.05 : 0; }} p={[-0.8, 1.05, 0.1]}>
+          <Limb a={[0, 0, 0]} b={[3.1, 0.62, 0.2]} r0={0.13} r1={0.045} c={BARK} />
+          <Limb a={[2.85, 0.58, 0.2]} b={[3.42, 0.3, 0.38]} r0={0.04} r1={0.022} c={BARK} />
+          {([[1.85, 0.86, 0.1, 0.3, 0], [2.45, 0.94, 0.2, 0.33, 2], [3.02, 0.84, 0.18, 0.26, 1], [2.2, 0.66, 0.3, 0.2, 1]] as const).map(([x, y, z, r, k]) => (
+            <Clump key={x} p={[x, y, z]} s={r} c={shadesOf("#5FA544")[k]} />
+          ))}
+          <Glide p={[3.45, 0.27, 0.4]} s={world.feel === 4 ? 0.1 : 1}>
+            <Piece d={["s", 0, 0, 0, 0.16, 0.26, 0.16, "#B9CF5A", 0, 0, -0.9]} />
           </Glide>
-          <Glide p={[3.3, -0.3, 0.3]} s={world.feel === 4 ? 1 : 0.01}>
-            {[-0.8, 0, 0.8].map((a) => <Piece key={a} d={["s", a * 0.28, -0.05, 0, 0.16, 0.5, 0.05, "#9CCB4E", 0, 0, -a]} />)}
+          <Glide p={[3.45, 0.27, 0.4]} s={world.feel === 4 ? 1 : 0.01}>
+            {[-0.8, 0, 0.8].map((a) => <Piece key={a} d={["s", a * 0.2, 0.06, 0, 0.14, 0.4, 0.05, "#8CC34E", 0, 0, -a]} />)}
           </Glide>
         </Live>
-        <Piece d={["s", -0.6, 2.5, -0.4, 3, 1.5, 2, "#7BAF55"]} />
         {PARTS1.map((p, i) => (
           <group key={i} position={p} {...press(() => patch({ feel: i + 1 }), ro)}>
             <Piece d={["s", 0, 0, 0.1, 0.36, 0.36, 0.12, "#FFFFFF"]} />
@@ -56,7 +82,7 @@ export const Station1 = station<{ at: Record<string, string>; feel: number }>(1,
     ),
     carry: {
       items: ["Bark", "Spine", "Branch", "Bud"].map((w, i) => ({ id: w, name: w, home: [-4.6 + (i % 2) * 1.3, 0.55 + Math.floor(i / 2) * 0.55, 1.4], node: <Tag text={w} p={[0, 0, 0]} h={0.42} bg="#FFE08A" /> })),
-      spots: PARTS1.map((p, i) => ({ id: `n${i + 1}`, name: `Part ${i + 1}`, at: [p[0], p[1] - 0.42, p[2] + 0.2], one: true, hit: [0.9, 0.9, 0.5] })),
+      spots: CARDS1.map((at, i) => ({ id: `n${i + 1}`, name: `Part ${i + 1}`, at, one: true, hit: [0.9, 0.9, 0.5] })),
       at: world.at,
       onPlace: (at) => patch({ at }),
     },
