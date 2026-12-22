@@ -5,6 +5,7 @@ import { MotionConfig, motion } from "framer-motion";
 import { RotateCcw, Undo2 } from "lucide-react";
 import { Stage3D } from "../../kit/Stage3D";
 import type { Nso } from "../Shell";
+import { useQuestionText } from "../../QuestionText";
 
 /**
  * The frame for NSO worlds: the scene fills it edge to edge, and every paper passes its own
@@ -64,18 +65,28 @@ export function WorldFrame<W>({
   children?: React.ReactNode;
 }) {
   const { readOnly } = play;
+  const asked = useQuestionText();
   const round = "h-11 w-11 rounded-full border grid place-items-center transition-opacity disabled:opacity-35 disabled:cursor-not-allowed";
   return (
     <Theme.Provider value={theme}>
       <MotionConfig reducedMotion="user">
-        <section aria-label={title} className="overflow-hidden rounded-[24px] border font-sans" style={{ background: theme.bg, color: theme.ink, borderColor: theme.line }}>
+        <section aria-label={asked?.text || title} className="overflow-hidden rounded-[24px] border font-sans" style={{ background: theme.bg, color: theme.ink, borderColor: theme.line }}>
           <header className="px-4 pb-3 pt-3.5 sm:px-6">
             <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
-              <p className="text-[13px] font-semibold" style={{ color: theme.accent }}>
-                {theme.place}, station {station}
-              </p>
-              <h3 className="font-display text-[22px] font-extrabold leading-tight sm:text-[24px]">{title}</h3>
+              {asked ? (
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+                  <h3 className="min-w-0 flex-1 whitespace-pre-line font-display text-[20px] font-extrabold leading-snug sm:text-[23px]">{asked.text}</h3>
+                  {asked.pic && <Figure pic={asked.pic} line={theme.line} />}
+                </div>
+              ) : (
+                <>
+                  <p className="text-[13px] font-semibold" style={{ color: theme.accent }}>
+                    {theme.place}, station {station}
+                  </p>
+                  <h3 className="font-display text-[22px] font-extrabold leading-tight sm:text-[24px]">{title}</h3>
+                </>
+              )}
             </div>
             <div className="flex shrink-0 gap-2">
               <button type="button" onClick={play.undo} disabled={readOnly || !play.canUndo} aria-label="Undo" title="Undo" className={round} style={{ borderColor: theme.line }}>
@@ -86,7 +97,8 @@ export function WorldFrame<W>({
               </button>
             </div>
             </div>
-            <p className="mt-0.5 text-[16px] leading-snug" style={{ color: theme.muted }}>
+            <p className={asked ? "mt-2 rounded-xl px-3 py-2 text-[15px] font-medium leading-snug" : "mt-0.5 text-[16px] leading-snug"} style={asked ? { background: theme.panel, color: theme.muted } : { color: theme.muted }}>
+              {asked && <span className="font-bold" style={{ color: theme.accent }}>Try it: </span>}
               {goal}
             </p>
           </header>
@@ -108,6 +120,17 @@ export function WorldFrame<W>({
         </section>
       </MotionConfig>
     </Theme.Provider>
+  );
+}
+
+/** The question's printed figure, kept beside the question so both are read together. */
+function Figure({ pic, line }: { pic: { url: string; caption?: string }; line: string }) {
+  return (
+    <figure className="shrink-0 self-start rounded-xl border bg-white p-1.5" style={{ borderColor: line }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={pic.url} alt={pic.caption || "Figure for the question"} className="max-h-36 max-w-[240px] rounded-lg object-contain" />
+      {pic.caption && <figcaption className="mt-1 text-center text-[12px] font-medium">{pic.caption}</figcaption>}
+    </figure>
   );
 }
 

@@ -7,6 +7,7 @@ import type { Question } from "@/types/question";
 import type { ActivityComponentProps } from "../kit/types";
 import { usePlay, type Derived } from "../imo6a-play/engine";
 import type { NsoActivity } from "./types";
+import { useQuestionText } from "../QuestionText";
 
 /**
  * Workbench shared by every NSO activity, laid out to the owner's design standard:
@@ -108,6 +109,7 @@ export function Workbench<W>({
   children: React.ReactNode;
 }) {
   const { readOnly } = play;
+  const asked = useQuestionText();
 
   return (
     <MotionConfig reducedMotion="user">
@@ -115,7 +117,7 @@ export function Workbench<W>({
         <section
           className="bg-white rounded-[20px] border text-[#182338] font-sans overflow-hidden"
           style={{ borderColor: C.line }}
-          aria-label={title}
+          aria-label={asked?.text || title}
         >
           <div className="px-5 sm:px-7 py-2 border-b flex items-center gap-2 text-[11px] font-black tracking-[0.08em] uppercase" style={{ borderColor: C.line, background: C.blueSoft, color: "#1C5190" }}>
             <span className="w-2 h-2 rounded-full" style={{ background: C.blue }} />
@@ -134,8 +136,8 @@ export function Workbench<W>({
                 <FlaskConical className="w-5 h-5" />
               </motion.span>
               <div className="min-w-0 space-y-0.5">
-                <h3 className="font-display font-bold text-xl sm:text-[22px] leading-tight flex flex-wrap items-center gap-2">
-                  {title}
+                <h3 className="font-display font-bold text-xl sm:text-[22px] leading-tight flex flex-wrap items-center gap-2 whitespace-pre-line">
+                  {asked?.text || title}
                   {three && (
                     <span className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-black text-white" style={{ background: C.blue }}>
                       <Box className="w-3 h-3" /> 3D
@@ -143,8 +145,13 @@ export function Workbench<W>({
                   )}
                 </h3>
                 <p className="text-[15px] leading-snug" style={{ color: C.muted }}>
+                  {asked && <span className="font-bold" style={{ color: C.blue }}>Try it: </span>}
                   {task}
                 </p>
+                {asked?.pic && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={asked.pic.url} alt={asked.pic.caption || "Figure for the question"} className="mt-2 max-h-36 max-w-[240px] rounded-lg border object-contain bg-white p-1" style={{ borderColor: C.line }} />
+                )}
               </div>
             </div>
             {status && (

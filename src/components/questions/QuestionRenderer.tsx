@@ -3,6 +3,7 @@
 import React, { useState, useMemo } from "react";
 import { Question } from "@/types/question";
 import { getQuestionActivity } from "@/components/activities/ActivityRegistry";
+import { QuestionText } from "@/components/activities/QuestionText";
 import { ActivityErrorBoundary } from "@/components/activities/ActivityErrorBoundary";
 import { Lightbulb, Gamepad2, FileText } from "lucide-react";
 import { MultipleChoiceQuestion } from "./MultipleChoiceQuestion";
@@ -68,6 +69,8 @@ export function QuestionRenderer({
 
   // NSO papers: the figure sits beside the text on wide screens, so the activity starts higher.
   const figureBeside = question.id.startsWith("nso");
+  // NSO activities show the question as their own heading, so the eye lands on it first.
+  const inActivity = figureBeside && !!BespokeActivityComponent && activeView === "activity";
 
   // Question numbering display
   const qNum = questionNumber ?? question.customConfig?.questionNumber ?? 1;
@@ -275,12 +278,14 @@ export function QuestionRenderer({
 
       {/* 2. Exact Question Prompt */}
       <div className={figureBeside ? "space-y-2 lg:flex lg:items-start lg:justify-between lg:gap-6 lg:space-y-0" : "space-y-2"}>
-        <h2 className="text-base sm:text-lg lg:text-[19px] font-extrabold text-[#182338] leading-snug tracking-tight whitespace-pre-line">
-          {question.questionText}
-        </h2>
+        {!inActivity && (
+          <h2 className="text-base sm:text-lg lg:text-[19px] font-extrabold text-[#182338] leading-snug tracking-tight whitespace-pre-line">
+            {question.questionText}
+          </h2>
+        )}
 
-        {/* Optional Question Diagram or Media */}
-        {question.media?.url && (
+        {/* Optional Question Diagram or Media (an NSO activity shows it beside the question instead) */}
+        {question.media?.url && !inActivity && (
           <div className={`my-2 p-2 bg-slate-50 border border-slate-200 rounded-xl inline-block max-w-full ${figureBeside ? "lg:my-0 lg:max-w-[50%] lg:shrink-0" : ""}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -372,6 +377,7 @@ export function QuestionRenderer({
               fallback={
                 activityOnly ? (
                   <div className="p-4 bg-amber-50 border-2 border-amber-200 rounded-xl text-sm text-amber-900 space-y-2">
+                    {inActivity && <p className="text-base font-extrabold text-[#182338] leading-snug whitespace-pre-line">{question.questionText}</p>}
                     <p className="font-bold">This investigation stopped unexpectedly. Your saved work is safe.</p>
                     <button
                       type="button"
@@ -383,6 +389,11 @@ export function QuestionRenderer({
                   </div>
                 ) : (
                   <div className="space-y-3">
+                    {inActivity && (
+                      <h2 className="text-base sm:text-lg lg:text-[19px] font-extrabold text-[#182338] leading-snug tracking-tight whitespace-pre-line">
+                        {question.questionText}
+                      </h2>
+                    )}
                     <div className="p-3.5 bg-amber-50 border-2 border-amber-200 rounded-xl text-xs text-amber-900 flex flex-wrap items-center justify-between gap-2">
                       <span className="font-bold">
                         Interactive simulation switched to standard question view for stability.
@@ -400,14 +411,16 @@ export function QuestionRenderer({
                 )
               }
             >
-              <BespokeActivityComponent
-                questionId={question.id || question.questionId}
-                question={question}
-                value={value}
-                activityState={activityState}
-                onChange={onChange}
-                readOnly={readOnly}
-              />
+              <QuestionText.Provider value={inActivity ? { text: question.questionText, pic: question.media?.url ? { url: question.media.url, caption: question.media.caption } : undefined } : null}>
+                <BespokeActivityComponent
+                  questionId={question.id || question.questionId}
+                  question={question}
+                  value={value}
+                  activityState={activityState}
+                  onChange={onChange}
+                  readOnly={readOnly}
+                />
+              </QuestionText.Provider>
             </ActivityErrorBoundary>
 
             {/* Original Options available directly below the activity */}
