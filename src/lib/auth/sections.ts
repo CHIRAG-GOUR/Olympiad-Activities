@@ -19,6 +19,7 @@ export type SectionId =
   | "liveMonitor"
   | "results"
   | "analytics"
+  | "usage"
   | "imports"
   | "settings"
   | "notebook";
@@ -166,6 +167,15 @@ export const SECTIONS: AppSection[] = [
     category: "MONITORING",
     permission: "analytics:system",
     segment: "analytics",
+    groups: ["SUPER_ADMIN"],
+    inNav: true,
+  },
+  {
+    id: "usage",
+    label: "Daily Usage",
+    category: "MONITORING",
+    permission: "analytics:system",
+    segment: "usage",
     groups: ["SUPER_ADMIN"],
     inNav: true,
   },

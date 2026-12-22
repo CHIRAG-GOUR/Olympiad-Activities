@@ -29,6 +29,7 @@ import {
   Upload,
   BookOpenCheck,
   BookOpen,
+  CalendarCheck,
   type LucideIcon,
 } from "lucide-react";
 
@@ -51,6 +52,7 @@ const SECTION_ICON: Record<SectionId, LucideIcon> = {
   liveMonitor: RadioTower,
   results: Trophy,
   analytics: LineChart,
+  usage: CalendarCheck,
   imports: Upload,
   settings: Settings,
   notebook: BookOpenCheck,

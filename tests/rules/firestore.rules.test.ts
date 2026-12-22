@@ -5,7 +5,7 @@
 import { test, before, after, beforeEach } from "node:test";
 import { readFileSync } from "node:fs";
 import { initializeTestEnvironment, assertFails, assertSucceeds, type RulesTestEnvironment } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs } from "firebase/firestore";
+import { doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, increment } from "firebase/firestore";
 
 let env: RulesTestEnvironment;
 
@@ -143,4 +143,24 @@ test("an administrator sees everything", async () => {
   await assertSucceeds(getDoc(doc(db, "attempts/a7")));
   await assertSucceeds(getDoc(doc(db, "exam_access/t7b__p1")));
   await assertSucceeds(getDoc(doc(db, "users/tpend")));
+});
+
+test("only a super admin reads the usage sheet; a student only adds to her own day", async () => {
+  const day = "2026-12-22";
+  const id = `usage/s6a__${day}`;
+  const mine = { uid: "s6a", day, classKey: "6A", opens: 1, activeSeconds: 0, firstSeenAt: "t1", lastSeenAt: "t1" };
+  const s = as(S6A);
+  await assertSucceeds(getDoc(doc(s, id)));
+  await assertSucceeds(setDoc(doc(s, id), mine));
+  await assertSucceeds(updateDoc(doc(s, id), { classKey: "6A", opens: increment(1), activeSeconds: increment(120), lastSeenAt: "t2" }));
+  await assertFails(updateDoc(doc(s, id), { activeSeconds: increment(600) }));
+  await assertFails(updateDoc(doc(s, id), { opens: 0 }));
+  await assertFails(updateDoc(doc(s, id), { firstSeenAt: "t0" }));
+  await assertFails(setDoc(doc(s, `usage/s7b__${day}`), { ...mine, uid: "s7b" }));
+  await assertFails(setDoc(doc(s, "usage/s6a__2026-12-23"), { ...mine, day: "2026-12-23", classKey: "7B" }));
+  await assertFails(getDoc(doc(as(S7B), id)));
+  await assertFails(getDoc(doc(as(T6A), id)));
+  await assertFails(getDocs(collection(as(T6A), "usage")));
+  await assertFails(setDoc(doc(as(T6A), "usage/t6a__2026-12-22"), { ...mine, uid: "t6a" }));
+  await assertSucceeds(getDocs(query(collection(as(ADMIN), "usage"), where("day", "==", day))));
 });

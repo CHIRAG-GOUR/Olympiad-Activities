@@ -3,6 +3,7 @@ import { Inter, Manrope, Caveat } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/context/AuthContext";
 import { SubmissionSyncAgent } from "@/components/sync/SubmissionSyncAgent";
+import { UsageTracker } from "@/components/sync/UsageTracker";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -39,6 +40,7 @@ export default function RootLayout({
       <body className="bg-[#F4F7FB] text-slate-900 min-h-screen">
         <AuthProvider>
           <SubmissionSyncAgent />
+          <UsageTracker />
           {children}
         </AuthProvider>
       </body>
