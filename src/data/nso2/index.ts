@@ -82,19 +82,23 @@ export interface PaperDef {
   description: string;
   minutesPerQuestion: number;
   questions: QDef[];
+  /** Id prefix and subject, for other olympiads built on the NSO engine. Default "nso" and NSO_SUBJECT. */
+  prefix?: string;
+  subject?: Subject;
 }
 
 export function build(p: PaperDef): { questions: Question[]; exam: Exam } {
   const grade = p.grade ?? 2;
+  const pre = p.prefix ?? "nso", sub = p.subject ?? NSO_SUBJECT;
   const questions = p.questions.map((d): Question => {
     const nn = String(d.n).padStart(2, "0");
     return {
-      id: `nso${grade}_${p.key}_q${nn}`,
-      questionId: `NSO${grade}-${p.key.toUpperCase()}-Q${nn}`,
-      subjectId: NSO_SUBJECT.id,
-      subjectName: NSO_SUBJECT.name,
+      id: `${pre}${grade}_${p.key}_q${nn}`,
+      questionId: `${pre.toUpperCase()}${grade}-${p.key.toUpperCase()}-Q${nn}`,
+      subjectId: sub.id,
+      subjectName: sub.name,
       grade,
-      section: d.part === "Logical Reasoning" ? "Logical Reasoning" : d.part.startsWith("Achievers") ? "Achievers Section" : "Science",
+      section: pre !== "nso" ? d.part : d.part === "Logical Reasoning" ? "Logical Reasoning" : d.part.startsWith("Achievers") ? "Achievers Section" : "Science",
       chapter: d.part,
       topic: d.topic,
       difficulty: d.part.startsWith("Achievers") ? "HARD" : "EASY",
@@ -133,7 +137,7 @@ export function build(p: PaperDef): { questions: Question[]; exam: Exam } {
     const qs = questions.filter((_, j) => p.questions[j].part === part);
     const m = qs[0]?.marks ?? 1;
     return {
-      id: `sec_nso${grade}_${p.key}_${i + 1}`,
+      id: `sec_${pre}${grade}_${p.key}_${i + 1}`,
       title: part,
       description: `${qs.length} questions, ${m} ${m === 1 ? "mark" : "marks"} each`,
       questionIds: qs.map((q) => q.id),
@@ -148,8 +152,8 @@ export function build(p: PaperDef): { questions: Question[]; exam: Exam } {
     title: p.title,
     subtitle: p.subtitle,
     description: p.description,
-    subjectId: NSO_SUBJECT.id,
-    subjectName: NSO_SUBJECT.name,
+    subjectId: sub.id,
+    subjectName: sub.name,
     grade,
     academicYear: "2025-26",
     durationMinutes: p.minutesPerQuestion * ids.length,

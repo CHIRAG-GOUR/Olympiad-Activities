@@ -67,8 +67,8 @@ export function QuestionRenderer({
   const requestedView = controlledActiveView !== undefined ? controlledActiveView : internalActiveView;
   const activeView = activityOnly ? "activity" : requestedView;
 
-  // NSO papers: the figure sits beside the text on wide screens, so the activity starts higher.
-  const figureBeside = question.id.startsWith("nso");
+  // NSO-engine papers (NSO, and IGKO igko6_/igko7_): the figure sits beside the text, so the activity starts higher.
+  const figureBeside = /^(nso|igko\d)/.test(question.id);
   // NSO activities show the question as their own heading, so the eye lands on it first.
   const inActivity = figureBeside && !!BespokeActivityComponent && activeView === "activity";
 

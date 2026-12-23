@@ -10,6 +10,8 @@ import { NSO6_QUESTIONS } from "@/data/nso6";
 import { NSO7_QUESTIONS } from "@/data/nso7";
 import { NSO8_QUESTIONS } from "@/data/nso8";
 import { NSO9_QUESTIONS } from "@/data/nso9";
+import { IGKO6_QUESTIONS } from "@/data/igko6";
+import { IGKO7_QUESTIONS } from "@/data/igko7";
 
 /**
  * NSO activity registry. Each question carries its activity in
@@ -58,7 +60,7 @@ const WORLDS: Record<string, ActivityComponentType> = Object.fromEntries([
 const built = (q: Question) => lazyKind(() => import("./worlds/stations").then((m) => m.stationFor(q)));
 
 export const NSO_ACTIVITY_MAP: Record<string, ActivityComponentType> = Object.fromEntries(
-  [...NSO2_QUESTIONS, ...NSO3_QUESTIONS, ...NSO5_QUESTIONS, ...NSO6_QUESTIONS, ...NSO7_QUESTIONS, ...NSO8_QUESTIONS, ...NSO9_QUESTIONS].flatMap((q) => {
+  [...NSO2_QUESTIONS, ...NSO3_QUESTIONS, ...NSO5_QUESTIONS, ...NSO6_QUESTIONS, ...NSO7_QUESTIONS, ...NSO8_QUESTIONS, ...NSO9_QUESTIONS, ...IGKO6_QUESTIONS, ...IGKO7_QUESTIONS].flatMap((q) => {
     const kind = WORLDS[q.id] ?? built(q);
     return [[q.id, kind], [q.questionId, kind]];
   })

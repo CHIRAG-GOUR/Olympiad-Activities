@@ -129,6 +129,54 @@ export const WORLD: Record<string, World> = {
   },
 };
 
+/* ── IGKO papers (ids igko6_… / igko7_…) ── */
+const like = (k: string, place: string, bg: string, accent: string): World => ({ ...WORLD[k], theme: theme(place, bg, accent) });
+const C6 = ["#E4572E", "#2E86AB", "#3A9D5D", "#F2B134", "#8E5EA2", "#D1437F"];
+const mapRoom: Solid[] = [
+  ...room("#E8F1FB", "#3A6EA5"), ["b", 0, 2.9, -5.75, 7, 3, 0.1, "#FFFFFF"], ["b", 0, 2.9, -5.69, 6.6, 2.6, 0.05, "#9FD3EE"],
+  ...([[-2, 3.3, 1.3, 0.9, "#8CC17A"], [-1.4, 2.3, 0.7, 1, "#8CC17A"], [0.6, 3.25, 1.4, 0.8, "#E3C27A"], [0.9, 2.4, 0.7, 0.9, "#E3C27A"], [2.2, 3.1, 1.5, 0.9, "#8CC17A"], [2.6, 2, 0.6, 0.4, "#E3C27A"]] as const).map(([x, y, sx, sy, c]): Solid => ["s", x, y, -5.64, sx, sy, 0.05, c]),
+  ...each([-6.3, 6.3], (x): Solid[] => [["c", x, 0.6, -4.4, 0.5, 1.2, 0.5, "#8A5A34"], ["s", x, 1.75, -4.4, 1.1, 1.1, 1.1, "#6EC1E4"], ["s", x + 0.15, 1.9, -4, 0.5, 0.35, 0.3, "#7FB554"], ["s", x - 0.25, 1.5, -4.05, 0.3, 0.3, 0.2, "#E3C27A"]]),
+];
+const fort: Solid[] = [
+  ["b", 0, 1.3, -6.2, 19, 2.6, 0.8, "#D9A066"], ...Array.from({ length: 19 }, (_, i): Solid => ["b", -9 + i, 2.85, -6.2, 0.5, 0.5, 0.8, "#D9A066"]),
+  ...each([-6.5, 6.5], (x): Solid[] => [["c", x, 1.9, -5.7, 1.7, 3.8, 1.7, "#C98A4E"], ["s", x, 3.85, -5.7, 1.6, 1.1, 1.6, "#F2E2C4"], ["k", x, 4.6, -5.7, 0.12, 0.5, 0.12, "#B8860B"], ["b", x, 2.4, -4.86, 0.4, 0.7, 0.05, "#5B3A22"]]),
+  ["b", 0, 1, -5.78, 1.6, 2, 0.1, "#6B4427"], ["s", 0, 2, -5.78, 1.6, 0.9, 0.1, "#6B4427"],
+];
+const stadium: Solid[] = [
+  ["b", 0, 0.01, -3.2, 30, 0.03, 1.6, "#D9653B"], ...[-3.7, -3.2, -2.7].map((z): Solid => ["b", 0, 0.03, z, 30, 0.02, 0.05, "#FFFFFF"]),
+  ...Array.from({ length: 3 }, (_, i): Solid => ["b", 0, 0.35 + i * 0.5, -4.8 - i * 0.6, 24, 0.5, 0.6, ["#9EC5E8", "#F4B6A0", "#F7D98B"][i]]),
+  ...Array.from({ length: 51 }, (_, i): Solid => ["s", -11 + (i % 17) * 1.35 + (i > 16 ? 0.4 : 0), 0.85 + Math.floor(i / 17) * 0.5, -4.75 - Math.floor(i / 17) * 0.6, 0.32, 0.4, 0.3, C6[(i * 7) % 6]]),
+  ...each([-6.8, 6.8], (x): Solid[] => [["c", x - 0.9, 0.9, -2.2, 0.1, 1.8, 0.1, "#FFFFFF"], ["c", x + 0.9, 0.9, -2.2, 0.1, 1.8, 0.1, "#FFFFFF"], ["c", x, 1.8, -2.2, 0.1, 1.9, 0.1, "#FFFFFF", 0, 0, 1.5708], ["b", x, 0.9, -2.5, 1.8, 1.8, 0.02, "#EEF3F7"]]),
+];
+const courtyard: Solid[] = [
+  ["b", 0, 1.8, -6.8, 15, 3.6, 1, "#F6D7B0"], ["b", 0, 3.7, -6.8, 15.4, 0.22, 1.3, "#C0533A"],
+  ...each([-5.2, -2.6, 2.6, 5.2], (x): Solid[] => [["b", x, 2.3, -6.28, 1.5, 1.1, 0.06, "#FFFFFF"], ["b", x, 2.3, -6.24, 1.3, 0.9, 0.06, "#CDEBFA"]]),
+  ["b", 0, 1, -6.28, 1.3, 2, 0.06, "#8A5A34"], ["c", 0, 3.05, -6.26, 0.75, 0.06, 0.75, "#FFFFFF", 1.5708], ["b", 0, 3.15, -6.2, 0.04, 0.25, 0.03, "#1D2733"],
+  ...each([-5.6, 5.6], (x): Solid[] => [["b", x, 0.48, -3.8, 2.1, 0.12, 0.6, "#B9774A"], ["b", x, 0.8, -4.08, 2.1, 0.5, 0.08, "#B9774A"], ["b", x - 0.85, 0.22, -3.8, 0.1, 0.44, 0.5, "#6E7780"], ["b", x + 0.85, 0.22, -3.8, 0.1, 0.44, 0.5, "#6E7780"]]),
+  ...Array.from({ length: 10 }, (_, i): Solid => ["s", -7.6 + i * 1.7, 0.3, -5.6, 0.6, 0.5, 0.5, C6[i % 6]]),
+];
+const library: Solid[] = [
+  ...room("#FFF1DE", "#B0722E"), ...windows([0], "#FFFFFF"),
+  ...each([-5.2, 5.2], (x): Solid[] => [["b", x, 1.9, -5.6, 3.6, 3.8, 0.6, "#9A6638"], ...Array.from({ length: 24 }, (_, j): Solid => ["b", x - 1.45 + (j % 8) * 0.41, 0.75 + Math.floor(j / 8) * 1.15, -5.28, 0.3, 0.8 - (j % 3) * 0.08, 0.2, C6[(j * 5) % 6]])]),
+];
+const fair: Solid[] = [
+  ["s", 0, 1.6, -7, 2.6, 2.6, 2.6, "#6EC1E4"], ["s", -0.6, 2.2, -5.85, 0.9, 0.7, 0.3, "#7FB554"], ["s", 0.7, 1.3, -5.8, 0.8, 1, 0.3, "#7FB554"], ["c", 0, 0.15, -7, 1.2, 0.3, 1.2, "#3A6EA5"],
+  ...Array.from({ length: 10 }, (_, i): Solid[] => { const x = -7.6 + i * 1.7 + (i > 4 ? 0.8 : -0.8); return [["c", x, 1.7, -4.8, 0.07, 3.4, 0.07, "#B8C1C9"], ["b", x + 0.42, 3.05, -4.8, 0.8, 0.5, 0.04, C6[i % 6]], ["b", x + 0.42, 3.05, -4.77, 0.8, 0.14, 0.04, "#FFFFFF"]]; }).flat(),
+];
+const sports: World = { theme: theme("The sports stadium", "#EEF8EA", "#1F6E3A"), sky: ["#86C9EE", "#FFFFFF"], ground: "#8CCB6A", trees: false, decor: stadium, stand: crate("#F2C94C", "#B07D12") };
+Object.assign(WORLD, {
+  igko6_ss: { theme: theme("The map room", "#EEF5FC", "#2F5D94"), sky: ["#D6E8F7", "#FFFFFF"], ground: "#E4DCCF", trees: false, decor: mapRoom, stand: legs("#FFFFFF", "#3A6EA5") },
+  igko6_pa: like("nso8_cn", "The rainforest trail", "#EAF7E4", "#225C27"),
+  igko6_ls: { theme: theme("The school courtyard", "#F1FAEE", "#2E7D4F"), sky: ["#9AD4F0", "#FFF8EC"], ground: "#CFE3B4", hills: ["#B8DCA0", "#CDE7B6", "#A9D29A"], decor: courtyard, stand: legs("#FFFFFF", "#2E7D4F") },
+  igko6_sp: sports,
+  igko7_st: like("nso9_mf", "The space science fair", "#EEF1FD", "#2B3FA0"),
+  igko7_iw: { theme: theme("The world fair", "#EDF6FD", "#1D4E9E"), sky: ["#8CCBF0", "#FFF6E8"], ground: "#CFE6B0", hills: ["#C9E2F5", "#D9EDC2", "#E8D9F2"], decor: fair, stand: drum("#BFE3F5", "#1D4E9E") },
+  igko7_ss: { theme: theme("The old fort", "#FFF6E6", "#8A4B12"), sky: ["#8FCDEB", "#FFF2DA"], ground: "#E3D3A6", hills: ["#D9BE86", "#E5CF9B", "#CFB27A"], trees: false, decor: fort, stand: crate("#E8B97A", "#8A5A2B") },
+  igko7_pa: like("nso3_pa", "The wildlife safari", "#FFF6E3", "#8A3F0C"),
+  igko7_ls: { theme: theme("The school library", "#FFF7EC", "#8F5418"), sky: ["#FFE9CF", "#FFFFFF"], ground: "#EADBC8", trees: false, decor: library, stand: legs("#F7EBDD", "#B0722E") },
+  igko7_sp: { ...sports, theme: theme("The athletics stadium", "#EEF5FB", "#B23A16"), ground: "#7FC26A" },
+} satisfies Record<string, World>);
+
 export function placeOf(w: World) {
   return function Place({ children, fov, aspect }: { children: React.ReactNode; fov: number; aspect: number }) {
     return (

@@ -31,7 +31,7 @@ export const IGKO_SUBJECT: Subject = {
   description: "SOF International General Knowledge Olympiad — Science & Technology and general awareness.",
   color: "#0E9384",
   iconName: "Atom",
-  gradeLevels: [6],
+  gradeLevels: [6, 7],
   questionCount: 0,
   examCount: 0,
   chapters: [
