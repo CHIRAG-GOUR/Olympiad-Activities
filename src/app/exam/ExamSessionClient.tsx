@@ -19,7 +19,7 @@ import { hasBespokeActivity } from "@/components/activities/ActivityRegistry";
 import { StatusPanel } from "@/components/feedback/StatusPanel";
 import { AppLoading } from "@/components/auth/AppLoading";
 import { useExamSyncStatus } from "@/hooks/useExamSyncStatus";
-import { ShieldAlert, ArrowRight, ArrowLeft, BookOpen, RotateCcw, History, Check, Lock, Maximize, EyeOff, Lightbulb, Trophy } from "lucide-react";
+import { ShieldAlert, ArrowRight, ArrowLeft, BookOpen, RotateCcw, History, Check, Lock, Maximize, Minimize, EyeOff, Lightbulb, Trophy } from "lucide-react";
 import { getQuestionHint } from "@/lib/exam/hints";
 import { useAuth } from "@/context/AuthContext";
 import { ExamLockService } from "@/services/exam/ExamLockService";
@@ -208,7 +208,7 @@ export default function ExamSessionClient({ examId }: { examId: string }) {
       grade: user?.grade ?? s.exam.grade ?? 6,
       device: deviceInfo,
       startedAt: s.startedAt,
-      durationMinutes: s.exam.durationMinutes || 60,
+      durationMinutes: s.exam.durationMinutes || 45,
       lastSavedAt: now,
       currentQuestionIndex: s.currentIndex,
       currentQuestionId: q?.id ?? "",
@@ -235,9 +235,9 @@ export default function ExamSessionClient({ examId }: { examId: string }) {
       timeSpentMap: s.timeSpentMap,
       timeRemainingSeconds: ExamPersistenceService.calculateTrueRemainingTime({
         startedAt: s.startedAt,
-        durationMinutes: s.exam.durationMinutes || 60,
+        durationMinutes: s.exam.durationMinutes || 45,
       }),
-      totalTimeSeconds: (s.exam.durationMinutes || 60) * 60,
+      totalTimeSeconds: (s.exam.durationMinutes || 45) * 60,
       status: "in_progress",
       hintsUsed: s.hintsUsed || [],
       version: s.version,
@@ -546,7 +546,7 @@ export default function ExamSessionClient({ examId }: { examId: string }) {
         rollNumber,
         schoolName: schoolName.trim(),
         grade: user?.grade ?? exam.grade ?? 6,
-        durationMinutes: exam.durationMinutes || 60,
+        durationMinutes: exam.durationMinutes || 45,
         firstQuestionId: ordered[0]?.id || "",
         device: deviceInfo,
         attemptNumber: sitting.next,
@@ -703,7 +703,7 @@ export default function ExamSessionClient({ examId }: { examId: string }) {
     const tick = () => {
       const remaining = ExamPersistenceService.calculateTrueRemainingTime({
         startedAt,
-        durationMinutes: exam.durationMinutes || 60,
+        durationMinutes: exam.durationMinutes || 45,
       });
       setTimeRemainingSeconds(remaining);
 
@@ -1333,90 +1333,9 @@ export default function ExamSessionClient({ examId }: { examId: string }) {
 
   const totalFocusEvents = integrity.tabSwitches + integrity.fullscreenExits;
 
-  return (
-    <div className="h-dvh w-full bg-[#F4F7FB] flex flex-col overflow-hidden select-none font-sans">
-      {!isStaff && focusWarning && totalFocusEvents > 0 && (
-        <div
-          role="alert"
-          className="shrink-0 bg-rose-50 border-b border-rose-200 text-rose-900 px-4 py-2 text-xs font-semibold flex items-center justify-between gap-3"
-        >
-          <span className="flex items-center gap-2">
-            <EyeOff className="w-4 h-4 text-rose-600 shrink-0" />
-            You left the examination window {integrity.tabSwitches} time{integrity.tabSwitches === 1 ? "" : "s"}
-            {integrity.fullscreenExits > 0
-              ? ` and full screen ${integrity.fullscreenExits} time${integrity.fullscreenExits === 1 ? "" : "s"}`
-              : ""}
-            . This is recorded and visible to your teacher.
-          </span>
-          <button type="button" onClick={() => setFocusWarning(false)} className="shrink-0 font-bold hover:underline cursor-pointer">
-            OK
-          </button>
-        </div>
-      )}
-      <ExamHeader
-        olympiadTitle={exam.title}
-        examCode={exam.code}
-        candidateName={candidateName}
-        candidateId={rollNumber}
-        timeRemainingSeconds={timeRemainingSeconds}
-        sync={sync}
-        isFullscreen={isFullscreen}
-        onToggleFullscreen={toggleFullscreen}
-      />
-
-      <main className="flex-1 min-h-0 overflow-y-auto lg:overflow-hidden">
-        <div className="w-full max-w-[1750px] mx-auto px-3 sm:px-5 py-3 sm:py-4 lg:h-full">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start lg:items-stretch lg:h-full">
-            <div className="lg:col-span-8 xl:col-span-9 bg-white border-2 border-slate-300 rounded-xl shadow-md flex flex-col overflow-hidden lg:min-h-0">
-              <div className="shrink-0 bg-slate-100 border-b-2 border-slate-300 px-4 py-2 flex items-center gap-2 overflow-x-auto">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-500 shrink-0 mr-2">Sections:</span>
-                {sections.map((sec) => {
-                  const isActive = currentSection.id === sec.id;
-                  const answeredInSection = questions
-                    .slice(sec.startIdx, sec.endIdx + 1)
-                    .filter((q) => isAnswered(answers[q.id])).length;
-                  return (
-                    <button
-                      key={sec.id}
-                      type="button"
-                      onClick={() => goTo(sec.startIdx)}
-                      className={`px-3 py-1.5 text-xs font-bold rounded-md transition-all shrink-0 flex items-center gap-1.5 cursor-pointer border ${
-                        isActive ? "bg-[#2468B2] text-white border-[#1C5190] shadow-subtle" : "bg-white text-slate-700 border-slate-300 hover:bg-slate-200"
-                      }`}
-                    >
-                      <span>{sec.title}</span>
-                      <span className={`text-[10px] px-1.5 rounded font-mono ${isActive ? "bg-white/20 text-white" : "bg-slate-200 text-slate-700"}`}>
-                        {answeredInSection}/{sec.count}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="shrink-0 px-3 sm:px-5 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-700">
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setPaletteOpen(true)}
-                    className="lg:hidden h-9 px-2.5 rounded-lg bg-[#2468B2] text-white text-[11px] font-bold flex items-center gap-1"
-                    title="Open the question palette"
-                  >
-                    ☰ Questions {answeredIndices.size}/{questions.length}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setGuideOpen(true)}
-                    className="lg:hidden h-9 w-9 rounded-lg border border-slate-300 bg-white text-[#2468B2] font-black"
-                    aria-label="How the controls work"
-                  >
-                    ?
-                  </button>
-                  <span className="text-sm font-black text-[#2468B2]">Question No. {currentIndex + 1}</span>
-                  <span className="text-slate-400">|</span>
-                  <span className="text-slate-600 font-semibold">{currentSection.title}</span>
-                </div>
-
-                <div className="flex items-center gap-2 font-mono flex-wrap">
+  // Marks and the hint button: beside the candidate's name on large screens, in the toolbar on small ones.
+  const marksAndHint = (
+    <>
                   <span className="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
                     Right: +{(currentQuestion?.marks || 1).toFixed(2)}
                   </span>
@@ -1463,35 +1382,107 @@ export default function ExamSessionClient({ examId }: { examId: string }) {
                       </button>
                     );
                   })()}
+    </>
+  );
 
-                  {currentQuestion &&
-                    !currentQuestion.customConfig?.activityOnly &&
-                    (hasBespokeActivity(currentQuestion.id) || hasBespokeActivity(currentQuestion.questionId)) && (
-                    <div className="flex items-center gap-0.5 bg-[#EAF2FC] p-0.5 rounded-lg border border-[#E1E7EF] font-sans ml-1">
-                      <button
-                        type="button"
-                        onClick={() => setQuestionView("activity")}
-                        className={`px-2 py-0.5 text-[11px] font-bold rounded transition-all cursor-pointer ${
-                          questionView === "activity" ? "bg-[#2468B2] text-white shadow-subtle" : "text-[#1C5190] hover:bg-[#E1E7EF]"
-                        }`}
-                      >
-                        Interactive
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setQuestionView("standard")}
-                        className={`px-2 py-0.5 text-[11px] font-bold rounded transition-all cursor-pointer ${
-                          questionView === "standard" ? "bg-slate-700 text-white shadow-subtle" : "text-slate-600 hover:bg-slate-200"
-                        }`}
-                      >
-                        Standard
-                      </button>
+  const fullscreenButton = (
+    <button
+      type="button"
+      onClick={toggleFullscreen}
+      title={isFullscreen ? "Leave full screen" : "Full screen"}
+      aria-label={isFullscreen ? "Leave full screen" : "Full screen"}
+      className="shrink-0 h-9 w-9 rounded-lg border border-slate-300 bg-white text-[#2468B2] hover:bg-[#EAF2FC] grid place-items-center cursor-pointer"
+    >
+      {isFullscreen ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
+    </button>
+  );
+
+  return (
+    <div className="h-dvh w-full bg-[#F4F7FB] flex flex-col overflow-hidden select-none font-sans">
+      {!isStaff && focusWarning && totalFocusEvents > 0 && (
+        <div
+          role="alert"
+          className="shrink-0 bg-rose-50 border-b border-rose-200 text-rose-900 px-4 py-2 text-xs font-semibold flex items-center justify-between gap-3"
+        >
+          <span className="flex items-center gap-2">
+            <EyeOff className="w-4 h-4 text-rose-600 shrink-0" />
+            You left the examination window {integrity.tabSwitches} time{integrity.tabSwitches === 1 ? "" : "s"}
+            {integrity.fullscreenExits > 0
+              ? ` and full screen ${integrity.fullscreenExits} time${integrity.fullscreenExits === 1 ? "" : "s"}`
+              : ""}
+            . This is recorded and visible to your teacher.
+          </span>
+          <button type="button" onClick={() => setFocusWarning(false)} className="shrink-0 font-bold hover:underline cursor-pointer">
+            OK
+          </button>
+        </div>
+      )}
+      <ExamHeader
+        olympiadTitle={exam.title}
+        examCode={exam.code}
+        candidateName={candidateName}
+        candidateId={rollNumber}
+        timeRemainingSeconds={timeRemainingSeconds}
+        sync={sync}
+        isFullscreen={isFullscreen}
+        onToggleFullscreen={toggleFullscreen}
+      />
+
+      <main className="flex-1 min-h-0 overflow-y-auto lg:overflow-hidden">
+        <div className="w-full max-w-[1750px] mx-auto px-3 sm:px-5 py-3 sm:py-4 [@media(max-height:860px)]:sm:py-1.5 lg:h-full">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start lg:items-stretch lg:h-full">
+            <div className="lg:col-span-8 xl:col-span-9 bg-white border-2 border-slate-300 rounded-xl shadow-md flex flex-col overflow-hidden lg:min-h-0">
+              <div className={`shrink-0 px-3 sm:px-5 py-2 bg-slate-50 border-b border-slate-200 ${sections.length > 1 ? "" : "lg:hidden"} flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-700`}>
+                <div className="flex items-center gap-2 min-w-0 flex-1">
+                  <button
+                    type="button"
+                    onClick={() => setPaletteOpen(true)}
+                    className="lg:hidden h-9 px-2.5 rounded-lg bg-[#2468B2] text-white text-[11px] font-bold flex items-center gap-1"
+                    title="Open the question palette"
+                  >
+                    ☰ Questions {answeredIndices.size}/{questions.length}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setGuideOpen(true)}
+                    className="lg:hidden h-9 w-9 rounded-lg border border-slate-300 bg-white text-[#2468B2] font-black"
+                    aria-label="How the controls work"
+                  >
+                    ?
+                  </button>
+                  {sections.length > 1 ? (
+                    <div className="flex items-center gap-1.5 overflow-x-auto min-w-0" aria-label="Sections">
+                      {sections.map((sec) => {
+                  const isActive = currentSection.id === sec.id;
+                  const answeredInSection = questions
+                    .slice(sec.startIdx, sec.endIdx + 1)
+                    .filter((q) => isAnswered(answers[q.id])).length;
+                  return (
+                    <button
+                      key={sec.id}
+                      type="button"
+                      onClick={() => goTo(sec.startIdx)}
+                      className={`px-3 py-1.5 text-xs font-bold rounded-md transition-all shrink-0 flex items-center gap-1.5 cursor-pointer border ${
+                        isActive ? "bg-[#2468B2] text-white border-[#1C5190] shadow-subtle" : "bg-white text-slate-700 border-slate-300 hover:bg-slate-200"
+                      }`}
+                    >
+                      <span>{sec.title}</span>
+                      <span className={`text-[10px] px-1.5 rounded font-mono ${isActive ? "bg-white/20 text-white" : "bg-slate-200 text-slate-700"}`}>
+                        {answeredInSection}/{sec.count}
+                      </span>
+                    </button>
+                  );
+                })}
                     </div>
+                  ) : (
+                    <span className="text-slate-600 font-semibold truncate">{currentSection.title}</span>
                   )}
                 </div>
+
+                <div className="lg:hidden flex items-center gap-2 font-mono flex-wrap">{marksAndHint}</div>
               </div>
 
-              <div ref={questionScrollRef} className="p-3 sm:p-4.5 flex-1 space-y-3 lg:min-h-0 lg:overflow-y-auto">
+              <div ref={questionScrollRef} className="p-3 sm:p-4 [@media(max-height:860px)]:sm:p-2 flex-1 lg:min-h-0 lg:flex lg:flex-col">
                 {currentQuestion ? (
                   // Keyed per question: every question mounts its own renderer, so no
                   // component state can carry over from the previous question.
@@ -1511,6 +1502,8 @@ export default function ExamSessionClient({ examId }: { examId: string }) {
                     onToggleView={setQuestionView}
                     hintUnlocked={hintsUsed.includes(currentQuestion.id)}
                     hintText={getQuestionHint(currentQuestion)}
+                    fitScreen
+                    headerRight={fullscreenButton}
                   />
                 ) : (
                   <div className="p-8 text-center text-slate-400">Question not loaded.</div>
@@ -1518,7 +1511,8 @@ export default function ExamSessionClient({ examId }: { examId: string }) {
               </div>
             </div>
 
-            <div className="hidden lg:block lg:col-span-4 xl:col-span-3 lg:min-h-0">
+            <div className="hidden lg:flex lg:flex-col lg:gap-2 lg:col-span-4 xl:col-span-3 lg:min-h-0">
+              <div className="flex-1 min-h-0">
               <QuestionPalette
                 onOpenGuide={() => setGuideOpen(true)}
                 questions={questions}
@@ -1529,8 +1523,24 @@ export default function ExamSessionClient({ examId }: { examId: string }) {
                 activeSectionId={currentSection.id}
                 onSelectIndex={goTo}
                 onSaveAndNext={handleSaveAndNext}
+                onPrevious={() => goTo(currentIndex - 1)}
+                onNext={() => goTo(currentIndex + 1)}
+                onClearResponse={handleClearResponse}
                 candidateName={candidateName}
                 candidateId={rollNumber}
+                marks={marksAndHint}
+              />
+              </div>
+              <ExamNavigation
+                side
+                currentIndex={currentIndex}
+                totalQuestions={questions.length}
+                onSaveAndNext={handleSaveAndNext}
+                onSaveAndMarkForReview={handleSaveAndMarkForReview}
+                onClearResponse={handleClearResponse}
+                onPrevious={() => goTo(currentIndex - 1)}
+                onNext={() => goTo(currentIndex + 1)}
+                onSubmitExam={() => setShowConfirmModal(true)}
               />
             </div>
           </div>

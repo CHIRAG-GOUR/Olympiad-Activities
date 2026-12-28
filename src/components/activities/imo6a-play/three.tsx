@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { Canvas, ThreeEvent, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
+import { fitHeight } from "../kit/Stage3D";
 
 /**
  * Three.js plumbing for the 3D mini-games.
@@ -78,7 +79,8 @@ export function Stage3D({
   return (
     <div
       className={`relative w-full rounded-2xl overflow-hidden border-2 border-indigo-100 ${className}`}
-      style={{ height, background, touchAction: "none" }}
+      data-fit-stage=""
+      style={{ height: fitHeight(height), background, touchAction: "none" }}
     >
       {ok === false && <NoWebGL />}
       {ok && (

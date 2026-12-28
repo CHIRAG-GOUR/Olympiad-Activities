@@ -119,24 +119,24 @@ export function Workbench<W>({
           style={{ borderColor: C.line }}
           aria-label={asked?.text || title}
         >
-          <div className="px-5 sm:px-7 py-2 border-b flex items-center gap-2 text-[11px] font-black tracking-[0.08em] uppercase" style={{ borderColor: C.line, background: C.blueSoft, color: "#1C5190" }}>
+          <div className="px-5 sm:px-7 py-2 [@media(max-height:860px)]:py-1 border-b flex items-center gap-2 text-[11px] font-black tracking-[0.08em] uppercase" style={{ borderColor: C.line, background: C.blueSoft, color: "#1C5190" }}>
             <span className="w-2 h-2 rounded-full" style={{ background: C.blue }} />
             NSO · Science · Interactive investigation
           </div>
-          <header className="px-5 sm:px-7 pt-4 sm:pt-5 pb-3 space-y-2">
+          <header className="px-5 sm:px-7 pt-4 sm:pt-5 pb-3 space-y-2 [@media(max-height:860px)]:pt-2.5 [@media(max-height:860px)]:pb-2 [@media(max-height:860px)]:space-y-1">
             <div className="flex items-start gap-3">
               <motion.span
                 initial={{ scale: 0.6, rotate: -12, opacity: 0 }}
                 animate={{ scale: 1, rotate: 0, opacity: 1 }}
                 transition={spring}
-                className="shrink-0 w-11 h-11 rounded-xl grid place-items-center text-white shadow-sm"
+                className="shrink-0 w-11 h-11 [@media(max-height:860px)]:w-9 [@media(max-height:860px)]:h-9 rounded-xl grid place-items-center text-white shadow-sm"
                 style={{ background: `linear-gradient(135deg, ${C.blue}, #1C5190)` }}
                 aria-hidden
               >
                 <FlaskConical className="w-5 h-5" />
               </motion.span>
               <div className="min-w-0 space-y-0.5">
-                <h3 className="font-display font-bold text-xl sm:text-[22px] leading-tight flex flex-wrap items-center gap-2 whitespace-pre-line">
+                <h3 className={`font-display font-bold text-xl sm:text-[22px] leading-tight flex flex-wrap items-center gap-2 whitespace-pre-line ${asked?.shownAbove ? "hidden" : ""}`}>
                   {asked?.text || title}
                   {three && (
                     <span className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-black text-white" style={{ background: C.blue }}>
@@ -162,7 +162,7 @@ export function Workbench<W>({
           </header>
 
           <motion.div
-            className="px-5 sm:px-7 pb-5 select-none"
+            className="px-5 sm:px-7 pb-5 [@media(max-height:860px)]:pb-3 select-none"
             style={{ touchAction: "manipulation" }}
             variants={stagger}
             initial="hidden"
@@ -172,7 +172,7 @@ export function Workbench<W>({
           </motion.div>
 
           <footer
-            className="mx-5 sm:mx-7 py-4 border-t flex flex-wrap items-center justify-between gap-3"
+            className="mx-5 sm:mx-7 py-4 [@media(max-height:860px)]:py-2 border-t flex flex-wrap items-center justify-between gap-3"
             style={{ borderColor: C.line }}
           >
             <p className="text-[15px]" style={{ color: C.muted }}>

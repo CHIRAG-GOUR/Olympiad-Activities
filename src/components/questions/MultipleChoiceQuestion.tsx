@@ -11,6 +11,8 @@ interface MultipleChoiceQuestionProps {
   readOnly?: boolean;
   isBelowActivity?: boolean;
   answerSource?: "manual" | "activity" | null;
+  /** Tighter cards for the exam screen, where the options stay pinned on screen. */
+  compact?: boolean;
 }
 
 export function MultipleChoiceQuestion({
@@ -20,6 +22,7 @@ export function MultipleChoiceQuestion({
   readOnly = false,
   isBelowActivity = false,
   answerSource,
+  compact = false,
 }: MultipleChoiceQuestionProps) {
   const config = question.multipleChoiceConfig;
   const rawOptions = config?.options || [];
@@ -59,18 +62,18 @@ export function MultipleChoiceQuestion({
   const activeOptionId = matchedOpt?.id || (typeof value === "string" ? value : undefined);
 
   // If all options are concise (< 30 chars), display in a 4-column row on tablets & desktop
-  const allShort = options.length === 4 && options.every((o) => (o.text || "").length < 30);
+  const allShort = options.length === 4 && options.every((o) => (o.text || "").length < (compact ? 60 : 30));
   const gridLayout =
     config?.layout === "grid" || allShort
-      ? "grid-cols-2 sm:grid-cols-4"
+      ? compact ? "grid-cols-2 lg:grid-cols-4" : "grid-cols-2 sm:grid-cols-4"
       : "grid-cols-1 sm:grid-cols-2";
 
   return (
-    <div className={`space-y-2.5 ${isBelowActivity ? "mt-2 pt-2 border-t-2 border-dashed border-slate-200" : ""}`}>
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px] sm:text-xs text-amber-900 font-extrabold uppercase tracking-wider">
+    <div className={`${compact ? "space-y-1.5" : "space-y-2.5"} ${isBelowActivity ? "mt-2 pt-2 border-t-2 border-dashed border-slate-200" : ""}`}>
+      <div className={`flex flex-wrap items-center justify-between gap-2 text-[11.5px] sm:text-xs text-amber-900 font-extrabold uppercase tracking-wider ${compact ? "[@media(max-height:860px)]:hidden" : ""}`}>
         <span className="flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse shrink-0" />
-          <span>Select Answer (Click an option card or press A, B, C, D):</span>
+          <span>{compact ? "Choose your answer (click a card or press A, B, C, D):" : "Select Answer (Click an option card or press A, B, C, D):"}</span>
         </span>
         {activeOptionId && (
           <div className="flex items-center gap-1.5 shrink-0">
@@ -87,7 +90,7 @@ export function MultipleChoiceQuestion({
         )}
       </div>
 
-      <div className={`grid gap-2.5 sm:gap-3 ${gridLayout}`}>
+      <div className={`grid ${compact ? "gap-2" : "gap-2.5 sm:gap-3"} ${gridLayout}`}>
         {options.map((opt) => {
           const isSelected =
             activeOptionId !== undefined &&
@@ -103,7 +106,7 @@ export function MultipleChoiceQuestion({
                 }
               }}
               disabled={readOnly}
-              className={`text-left p-3.5 sm:p-4 rounded-2xl border-2 transition-all flex items-center gap-3.5 group cursor-pointer shadow-sm relative ${
+              className={`text-left ${compact ? "p-2 sm:p-2.5 [@media(max-height:860px)]:sm:p-1.5 rounded-xl gap-2.5" : "p-3.5 sm:p-4 rounded-2xl gap-3.5"} border-2 transition-all flex items-center group cursor-pointer shadow-sm relative ${
                 isSelected
                   ? "border-amber-500 bg-[#FEF3C7] shadow-md ring-2 ring-amber-300"
                   : "border-slate-200 bg-white hover:border-amber-400 hover:bg-amber-50/40"
@@ -111,7 +114,7 @@ export function MultipleChoiceQuestion({
             >
               {/* Option Letter Badge (always shows A, B, C, D) */}
               <div
-                className={`w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex-shrink-0 flex items-center justify-center font-mono font-black text-base sm:text-lg border-2 transition-all relative ${
+                className={`${compact ? "w-8 h-8 text-sm sm:w-9 sm:h-9 sm:text-base rounded-lg" : "w-10 h-10 sm:w-11 sm:h-11 rounded-xl text-base sm:text-lg"} flex-shrink-0 flex items-center justify-center font-mono font-black border-2 transition-all relative ${
                   isSelected
                     ? "bg-[#2468B2] text-white border-[#1C5190] shadow-sm"
                     : "bg-slate-50 text-slate-800 border-slate-200 group-hover:border-amber-400 group-hover:bg-amber-100/50"

@@ -15,6 +15,8 @@ interface ExamNavigationProps {
   /** Opens the final submission confirmation — kept reachable here too, so
    * finishing the paper never requires scrolling to find it. */
   onSubmitExam?: () => void;
+  /** Large screens: only Save & Mark for Review and Submit, under the palette (Back, Next and Clear live in the palette). */
+  side?: boolean;
 }
 
 export function ExamNavigation({
@@ -27,16 +29,44 @@ export function ExamNavigation({
   onPrevious,
   onNext,
   onSubmitExam,
+  side = false,
 }: ExamNavigationProps) {
   const isFirst = currentIndex === 0;
   const isLast = currentIndex === totalQuestions - 1;
 
+  if (side) {
+    return (
+      <nav aria-label="Review and submit" className="shrink-0 grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          onClick={onSaveAndMarkForReview}
+          title="Keep your answer, flag this question to revisit and move on."
+          className="min-h-[44px] px-2 bg-[#D97706] hover:bg-[#B45309] active:bg-[#92400E] text-white rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition-all cursor-pointer leading-tight text-center"
+        >
+          <Bookmark className="w-3.5 h-3.5 shrink-0" />
+          <span>Save &amp; Mark for Review</span>
+        </button>
+        {onSubmitExam && (
+          <button
+            type="button"
+            onClick={onSubmitExam}
+            title="Review the summary and end the examination."
+            className="min-h-[44px] px-2 bg-[#2468B2] hover:bg-[#1C5190] active:bg-[#163F71] text-white rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 shadow-md transition-all cursor-pointer tracking-wide uppercase"
+          >
+            <Send className="w-3.5 h-3.5 shrink-0" />
+            <span>Submit Paper</span>
+          </button>
+        )}
+      </nav>
+    );
+  }
+
   return (
     <nav
       aria-label="Question navigation"
-      className="shrink-0 bg-white border-t-2 border-slate-300 z-30 shadow-lg"
+      className="lg:hidden shrink-0 bg-white border-t-2 border-slate-300 z-30 shadow-lg"
     >
-      <div className="w-full max-w-[1750px] mx-auto px-3 sm:px-6 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2 sm:gap-3 sm:min-h-[64px]">
+      <div className="w-full max-w-[1750px] mx-auto px-3 sm:px-6 py-2.5 sm:py-3 [@media(max-height:860px)]:sm:py-1.5 flex flex-wrap items-center justify-between gap-2 sm:gap-3 sm:min-h-[64px] [@media(max-height:860px)]:sm:min-h-0">
         {/* Left: Previous & Next Simple Navigation */}
         <div className="flex items-center gap-1.5 sm:gap-2">
           <button

@@ -102,6 +102,16 @@ export interface Stage3DProps {
   orbit?: { target?: [number, number, number]; minDistance?: number; maxDistance?: number; maxPolarAngle?: number };
 }
 
+/**
+ * A scene height that the exam screen can lower: it sets --fit-cut (how much to give back so
+ * the activity fits above the pinned options) and --fit-min (the floor). Elsewhere neither is
+ * set and the height is exactly `base`.
+ */
+export const fitHeight = (base: string | number) => {
+  const b = typeof base === "number" ? `${base}px` : base;
+  return `max(min(${b}, var(--fit-min, ${b})), calc(${b} - var(--fit-cut, 0px)))`;
+};
+
 export function Stage3D({
   children,
   camera = { position: [0, 5, 8], fov: 45 },
@@ -135,10 +145,9 @@ export function Stage3D({
 
   return (
     <div
-      style={height ? { height } : undefined}
-      className={`relative w-full overflow-hidden rounded-2xl border-2 border-indigo-100 bg-gradient-to-b from-indigo-50/50 via-white to-violet-50/50 shadow-inner ${
-        height ? "" : "h-[clamp(240px,42vw,380px)]"
-      } ${className}`}
+      data-fit-stage=""
+      style={{ height: fitHeight(height ?? "clamp(240px, 42vw, 380px)") }}
+      className={`relative w-full overflow-hidden rounded-2xl border-2 border-indigo-100 bg-gradient-to-b from-indigo-50/50 via-white to-violet-50/50 shadow-inner ${className}`}
     >
       {ok === false && <Unavailable reason="webgl" />}
 

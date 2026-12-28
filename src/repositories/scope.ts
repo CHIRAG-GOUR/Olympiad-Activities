@@ -7,7 +7,7 @@ const COHORT_LIMIT = 1000;
 
 /**
  * The submitted records (attempts, reports, sittings) this viewer may list, newest first:
- * a student her own, a teacher those of papers she gave, an administrator everything.
+ * a student her own; every teacher and administrator sees all results.
  * Each shape matches a read the security rules allow, so none is refused.
  */
 export function recordScope(ownerFilter: string | undefined, timeField: "submittedAt" | "lastSavedAt", max = COHORT_LIMIT) {
@@ -15,13 +15,6 @@ export function recordScope(ownerFilter: string | undefined, timeField: "submitt
   const owner = ownerFilter ?? (v?.role === "STUDENT" ? v.uid : undefined);
   if (owner) {
     return { key: `own:${owner}`, owner, constraints: [where("ownerUid", "==", owner), orderBy(timeField, "desc")] as QueryConstraint[] };
-  }
-  if (v?.role === "TEACHER") {
-    return {
-      key: `teacher:${v.uid}`,
-      owner: undefined,
-      constraints: [where("teacherIds", "array-contains", v.uid), orderBy(timeField, "desc"), limit(max)] as QueryConstraint[],
-    };
   }
   return { key: "all", owner: undefined, constraints: [orderBy(timeField, "desc"), limit(max)] as QueryConstraint[] };
 }

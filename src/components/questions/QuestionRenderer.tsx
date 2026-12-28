@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
 import { Question } from "@/types/question";
 import { getQuestionActivity } from "@/components/activities/ActivityRegistry";
-import { QuestionText } from "@/components/activities/QuestionText";
+import { QuestionText, QuestionShownAbove } from "@/components/activities/QuestionText";
 import { ActivityErrorBoundary } from "@/components/activities/ActivityErrorBoundary";
 import { Lightbulb, Gamepad2, FileText } from "lucide-react";
 import { MultipleChoiceQuestion } from "./MultipleChoiceQuestion";
@@ -35,6 +35,10 @@ interface QuestionRendererProps {
   hintText?: string;
   isPractice?: boolean;
   hintPenaltyLabel?: string;
+  /** Exam screen: fill the pane, options pinned at the bottom, no repeated header rows. */
+  fitScreen?: boolean;
+  /** Exam screen: controls at the right end of the question line (the full-screen button). */
+  headerRight?: React.ReactNode;
 }
 
 export function QuestionRenderer({
@@ -54,6 +58,8 @@ export function QuestionRenderer({
   hintText,
   isPractice = false,
   hintPenaltyLabel,
+  fitScreen = false,
+  headerRight,
 }: QuestionRendererProps) {
   const [internalActiveView, setInternalActiveView] = useState<"activity" | "standard">("activity");
   const handleToggle = onToggleView || setInternalActiveView;
@@ -71,6 +77,13 @@ export function QuestionRenderer({
   const figureBeside = /^(nso|igko\d)/.test(question.id);
   // NSO activities show the question as their own heading, so the eye lands on it first.
   const inActivity = figureBeside && !!BespokeActivityComponent && activeView === "activity";
+
+  // Options that can sit pinned under the work area: beside an activity, or a plain multiple-choice question.
+  const withActivity = !!BespokeActivityComponent && activeView === "activity";
+  const pinned =
+    fitScreen && !!question.multipleChoiceConfig && (withActivity || !OWN_BODY.has(question.questionType));
+
+  const workRef = useFitToPane(fitScreen);
 
   // Question numbering display
   const qNum = questionNumber ?? question.customConfig?.questionNumber ?? 1;
@@ -213,8 +226,9 @@ export function QuestionRenderer({
   };
 
   return (
-    <div className="space-y-4">
-      {/* 1. Header Bar: Question Number, Section, Marks, Method Switcher */}
+    <div className={fitScreen ? "space-y-3 lg:space-y-0 lg:flex-1 lg:min-h-0 lg:flex lg:flex-col lg:gap-2.5" : "space-y-4"}>
+      {/* 1. Header Bar (the exam screen shows this in its own toolbar) */}
+      {!fitScreen && (
       <div className="flex flex-wrap items-center justify-between gap-2.5 pb-2.5 border-b border-[#E1E7EF]">
         <div className="flex items-center gap-2 flex-wrap">
           <span className="px-2.5 py-1 bg-[#2468B2] text-white font-mono font-black text-xs uppercase tracking-wider rounded-lg shadow-xs">
@@ -276,9 +290,34 @@ export function QuestionRenderer({
         </div>
       </div>
 
-      {/* 2. Exact Question Prompt */}
+      )}
+
+      {/* Exam screen: the question number, the question and the screen controls on one line */}
+      {fitScreen && (
+        <div className="shrink-0 flex items-start gap-3">
+          <span className="shrink-0 mt-0.5 px-2.5 py-1 bg-[#2468B2] text-white font-mono font-black text-sm rounded-lg">Q{qNum}</span>
+          <h2 className="flex-1 min-w-0 text-base sm:text-lg lg:text-[20px] [@media(max-height:860px)]:lg:text-[19px] font-extrabold text-[#182338] leading-snug tracking-tight whitespace-pre-line">
+            {question.questionText}
+          </h2>
+          {BespokeActivityComponent && !activityOnly && (
+            <div className="shrink-0 flex items-center gap-0.5 bg-[#EAF2FC] p-0.5 rounded-lg border border-[#BBD5F3]" role="group" aria-label="How to answer">
+              <button type="button" onClick={() => handleToggle("activity")} title="Solve with the activity and the options" className={`px-2.5 py-1.5 text-[11px] font-extrabold rounded cursor-pointer ${activeView === "activity" ? "bg-[#2468B2] text-white" : "text-[#1C5190] hover:bg-white/60"}`}>
+                Activity
+              </button>
+              <button type="button" onClick={() => handleToggle("standard")} title="Answer with the options only" className={`px-2.5 py-1.5 text-[11px] font-extrabold rounded cursor-pointer ${activeView === "standard" ? "bg-slate-700 text-white" : "text-slate-600 hover:bg-white/60"}`}>
+                Options only
+              </button>
+            </div>
+          )}
+          {headerRight}
+        </div>
+      )}
+
+      <div ref={workRef} className={fitScreen ? "space-y-3 lg:flex-1 lg:min-h-0 lg:overflow-y-auto lg:pr-1" : "space-y-4"}>
+      {/* 2. Exact Question Prompt (an NSO activity shows it as its own heading) */}
+      {!inActivity && (
       <div className={figureBeside ? "space-y-2 lg:flex lg:items-start lg:justify-between lg:gap-6 lg:space-y-0" : "space-y-2"}>
-        {!inActivity && (
+        {!inActivity && !fitScreen && (
           <h2 className="text-base sm:text-lg lg:text-[19px] font-extrabold text-[#182338] leading-snug tracking-tight whitespace-pre-line">
             {question.questionText}
           </h2>
@@ -301,9 +340,10 @@ export function QuestionRenderer({
           </div>
         )}
       </div>
+      )}
 
       {/* 3. Authoritative Recorded Answer Status Banner */}
-      {selectedOptionId && (
+      {selectedOptionId && !fitScreen && (
         <div className="bg-emerald-50/90 border-2 border-emerald-300 rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5 shadow-xs">
           <div className="flex items-center gap-2.5">
             <div className="w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs">
@@ -411,7 +451,8 @@ export function QuestionRenderer({
                 )
               }
             >
-              <QuestionText.Provider value={inActivity ? { text: question.questionText, pic: question.media?.url ? { url: question.media.url, caption: question.media.caption } : undefined } : null}>
+              <QuestionText.Provider value={inActivity ? { text: question.questionText, pic: question.media?.url ? { url: question.media.url, caption: question.media.caption } : undefined, shownAbove: fitScreen } : null}>
+                <QuestionShownAbove.Provider value={fitScreen}>
                 <BespokeActivityComponent
                   questionId={question.id || question.questionId}
                   question={question}
@@ -420,11 +461,12 @@ export function QuestionRenderer({
                   onChange={onChange}
                   readOnly={readOnly}
                 />
+                </QuestionShownAbove.Provider>
               </QuestionText.Provider>
             </ActivityErrorBoundary>
 
             {/* Original Options available directly below the activity */}
-            {question.multipleChoiceConfig && (
+            {question.multipleChoiceConfig && !pinned && (
               <div className="pt-1">
                 <MultipleChoiceQuestion
                   question={question}
@@ -437,10 +479,112 @@ export function QuestionRenderer({
               </div>
             )}
           </div>
-        ) : (
+        ) : pinned ? null : (
           renderInteractionBody()
         )}
       </div>
+      </div>
+
+      {pinned && (
+        <div className="shrink-0 pt-2 [@media(max-height:860px)]:pt-1.5 border-t-2 border-dashed border-slate-200">
+          <MultipleChoiceQuestion
+            question={question}
+            value={value}
+            onChange={onChange}
+            readOnly={readOnly}
+            answerSource={answerSource}
+            compact
+          />
+        </div>
+      )}
     </div>
   );
 }
+
+/**
+ * Exam screen: while the activity settles in (and again after a window resize), sizes a 3D
+ * scene that reads --fit-cut so the activity exactly fills the space above the pinned options:
+ * smaller on a short screen, taller when there is room left over.
+ * A 3D scene only changes height, never scale, so clicks in it stay exact; a flat activity
+ * with no scene is zoomed between 80% and 135% instead.
+ * The scene never goes under --fit-min; anything still too tall scrolls inside the work area.
+ */
+function useFitToPane(on: boolean) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!on || !el) return;
+    let cut = 0;
+    let zoom = 1;
+    let until = 0;
+    const set = (v: number) => {
+      cut = v;
+      el.style.setProperty("--fit-cut", `${v}px`);
+    };
+    el.style.setProperty("--fit-min", "220px");
+    // Content height from the children themselves: scrollHeight can't tell spare room from none.
+    const contentHeight = () => {
+      const kids = Array.from(el.children) as HTMLElement[];
+      if (!kids.length) return 0;
+      return kids[kids.length - 1].getBoundingClientRect().bottom - kids[0].getBoundingClientRect().top;
+    };
+    const t0 = Date.now();
+    let last = 0;
+    let adjusted = false;
+    const fit = () => {
+      if (el.clientHeight === 0) return;
+      const now = Date.now();
+      const content = contentHeight();
+      // A big jump we didn't cause (a lazily loaded activity arriving) opens a new fitting window.
+      if (!adjusted && last && Math.abs(content - last) > 150 && now - t0 < 15000) until = now + 1800;
+      last = content;
+      adjusted = false;
+      if (now > until) return;
+      // Positive: too tall, give height back. Negative: room left over, the scene grows into it.
+      const diff = Math.round(content - el.clientHeight);
+      if (Math.abs(diff) <= 2) return;
+      adjusted = true;
+      if (el.querySelector("[data-fit-stage], canvas")) {
+        if (zoom !== 1) {
+          zoom = 1;
+          Array.from(el.children).forEach((c) => ((c as HTMLElement).style.zoom = ""));
+          return;
+        }
+        set(Math.max(-500, Math.min(400, cut + diff)));
+      } else if (content > 0) {
+        // No 3D scene to resize: zoom the flat activity a little instead (CSS zoom keeps
+        // clicks and pointer maths right in a flat page; it would break a WebGL canvas).
+        zoom = Math.max(0.8, Math.min(1.35, (zoom * el.clientHeight) / content));
+        Array.from(el.children).forEach((c) => ((c as HTMLElement).style.zoom = String(zoom)));
+      }
+    };
+    const settle = () => {
+      until = Date.now() + 1800;
+      set(0);
+      zoom = 1;
+      Array.from(el.children).forEach((c) => ((c as HTMLElement).style.zoom = ""));
+      adjusted = true;
+      requestAnimationFrame(fit);
+    };
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    Array.from(el.children).forEach((c) => ro.observe(c));
+    const timer = setInterval(fit, 150);
+    const stop = setTimeout(() => clearInterval(timer), 16000);
+    window.addEventListener("resize", settle);
+    settle();
+    return () => {
+      ro.disconnect();
+      clearInterval(timer);
+      clearTimeout(stop);
+      window.removeEventListener("resize", settle);
+    };
+  }, [on]);
+  return ref;
+}
+
+/** Question types with their own answering body; every other type answers through the options. */
+const OWN_BODY = new Set([
+  "ORDERING", "DRAG_DROP", "NUMERIC", "NUMERIC_TOLERANCE", "MATCHING", "CLASSIFICATION",
+  "HOTSPOT", "SEQUENCE", "GRAPH", "SIMULATION",
+]);

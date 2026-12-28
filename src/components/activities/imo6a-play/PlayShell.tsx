@@ -77,7 +77,7 @@ export function PlayShell({
 
   return (
     <div className="bg-white border-2 border-violet-100 rounded-2xl text-slate-900 shadow-sm overflow-hidden">
-      <div className="px-4 pt-4 pb-3 border-b border-violet-100 bg-gradient-to-br from-violet-50 via-white to-indigo-50">
+      <div className="px-4 pt-4 pb-3 [@media(max-height:860px)]:pt-2 [@media(max-height:860px)]:pb-2 border-b border-violet-100 bg-gradient-to-br from-violet-50 via-white to-indigo-50">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-3 min-w-0">
             <div className="p-2.5 rounded-xl bg-violet-600 text-white shadow-sm shrink-0">
@@ -103,7 +103,7 @@ export function PlayShell({
           </div>
         </div>
 
-        <ol className="mt-3 flex flex-wrap items-center gap-1" aria-label="Progress through the activity">
+        <ol className="mt-3 flex flex-wrap items-center gap-1 [@media(max-height:860px)]:hidden" aria-label="Progress through the activity">
           {STEPS.map((s, i) => {
             const done = i + 1 <= reached;
             return (
@@ -124,13 +124,13 @@ export function PlayShell({
         </ol>
       </div>
 
-      <div className="p-3 sm:p-4 space-y-3 select-none" style={{ touchAction: "manipulation" }}>
+      <div className="p-3 sm:p-4 space-y-3 [@media(max-height:860px)]:sm:p-2.5 [@media(max-height:860px)]:space-y-2 select-none" style={{ touchAction: "manipulation" }}>
         {children}
         {live && <div className="flex flex-wrap gap-2">{live}</div>}
       </div>
 
       <div
-        className={`mx-3 sm:mx-4 mb-3 sm:mb-4 rounded-xl border-2 px-3.5 py-3 flex flex-wrap items-center justify-between gap-3 transition-colors ${
+        className={`mx-3 sm:mx-4 mb-3 sm:mb-4 [@media(max-height:860px)]:sm:mb-2.5 rounded-xl border-2 px-3.5 py-3 [@media(max-height:860px)]:py-1.5 flex flex-wrap items-center justify-between gap-3 transition-colors ${
           locked
             ? "bg-emerald-50 border-emerald-500"
             : hasValue
@@ -174,7 +174,7 @@ export function PlayShell({
             type="button"
             onClick={onReset}
             disabled={readOnly}
-            className="inline-flex items-center gap-1.5 px-3 min-h-[44px] bg-white border border-slate-300 hover:bg-slate-100 disabled:opacity-40 rounded-lg text-xs font-bold text-slate-700 transition"
+            className="inline-flex items-center gap-1.5 px-3 min-h-[44px] [@media(max-height:860px)]:min-h-[36px] bg-white border border-slate-300 hover:bg-slate-100 disabled:opacity-40 rounded-lg text-xs font-bold text-slate-700 transition"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             Reset
@@ -183,7 +183,7 @@ export function PlayShell({
             type="button"
             onClick={onSubmit}
             disabled={!canSubmit}
-            className="inline-flex items-center gap-1.5 px-4 min-h-[44px] rounded-lg text-sm font-extrabold text-white bg-violet-600 hover:bg-violet-700 disabled:bg-slate-300 disabled:cursor-not-allowed shadow-sm transition active:scale-95"
+            className="inline-flex items-center gap-1.5 px-4 min-h-[44px] [@media(max-height:860px)]:min-h-[36px] rounded-lg text-sm font-extrabold text-white bg-violet-600 hover:bg-violet-700 disabled:bg-slate-300 disabled:cursor-not-allowed shadow-sm transition active:scale-95"
           >
             <Send className="w-4 h-4" />
             {locked ? "Submitted" : submitLabel}

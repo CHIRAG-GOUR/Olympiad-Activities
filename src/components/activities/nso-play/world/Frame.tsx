@@ -27,8 +27,8 @@ export interface WorldTheme {
   onAccent: string;
 }
 
-/** Same height in every station, short enough that the scene and its buttons fit one screen of the exam page. */
-const HEIGHT = "clamp(250px, min(56vw, 100dvh - 456px), 560px)";
+/** Same height in every station. In the exam the page trims it (see fitHeight) so the activity fits one screen. */
+const HEIGHT = "clamp(250px, min(56vw, 100dvh - 380px), 600px)";
 
 const Theme = React.createContext<WorldTheme | null>(null);
 export const useTheme = () => React.useContext(Theme)!;
@@ -71,12 +71,20 @@ export function WorldFrame<W>({
     <Theme.Provider value={theme}>
       <MotionConfig reducedMotion="user">
         <section aria-label={asked?.text || title} className="overflow-hidden rounded-[24px] border font-sans" style={{ background: theme.bg, color: theme.ink, borderColor: theme.line }}>
-          <header className="px-4 pb-3 pt-3.5 sm:px-6">
+          <header className="px-4 pb-3 pt-3.5 sm:px-6 [@media(max-height:860px)]:pb-1.5 [@media(max-height:860px)]:pt-2">
             <div className="flex items-start justify-between gap-4">
-            <div className="min-w-0">
-              {asked ? (
+            <div className="min-w-0 flex-1">
+              {asked?.shownAbove ? (
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
-                  <h3 className="min-w-0 flex-1 whitespace-pre-line font-display text-[20px] font-extrabold leading-snug sm:text-[23px]">{asked.text}</h3>
+                  <p className="min-w-0 flex-1 rounded-xl px-3 py-2 text-[15px] font-medium leading-snug [@media(max-height:860px)]:py-1.5" style={{ background: theme.panel, color: theme.muted }}>
+                    <span className="font-bold" style={{ color: theme.accent }}>Try it: </span>
+                    {goal}
+                  </p>
+                  {asked.pic && <Figure pic={asked.pic} line={theme.line} />}
+                </div>
+              ) : asked ? (
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+                  <h3 className="min-w-0 flex-1 whitespace-pre-line font-display text-[20px] font-extrabold leading-snug sm:text-[23px] [@media(max-height:860px)]:sm:text-[21px]">{asked.text}</h3>
                   {asked.pic && <Figure pic={asked.pic} line={theme.line} />}
                 </div>
               ) : (
@@ -97,10 +105,12 @@ export function WorldFrame<W>({
               </button>
             </div>
             </div>
-            <p className={asked ? "mt-2 rounded-xl px-3 py-2 text-[15px] font-medium leading-snug" : "mt-0.5 text-[16px] leading-snug"} style={asked ? { background: theme.panel, color: theme.muted } : { color: theme.muted }}>
+{!asked?.shownAbove && (
+            <p className={asked ? "mt-2 rounded-xl px-3 py-2 text-[15px] font-medium leading-snug [@media(max-height:860px)]:mt-1.5 [@media(max-height:860px)]:py-1.5" : "mt-0.5 text-[16px] leading-snug"} style={asked ? { background: theme.panel, color: theme.muted } : { color: theme.muted }}>
               {asked && <span className="font-bold" style={{ color: theme.accent }}>Try it: </span>}
               {goal}
             </p>
+            )}
           </header>
 
           <div className="relative">
@@ -110,10 +120,10 @@ export function WorldFrame<W>({
             {readout && <div className="pointer-events-none absolute left-4 top-4 flex flex-wrap gap-2 pr-4 sm:left-6">{readout}</div>}
           </div>
 
-          <div className="space-y-3.5 px-4 pb-4 pt-3.5 sm:px-6">
+          <div className="space-y-3.5 px-4 pb-4 pt-3.5 sm:px-6 [@media(max-height:860px)]:space-y-2 [@media(max-height:860px)]:pb-2 [@media(max-height:860px)]:pt-2">
             {controls && <div className="flex flex-wrap items-center gap-2.5">{controls}</div>}
             {children}
-            <p className="border-t pt-3 text-[16px] font-semibold" style={{ borderColor: theme.line, color: theme.muted }}>
+            <p className={`border-t pt-3 text-[16px] font-semibold [@media(max-height:860px)]:hidden ${asked?.shownAbove ? "hidden" : ""}`} style={{ borderColor: theme.line, color: theme.muted }}>
               Worked it out? Choose your answer from the options below.
             </p>
           </div>
@@ -167,14 +177,14 @@ export function Meter({ label, value }: { label: string; value: React.ReactNode 
 export function Verdicts({ name, statements, labels, marks, onMark, disabled }: { name: string; statements: { id: string; text: string; opt?: string }[]; labels: readonly [string, string]; marks: Record<string, 0 | 1>; onMark: (id: string, v: 0 | 1) => void; disabled?: boolean }) {
   const t = useTheme();
   return (
-    <ul aria-label="Your notes on each statement" className="grid gap-2.5 lg:grid-cols-2">
+    <ul aria-label="Your notes on each statement" className="grid gap-2 lg:grid-cols-2">
       {statements.map((s) => (
-        <li key={s.id} className="flex flex-col justify-between gap-3 rounded-2xl border p-4" style={{ background: t.panel, borderColor: t.line }}>
-          <p className="text-[16px] font-semibold leading-snug">
+        <li key={s.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-xl border px-3 py-2" style={{ background: t.panel, borderColor: t.line }}>
+          <p className="min-w-0 flex-1 basis-[10rem] text-[14px] font-semibold leading-snug">
             {s.opt ? `${s.opt}. ` : ""}
             {s.text}
           </p>
-          <div role="radiogroup" aria-label={`${name} ${s.id}`} className="grid grid-cols-2 gap-2">
+          <div role="radiogroup" aria-label={`${name} ${s.id}`} className="flex shrink-0 gap-1.5">
             {labels.map((l, i) => {
               const on = marks[s.id] === i;
               return (
@@ -185,7 +195,7 @@ export function Verdicts({ name, statements, labels, marks, onMark, disabled }: 
                   aria-checked={on}
                   disabled={disabled}
                   onClick={() => onMark(s.id, i as 0 | 1)}
-                  className="min-h-[44px] rounded-xl border-2 px-2 text-[15px] font-bold transition-colors disabled:cursor-not-allowed"
+                  className="min-h-[34px] rounded-lg border-2 px-2.5 text-[13px] font-bold leading-tight transition-colors disabled:cursor-not-allowed"
                   style={{ background: on ? t.accent : "transparent", color: on ? t.onAccent : t.ink, borderColor: on ? t.accent : t.line }}
                 >
                   {l}

@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useContext, useRef, useState } from "react";
+import { QuestionShownAbove } from "../QuestionText";
 import { ArrowDownUp, Calculator, Check, Delete, Hand, Hash, Link2, ListOrdered, MousePointerClick, Puzzle, Scale, Shapes, Sigma, Undo2, X } from "lucide-react";
 import type { ActivityComponentProps } from "../kit/types";
 import { usePlay, type Derived } from "../imo6a-play/engine";
@@ -231,6 +232,7 @@ function partsOf(keyed: string[], n: number): string[] {
 
 function Stem({ question }: { question?: ActivityComponentProps["question"] }) {
   const lines = (question?.questionText ?? "").split(/\n| \/ /).map((l) => l.trim()).filter(Boolean);
+  if (useContext(QuestionShownAbove)) return null;
   return (
     <div className="rounded-2xl border-2 border-indigo-100 bg-gradient-to-br from-indigo-50 via-white to-sky-50 p-4">
       <div className="mb-1 text-[10px] font-black uppercase tracking-wider text-indigo-500">Question {String(question?.customConfig?.questionNumber ?? "")}</div>

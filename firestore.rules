@@ -9,7 +9,7 @@ rules_version = '2';
 // Who sees what:
 //   Super Admin  everything.
 //   Teacher      (approved only) students of her classes, her own paper settings, and
-//                attempts/reports/sessions on papers she gave (her uid in teacherIds).
+//                every attempt, report and sitting (all staff see all results).
 //   Student      signs in with name + class through the studentLogin function, which
 //                issues a token with role STUDENT and classKey. Sees her own records and
 //                the paper settings that open a paper to her class or to her by name.
@@ -177,7 +177,7 @@ service cloud.firestore {
     // Sittings, submitted papers and results
     // ------------------------------------------------------------------
     match /examSessions/{sessionId} {
-      allow read: if isSuperAdmin() || isOwner(resource.data.ownerUid) || gaveIt(resource.data);
+      allow read: if isStaff() || isOwner(resource.data.ownerUid);
       allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid;
       // A submitted sitting is closed to its candidate: re-opening it would be a free retake.
       allow update: if isSuperAdmin() || gaveIt(resource.data) || (
@@ -190,13 +190,13 @@ service cloud.firestore {
 
     // Attempt ids are fixed per sitting, so a resubmission is an update, which candidates can't make.
     match /attempts/{attemptId} {
-      allow read: if isSuperAdmin() || isOwner(resource.data.ownerUid) || gaveIt(resource.data);
+      allow read: if isStaff() || isOwner(resource.data.ownerUid);
       allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid;
       allow update, delete: if isSuperAdmin();
     }
 
     match /reports/{reportId} {
-      allow read: if isSuperAdmin() || isOwner(resource.data.ownerUid) || gaveIt(resource.data);
+      allow read: if isStaff() || isOwner(resource.data.ownerUid);
       allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid;
       allow update, delete: if isSuperAdmin();
     }

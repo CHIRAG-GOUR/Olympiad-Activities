@@ -113,6 +113,9 @@ export const SEED_QUESTIONS: Question[] = stamp([
   ...NSO8_QUESTIONS,
   ...NSO9_QUESTIONS,
 ]);
+/** Every paper runs for 45 minutes and is submitted automatically when time runs out. */
+export const EXAM_MINUTES = 45;
+
 export const SEED_EXAMS: Exam[] = stamp([
   IEO_G6_SETB_P3_EXAM,
   IEO_G6_SETA_EXAM,
@@ -136,7 +139,7 @@ export const SEED_EXAMS: Exam[] = stamp([
   ...NSO7_EXAMS,
   ...NSO8_EXAMS,
   ...NSO9_EXAMS,
-]);
+].map((e) => ({ ...e, durationMinutes: EXAM_MINUTES })));
 
 export const IEO_SUBJECT: Subject = {
   id: "sub_english",
