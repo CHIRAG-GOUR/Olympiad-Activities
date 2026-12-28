@@ -15,6 +15,7 @@ import { mathLabMap } from "./mathlab/registry";
 import { NSO_ACTIVITY_MAP } from "./nso-play/registry";
 
 const IMO2425_SETB_MAP = mathLabMap("imo2425_b_q", "IMO2425_B-Q");
+const IMO1718_SETB_MAP = mathLabMap("imo1718_b_q", "IMO1718_B-Q");
 import { IEO_INTERACTIVE_G6_PLAY_ACTIVITY_MAP } from "./ieo_interactive_g6-play/registry";
 import { IGKO_G6_SCITECH_ACTIVITY_MAP } from "./igko_g6_scitech-play/registry";
 import { IGKO_G6_INDIAWORLD_ACTIVITY_MAP } from "./igko_g6_indiaworld-play/registry";
@@ -210,6 +211,7 @@ export function getQuestionActivity(
     NSO_ACTIVITY_MAP[questionIdOrCode] ??
     IEO_G6_SETB_P3_PLAY_ACTIVITY_MAP[questionIdOrCode] ??
     IMO2425_SETB_MAP[questionIdOrCode] ??
+    IMO1718_SETB_MAP[questionIdOrCode] ??
     IGKO_G6_SCITECH_ACTIVITY_MAP[questionIdOrCode] ??
     IGKO_G6_INDIAWORLD_ACTIVITY_MAP[questionIdOrCode] ??
     IEO_G6_SETA_PLAY_ACTIVITY_MAP[questionIdOrCode] ??
